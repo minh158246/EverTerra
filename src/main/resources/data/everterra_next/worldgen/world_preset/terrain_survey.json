@@ -1,0 +1,80 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "biomes": [
+            "everterra_next:kunlun_foothills",
+            "everterra_next:kunlun_alpine_meadow",
+            "everterra_next:kunlun_scree",
+            "everterra_next:kunlun_glacier",
+            "everterra_next:kunlun_thunder_valley",
+            "everterra_next:kunlun_jade_gorge",
+            "everterra_next:kunlun_salt_basin",
+            "everterra_next:kunlun_thermal_springs"
+          ],
+          "type": "everterra_next:kunlun",
+          "fallback": {
+            "type": "minecraft:multi_noise",
+            "preset": "minecraft:overworld"
+          },
+          "penglai_biomes": [
+            "everterra_next:penglai_veiled_sea",
+            "everterra_next:penglai_pearl_coast",
+            "everterra_next:penglai_celestial_peaks",
+            "everterra_next:penglai_cloud_terraces",
+            "everterra_next:penglai_spirit_springs",
+            "everterra_next:penglai_fangzhang_cliffs",
+            "everterra_next:penglai_yingzhou_vale"
+          ],
+          "frontier_biomes": [
+            "everterra_next:elysium_golden_fields",
+            "everterra_next:elysium_zephyr_hills",
+            "everterra_next:elysium_remembrance_vale",
+            "everterra_next:tartarus_bronze_rim",
+            "everterra_next:tartarus_abyss",
+            "everterra_next:tartarus_ashen_spurs",
+            "everterra_next:avalon_mist_shore",
+            "everterra_next:avalon_apple_vale",
+            "everterra_next:avalon_glass_tor",
+            "everterra_next:yggdrasil_urd_meadow",
+            "everterra_next:yggdrasil_mimir_hollow",
+            "everterra_next:yggdrasil_hvergelmir_ridge"
+          ],
+          "olympus_biomes": [
+            "everterra_next:olympus_dion_foothills",
+            "everterra_next:olympus_muses_plateau",
+            "everterra_next:olympus_mytikas_crown",
+            "everterra_next:olympus_stefani_throne",
+            "everterra_next:olympus_chaos_sanctum",
+            "everterra_next:olympus_cronus_citadel"
+          ]
+        },
+        "settings": "everterra_next:planet_olympus_survey"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    }
+  }
+}

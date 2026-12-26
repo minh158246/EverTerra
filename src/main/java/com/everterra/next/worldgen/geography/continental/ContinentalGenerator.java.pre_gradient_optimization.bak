@@ -1,0 +1,272 @@
+package com.everterra.next.worldgen.geography.continental;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+
+/**
+ * Generates continuous multi-scale continental influence
+ * using rotated two-dimensional gradient noise.
+ *
+ * This class generates geography only.
+ */
+public final class ContinentalGenerator {
+
+    private static final long MACRO_SALT =
+            0x4F1BBCDCBFA54001L;
+    private static final long REGIONAL_SALT =
+            0x6A09E667F3BCC909L;
+    private static final long DETAIL_SALT =
+            0x3C6EF372FE94F82BL;
+
+    private static final long WARP_X_MACRO_SALT =
+            0x510E527FADE682D1L;
+    private static final long WARP_Z_MACRO_SALT =
+            0x1F83D9ABFB41BD6BL;
+    private static final long WARP_X_REGIONAL_SALT =
+            0x5BE0CD19137E2179L;
+    private static final long WARP_Z_REGIONAL_SALT =
+            0x428A2F98D728AE22L;
+
+    private static final double MACRO_WEIGHT = 0.62;
+    private static final double REGIONAL_WEIGHT = 0.28;
+    private static final double DETAIL_WEIGHT = 0.10;
+
+    private static final double LAND_THRESHOLD = 0.06;
+    private static final double OUTPUT_STRENGTH = 4.0;
+
+    private static final double INV_SQRT_2 =
+            0.7071067811865476;
+
+    private static final double MACRO_ANGLE = 0.37;
+    private static final double REGIONAL_ANGLE = -0.61;
+    private static final double DETAIL_ANGLE = 1.13;
+
+    private static final double WARP_X_MACRO_ANGLE = -0.83;
+    private static final double WARP_Z_MACRO_ANGLE = 0.92;
+    private static final double WARP_X_REGIONAL_ANGLE = 1.41;
+    private static final double WARP_Z_REGIONAL_ANGLE = -0.29;
+
+    private final long macroSeed;
+    private final long regionalSeed;
+    private final long detailSeed;
+
+    private final long warpXMacroSeed;
+    private final long warpZMacroSeed;
+    private final long warpXRegionalSeed;
+    private final long warpZRegionalSeed;
+
+    private final double macroScaleBlocks;
+    private final double regionalScaleBlocks;
+    private final double detailScaleBlocks;
+
+    private final double macroWarpScaleBlocks;
+    private final double regionalWarpScaleBlocks;
+
+    private final double macroWarpAmplitudeBlocks;
+    private final double regionalWarpAmplitudeBlocks;
+
+    public ContinentalGenerator(
+            long seed,
+            GeographyConfig config
+    ) {
+        if (config == null) {
+            throw new IllegalArgumentException(
+                    "GeographyConfig cannot be null"
+            );
+        }
+
+        macroSeed = mix64(seed ^ MACRO_SALT);
+        regionalSeed = mix64(seed ^ REGIONAL_SALT);
+        detailSeed = mix64(seed ^ DETAIL_SALT);
+
+        warpXMacroSeed = mix64(seed ^ WARP_X_MACRO_SALT);
+        warpZMacroSeed = mix64(seed ^ WARP_Z_MACRO_SALT);
+        warpXRegionalSeed = mix64(seed ^ WARP_X_REGIONAL_SALT);
+        warpZRegionalSeed = mix64(seed ^ WARP_Z_REGIONAL_SALT);
+
+        double baseScale =
+                config.continentSizeKm() * 1000.0;
+
+        macroScaleBlocks = baseScale * 3.0;
+        regionalScaleBlocks = baseScale * 1.25;
+        detailScaleBlocks = baseScale * 0.40;
+
+        macroWarpScaleBlocks = macroScaleBlocks * 0.80;
+        regionalWarpScaleBlocks = regionalScaleBlocks * 1.70;
+
+        macroWarpAmplitudeBlocks = macroScaleBlocks * 0.16;
+        regionalWarpAmplitudeBlocks = regionalScaleBlocks * 0.12;
+    }
+
+    /**
+     * Returns continuous continental influence in [-1, 1].
+     */
+    public double sample(int blockX, int blockZ) {
+        double x = blockX;
+        double z = blockZ;
+
+        double warpX =
+                gradientNoise(
+                        x, z,
+                        macroWarpScaleBlocks,
+                        warpXMacroSeed,
+                        WARP_X_MACRO_ANGLE
+                ) * macroWarpAmplitudeBlocks
+                +
+                gradientNoise(
+                        x, z,
+                        regionalWarpScaleBlocks,
+                        warpXRegionalSeed,
+                        WARP_X_REGIONAL_ANGLE
+                ) * regionalWarpAmplitudeBlocks;
+
+        double warpZ =
+                gradientNoise(
+                        x, z,
+                        macroWarpScaleBlocks,
+                        warpZMacroSeed,
+                        WARP_Z_MACRO_ANGLE
+                ) * macroWarpAmplitudeBlocks
+                +
+                gradientNoise(
+                        x, z,
+                        regionalWarpScaleBlocks,
+                        warpZRegionalSeed,
+                        WARP_Z_REGIONAL_ANGLE
+                ) * regionalWarpAmplitudeBlocks;
+
+        double warpedX = x + warpX;
+        double warpedZ = z + warpZ;
+
+        double macro = gradientNoise(
+                warpedX,
+                warpedZ,
+                macroScaleBlocks,
+                macroSeed,
+                MACRO_ANGLE
+        );
+
+        double regional = gradientNoise(
+                warpedX,
+                warpedZ,
+                regionalScaleBlocks,
+                regionalSeed,
+                REGIONAL_ANGLE
+        );
+
+        double detail = gradientNoise(
+                warpedX,
+                warpedZ,
+                detailScaleBlocks,
+                detailSeed,
+                DETAIL_ANGLE
+        );
+
+        double continentalField =
+                macro * MACRO_WEIGHT
+                + regional * REGIONAL_WEIGHT
+                + detail * DETAIL_WEIGHT;
+
+        return Math.tanh(
+                (continentalField - LAND_THRESHOLD)
+                        * OUTPUT_STRENGTH
+        );
+    }
+
+    /**
+     * Two-dimensional rotated gradient noise.
+     */
+    private static double gradientNoise(
+            double x,
+            double z,
+            double scale,
+            long noiseSeed,
+            double angle
+    ) {
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+
+        double rotatedX = x * cos - z * sin;
+        double rotatedZ = x * sin + z * cos;
+
+        double gridX = rotatedX / scale;
+        double gridZ = rotatedZ / scale;
+
+        long x0 = (long) Math.floor(gridX);
+        long z0 = (long) Math.floor(gridZ);
+
+        long x1 = x0 + 1;
+        long z1 = z0 + 1;
+
+        double localX = gridX - x0;
+        double localZ = gridZ - z0;
+
+        double n00 = gradientDot(
+                x0, z0, localX, localZ, noiseSeed
+        );
+
+        double n10 = gradientDot(
+                x1, z0, localX - 1.0, localZ, noiseSeed
+        );
+
+        double n01 = gradientDot(
+                x0, z1, localX, localZ - 1.0, noiseSeed
+        );
+
+        double n11 = gradientDot(
+                x1, z1,
+                localX - 1.0,
+                localZ - 1.0,
+                noiseSeed
+        );
+
+        double u = fade(localX);
+        double v = fade(localZ);
+
+        double lower = lerp(n00, n10, u);
+        double upper = lerp(n01, n11, u);
+
+        return lerp(lower, upper, v) * 1.4142135623730951;
+    }
+
+    private static double gradientDot(
+            long x,
+            long z,
+            double dx,
+            double dz,
+            long noiseSeed
+    ) {
+        long hash = noiseSeed
+                ^ (x * 0x9E3779B97F4A7C15L)
+                ^ (z * 0xC2B2AE3D27D4EB4FL);
+
+        int gradient = (int) (mix64(hash) & 15L);
+
+        double angle = gradient * (Math.PI / 8.0);
+
+        return Math.cos(angle) * dx
+                + Math.sin(angle) * dz;
+    }
+
+    private static double fade(double value) {
+        return value * value * value
+                * (value * (value * 6.0 - 15.0) + 10.0);
+    }
+
+    private static double lerp(
+            double a,
+            double b,
+            double t
+    ) {
+        return a + (b - a) * t;
+    }
+
+    private static long mix64(long value) {
+        value = (value ^ (value >>> 30))
+                * 0xBF58476D1CE4E5B9L;
+
+        value = (value ^ (value >>> 27))
+                * 0x94D049BB133111EBL;
+
+        return value ^ (value >>> 31);
+    }
+}

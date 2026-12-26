@@ -1,0 +1,87 @@
+package com.everterra.next.boss;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.minecraft.core.*;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import com.everterra.next.mining.OlympianWeapons;
+import com.everterra.next.mining.OlympianRangedCombat;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.*;
+import java.util.*;
+
+/** Isolated flat dedicated server: targeted mechanics, not just forced visual timelines. */
+public final class BossSkillServerAudit implements DedicatedServerModInitializer{
+ static final UUID ID=UUID.fromString("7cedff05-5299-4609-ace9-d4f637c256c3");
+ int state=0,wait; ServerPlayer p;ServerLevel l;OlympusBossEntity b;Vec3 previous;float hp,guardedDamage;int beforeHits; double maxStep,maxYaw,distMoved; Vec3 previousBoss; float yaw; int sample;
+ static void check(boolean ok,String m){if(!ok)throw new IllegalStateException(m);}
+ @Override public void onInitializeServer(){
+    ServerLifecycleEvents.SERVER_STARTED.register(s->{try{setup(s);}catch(Throwable t){failure(s,t);}});
+    ServerTickEvents.END_SERVER_TICK.register(s->{try{if(state>0&&state!=99)tick(s);}catch(Throwable t){failure(s,t);}});
+ }
+ void failure(MinecraftServer s,Throwable t){state=99;System.err.println("BOSS SKILL AUDIT FAILED "+t);t.printStackTrace();s.halt(false);}
+ void pos(double x,double z){p.teleportTo(l,x,110,z,Set.of(),0,0,false);p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();p.setHealth(state>=14?40:20);}
+ void boss(boolean chaos,boolean debug){
+   if(b!=null&&b.isAlive()){if(!b.debug())OlympusBosses.abandon(l,b,ID);b.discard();}
+   b=(chaos?OlympusBosses.CHAOS:OlympusBosses.CRONUS).create(l,EntitySpawnReason.COMMAND);
+   check(b!=null,"boss entity construction");b.setPos(.5,110,.5);b.configure(new BlockPos(0,110,0),ID,debug);check(l.addFreshEntity(b),"boss spawn");
+   if(!debug)check(BossLedger.get(l).open(ID,b.getUUID(),OlympusBosses.clock(l)),"non-debug escrow open");
+ }
+ void cast(int i){check(b.debugCast(p,i),"debug cast "+i);beforeHits=b.confirmedHits();}
+ void setup(MinecraftServer s){
+   l=s.overworld();
+   for(int z=-2;z<=2;z++)for(int x=-2;x<=2;x++){l.setChunkForced(x,z,true);l.getChunk(x,z);}
+   for(int z=-28;z<=28;z++)for(int x=-28;x<=28;x++)l.setBlock(new BlockPos(x,109,z),Blocks.POLISHED_DEEPSLATE.defaultBlockState(),3);
+   var profile=new GameProfile(ID,"SkillAudit");var cookie=CommonListenerCookie.createInitial(profile,false);p=new ServerPlayer(s,l,profile,cookie.clientInformation());
+   var conn=new Connection(PacketFlow.SERVERBOUND);new EmbeddedChannel(conn);s.getPlayerList().placeNewPlayer(conn,p,cookie);
+   p.setGameMode(GameType.SURVIVAL);p.setNoGravity(true);boss(false,true);pos(.5,-6.5);previous=p.position();check(b.debugCast(p,3),"history warmup safe pendulum");state=1;wait=52;
+ }
+ void tick(MinecraftServer s) throws Exception{
+   if(state==16||state==18){double delta=b.position().distanceTo(previousBoss);double turn=Math.abs(net.minecraft.util.Mth.wrapDegrees(b.getYRot()-yaw));maxStep=Math.max(maxStep,delta);maxYaw=Math.max(maxYaw,turn);distMoved+=delta;previousBoss=b.position();yaw=b.getYRot();sample++;} if(wait-->0)return;
+   switch(state){
+    case 1 -> {pos(7.5,-6.5);cast(5);state=2;wait=31;}
+    case 2 -> {check(p.position().distanceTo(previous)<1.2,"Cronus real rewind failed, pos="+p.position()+" expected "+previous+" target="+b.attackTarget());System.out.println("BOSS SKILL CRONUS REWIND PASS "+p.position());boss(false,true);pos(.5,-8.5);b.setHealth(600);hp=b.getHealth();cast(8);pos(6.5,-8.5);state=3;wait=77;}
+    case 3 -> {check(b.getHealth()>hp&&p.getHealth()<20&&b.confirmedHits()>beforeHits,"soul drain lifesteal");System.out.println("BOSS SKILL CRONUS SOUL DRAIN PASS bossHP="+b.getHealth()+" playerHP="+p.getHealth());boss(false,true);pos(.5,-7.5);cast(8);state=4;wait=8;}
+    case 4 -> {check(b.hurtServer(l,l.damageSources().playerAttack(p),100),"interrupt damage didn't land");check(!b.isCasting()&&b.staggerTicks()>0,"soul drain not interrupted");System.out.println("BOSS SKILL CRONUS CHANNEL BREAK PASS");boss(true,true);pos(.5,-8.5);cast(1);pos(4.5,-8.5);state=5;wait=55;}
+    case 5 -> {check(p.getDeltaMovement().x<-.002||p.getX()<4.4,"gravity pull not applied pos="+p.position()+" velocity="+p.getDeltaMovement());System.out.println("BOSS SKILL CHAOS GRAVITY PASS pos="+p.position()+" velocity="+p.getDeltaMovement());boss(true,false);pos(.5,-8.5);p.setGameMode(GameType.SPECTATOR);state=51;wait=b.introDuration()+2;}
+    case 51 -> {p.setGameMode(GameType.SURVIVAL);pos(.5,-8.5);var m=OlympusBossEntity.class.getDeclaredMethod("begin",ServerPlayer.class,int.class);m.setAccessible(true);m.invoke(b,p,3);state=6;wait=51;}
+    case 6 -> {check(b.staggerTicks()>0&&!b.isCasting()&&p.getHealth()==20,"Binary Abyss neutral zone didn't expose core");System.out.println("BOSS SKILL CHAOS BINARY EQUILIBRIUM PASS");boss(true,true);pos(.5,-10.5);cast(7);pos(-2.5,-13.5);state=7;wait=37;}
+    case 7 -> {check(p.getHealth()<20&&b.confirmedHits()>beforeHits,"Crosscut active lane missed");System.out.println("BOSS SKILL CHAOS CROSSCUT LANE PASS");boss(true,true);pos(.5,-9.5);cast(2);state=8;wait=37;}
+    case 8 -> {check(p.getHealth()<20&&b.confirmedHits()>beforeHits,"astral seed moving front missed");System.out.println("BOSS SKILL CHAOS ASTRAL SEED COLLISION PASS");boss(true,true);pos(.5,-9.5);cast(11);pos(6.5,-9.5);state=9;wait=56;}
+    case 9 -> {check(p.getHealth()<20&&b.confirmedHits()>beforeHits,"cosmogenesis first wave missed");System.out.println("BOSS SKILL CHAOS COSMOGENESIS AOE PASS");boss(true,true);pos(.5,-9.5);l.setBlockAndUpdate(new BlockPos(0,110,-5),Blocks.OBSIDIAN.defaultBlockState());l.setBlockAndUpdate(new BlockPos(0,111,-5),Blocks.OBSIDIAN.defaultBlockState());cast(0);state=10;wait=56;}
+    case 10 -> {check(p.getHealth()==20&&b.confirmedHits()==beforeHits,"sealed wall beam damage leaked");System.out.println("BOSS SKILL CHAOS WALL OCCLUSION PASS");b.discard();l.removeBlock(new BlockPos(0,110,-5),false);l.removeBlock(new BlockPos(0,111,-5),false);
+      boss(false,true);pos(.5,-3.5);cast(0);check(b.guardActive(),"Cronus guard not active");hp=b.getHealth();check(b.hurtServer(l,l.damageSources().playerAttack(p),28),"28 raw frontal hit");guardedDamage=hp-b.getHealth();state=11;wait=2;}
+    case 11 -> {boss(false,true);pos(.5,-3.5);cast(0);pos(.5,3.5);hp=b.getHealth();check(b.hurtServer(l,l.damageSources().playerAttack(p),28),"28 raw rear hit");float exposed=hp-b.getHealth();check(exposed>guardedDamage&&guardedDamage>0,"Cronus guard counterplay failed "+guardedDamage+" vs "+exposed);System.out.println("BOSS SKILL CRONUS DEFENSE PASS raw28 front="+guardedDamage+" rear="+exposed);
+      boss(true,true);pos(.5,-9.5);cast(0);check(b.guardActive(),"Chaos shell active");hp=b.getHealth();check(b.hurtServer(l,l.damageSources().indirectMagic(p,p),32),"32 raw shell hit");guardedDamage=hp-b.getHealth();state=12;wait=2;}
+    case 12 -> {boss(true,true);pos(.5,-9.5);cast(0);pos(6.5,-9.5);state=13;wait=59;}
+    case 13 -> {check(!b.guardActive()&&b.isCasting(),"Chaos recovery core not exposed");hp=b.getHealth();check(b.hurtServer(l,l.damageSources().indirectMagic(p,p),32),"32 raw exposed hit");float exposed=hp-b.getHealth();check(exposed>guardedDamage&&guardedDamage>0,"Chaos shell counterplay failed "+guardedDamage+" vs "+exposed);System.out.println("BOSS SKILL CHAOS DEFENSE PASS raw32 shell="+guardedDamage+" exposed="+exposed);
+      boss(true,true);pos(.5,-9.5);cast(0);hp=b.getHealth();p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(OlympianWeapons.CHAOS_ORB));p.setYRot(0);p.setXRot(0);
+      check(OlympianRangedCombat.fire(p),"actual Chaos Orb ordinary cast rejected");check(!OlympianRangedCombat.fire(p),"real divine ranged cooldown bypassed");state=14;wait=16;}
+    case 14 -> {check(b.getHealth()<hp,"actual Chaos Orb projectile missed boss");System.out.println("BOSS SKILL ACTUAL DIVINE ORB PASS HP delta="+(hp-b.getHealth())+" cooldown enforced");
+      p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);boss(false,true);pos(.5,-25.5);state=151;wait=b.introDuration()+2;}
+    case 151 -> {maxStep=maxYaw=distMoved=0;sample=0;previousBoss=b.position();yaw=b.getYRot();state=16;wait=39;}
+    case 16 -> {check(distMoved>3&&maxStep<.75&&maxYaw<14,"Cronus motion not smooth dist="+distMoved+" step="+maxStep+" yaw="+maxYaw);
+      System.out.println("BOSS SKILL CRONUS PURSUIT PASS "+sample+" ticks travel="+distMoved+" maxStep="+maxStep+" maxYaw="+maxYaw);
+      pos(17.5,-7.5);maxStep=maxYaw=distMoved=0;previousBoss=b.position();yaw=b.getYRot();sample=0;state=17;wait=40;}
+    case 17 -> {boss(true,true);pos(.5,-26.5);state=171;wait=b.introDuration()+2;}
+    case 171 -> {maxStep=maxYaw=distMoved=0;sample=0;previousBoss=b.position();yaw=b.getYRot();state=18;wait=50;}
+    case 18 -> {check(distMoved>2&&maxStep<.7&&maxYaw<14,"Chaos motion not smooth dist="+distMoved+" step="+maxStep+" yaw="+maxYaw);
+      System.out.println("BOSS SKILL CHAOS PURSUIT PASS "+sample+" ticks travel="+distMoved+" maxStep="+maxStep+" maxYaw="+maxYaw);
+      boss(false,true);pos(.5,-6.5);cast(0);pos(.5,7.5);state=19;wait=29;}
+    case 19 -> {check(p.getHealth()==40&&b.confirmedHits()==beforeHits,"Titan Harvest rear dodge hit");System.out.println("BOSS SKILL CRONUS REAR SAFE PASS");boss(true,true);pos(.5,-8.5);cast(0);pos(3.5,-8.5);state=20;wait=57;}
+    case 20 -> {check(p.getHealth()==40&&b.confirmedHits()==beforeHits,"Meridian gap hit");System.out.println("BOSS SKILL CHAOS LANE GAP PASS");b.discard();state=99;System.out.println("ALPHA PASS olympus-boss-mechanics Preview82 dedicated actual skill mechanics, wider safe zones, smooth pursuit and divine projectile");s.halt(false);}
+   }
+ }
+}
+

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "TCT",
+    "AAA"
+  ],
+  "key": {
+    "A": "minecraft:polished_blackstone_bricks",
+    "T": "minecraft:copper_ingot",
+    "C": "everterra_next:adamant_ingot"
+  },
+  "result": {
+    "id": "everterra_next:altar_of_succession",
+    "count": 1
+  }
+}

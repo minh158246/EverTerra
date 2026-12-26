@@ -1,0 +1,488 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "everterra_next" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+def modVersion = project.version
+
+processResources {
+    inputs.property "version", modVersion
+
+    filesMatching("fabric.mod.json") {
+        expand "version": modVersion
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+tasks.register('runIslandMacroNetworkExperimentV88', JavaExec) {
+    group = 'verification'
+    description = 'Audits plate-pair stability and triple junctions across sampling distances'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV88'
+}
+
+tasks.register('runPlanetTerrainDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Verifies the EverTerra terrain projection through the Minecraft world border'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.PlanetTerrainDiagnostics'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+tasks.register('runMarineEcologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks marine habitat and food-web support across terrain seeds'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.marine.MarineEcologyDiagnostics'
+}
+tasks.register('runCoastalEcologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks coastal connectivity, tidal mixing and chunk boundaries'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.coastal.CoastalEcologyDiagnostics'
+}
+tasks.register('runMarineFeedingDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks the rules for predator and prey interactions'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.marine.MarineFeedingDiagnostics'
+}
+tasks.register('runSalmonMigrationDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks estuary carrying capacity and salmon migration state'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.marine.SalmonMigrationDiagnostics'
+}
+tasks.register('runMarineSuccessionDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks seagrass succession and modeled trait inheritance'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.marine.MarineSuccessionDiagnostics'
+}
+tasks.register('runPhysiologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks survival needs, recovery and state serialization'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.survival.PhysiologyDiagnostics'
+}
+tasks.register('runSoilDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks crop growth controls and farmland history'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.agriculture.SoilDiagnostics'
+}
+tasks.register('runBondDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks livestock bonding and persistence'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.husbandry.BondDiagnostics'
+}
+tasks.withType(Test).configureEach {
+    failOnNoDiscoveredTests = false
+}
+tasks.register('runContinentalMarginDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Runs continental margin diagnostics'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.coastal.ContinentalMarginDiagnostics'
+}
+tasks.register('runContinentalCoastDistanceDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures continental coast distance estimation error'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.coastal.ContinentalCoastDistanceDiagnostics'
+}
+tasks.register('runOceanTerrainIntegrationDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Validates ocean terrain and continental margin integration'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.OceanTerrainIntegrationDiagnostics'
+}
+tasks.register('runGeographyMorphologyIntegrationDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks integrated continental and ocean morphology'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.GeographyMorphologyIntegrationDiagnostics'
+}
+tasks.register('runContinentalTopologySurvey', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.continental.ContinentalTopologySurveyDiagnostics'
+}
+tasks.register('runContinentalMorphologySurvey', JavaExec) {
+    group = 'verification'
+    description = 'Surveys continental morphology and component size distributions'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.continental.ContinentalMorphologySurveyDiagnostics'
+}
+tasks.register('runIslandDistributionDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Surveys island distribution and terrain integration'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandDistributionDiagnostics'
+}
+tasks.register('runContinentalTerrainDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Surveys global and regional continental terrain morphology'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.ContinentalTerrainDiagnostics'
+}
+
+tasks.register('runOceanBasinDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Surveys ocean basins and tectonic boundary morphology'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.ocean.OceanBasinDiagnostics'
+}
+
+tasks.register('runOceanBathymetryDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures actual ocean floor depth across tectonic structures'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.OceanBathymetryDiagnostics'
+}
+tasks.register('runOceanSpatialDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Analyzes spatial continuity and cross-sections of ocean bathymetry'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.OceanSpatialDiagnostics'
+}
+
+tasks.register('runAbyssalFlatnessDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures flatness of strict abyssal plain interiors'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.AbyssalFlatnessDiagnostics'
+}
+
+tasks.register('runAbyssalOutlierDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Investigates anomalous depth variation in abyssal plains'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.AbyssalOutlierDiagnostics'
+}
+tasks.register('runAbyssalCoastalOutlierDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks coastal distances at abyssal bathymetry outliers'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.AbyssalCoastalOutlierDiagnostics'
+}
+tasks.register('runTectonicContinuityDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures tectonic ridge and trench continuity'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicContinuityDiagnostics'
+}
+tasks.register('runTectonicBoundaryMorphologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Analyzes tectonic boundary morphology and continuity'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicBoundaryMorphologyDiagnostics'
+}
+
+tasks.register('runTectonicSkeletonDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures tectonic ridge and trench centerlines'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicSkeletonDiagnostics'
+}
+tasks.register('runTectonicBoundaryFieldDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Inspects tectonic boundary field components without changing production code'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicBoundaryFieldDiagnostics'
+}
+
+tasks.register('runTectonicWarpJacobianDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks domain warp Jacobian effects on tectonic boundary fields'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicWarpJacobianDiagnostics'
+}
+
+tasks.register('runTectonicBoundaryContinuityDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks tectonic boundary field continuity across multiple seeds'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicBoundaryContinuityDiagnostics'
+}
+tasks.register('runTectonicBoundaryFineGridDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Inspects tectonic boundary continuity at fine resolution'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicBoundaryFineGridDiagnostics'
+}
+tasks.register('runTectonicBoundaryCompetitorDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Compares second and third nearest tectonic plate competitors'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.terrain.TectonicBoundaryCompetitorDiagnostics'
+}
+tasks.register('runIslandOrientationDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks island tangent orientation stability across tectonic boundaries'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandOrientationDiagnostics'
+}
+tasks.register('runIslandAnchorStabilityDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures island anchor tectonic stability across group footprints'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandAnchorStabilityDiagnostics'
+}
+tasks.register('runIslandAnchorDistributionSurvey', JavaExec) {
+    group = 'verification'
+    description = 'Surveys island anchor selection across multiple seeds'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandAnchorDistributionSurvey'
+}
+tasks.register('runIslandAnchorDeepSurvey', JavaExec) {
+    group = 'verification'
+    description = 'Deep stability survey of production-selected island anchors'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandAnchorDeepSurvey'
+}
+
+tasks.register('runIslandAnchorLocalFieldDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Dense local tectonic field diagnostics around island anchors'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandAnchorLocalFieldDiagnostics'
+}
+
+tasks.register('runIslandMacroNetworkExperimentV34', JavaExec) {
+    group = 'verification'
+    description = 'Compares selected island candidate orientations against randomized candidate and geometric baselines'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV34'
+}
+
+tasks.register('runIslandMacroNetworkExperimentV35', JavaExec) {
+    group = 'verification'
+    description = 'Compares five island anchor candidate-selection strategies.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV35'
+}
+
+tasks.register('experimentIslandMacroNetworkV36', JavaExec) {
+    group = 'verification'
+    description = 'Separates island anchor position and axis orientation effects.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV36'
+}
+
+tasks.register('experimentIslandMacroNetworkV37', JavaExec) {
+    group = 'verification'
+    description = 'Tests island anchor position selection causality.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV37'
+}
+
+tasks.register('experimentIslandMacroNetworkV38', JavaExec) {
+    group = 'verification'
+    description = 'Ablates boundary and tectonic motion components in island anchor selection.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV38'
+}
+tasks.register('runIslandMacroNetworkExperimentV82', JavaExec) {
+    group = 'verification'
+    description = 'Validates island macro-network junction fields, chain identity and seed scope.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV82'
+}
+
+tasks.register('runIslandMacroNetworkExperimentV83', JavaExec) {
+    group = 'verification'
+    description = 'Dense junction field and chain alignment forensic diagnostics.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV83'
+}
+
+tasks.register('runIslandMacroNetworkExperimentV84', JavaExec) {
+    group = 'verification'
+    description = 'High-resolution tectonic junction forensic diagnostics.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV84'
+}
+tasks.register('runIslandMacroNetworkExperimentV85', JavaExec) {
+    group = 'verification'
+    description = 'Two-sided tectonic boundary attribution for island macro junctions.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV85'
+}
+tasks.register('runIslandMacroNetworkExperimentV86', JavaExec) {
+    group = 'verification'
+    description = 'Per-arm tectonic field continuity and triple-junction classification.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.island.IslandMacroNetworkExperimentV86'
+}
+tasks.register('runHydrologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Measures drainage of unconditioned geography terrain'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.hydrology.HydrologyDiagnostics'
+}
+
+tasks.register('runFreshwaterEcologyDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks freshwater routing, habitats and trophic support'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir layout.buildDirectory.get().asFile
+    mainClass = 'com.everterra.next.worldgen.geography.hydrology.FreshwaterEcologyDiagnostics'
+}
+
+tasks.register('runCoastalReferenceDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Compares coastal routes with an independent shortest-path calculation'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.ecology.coastal.CoastalReferenceDiagnostics'
+}
+
+tasks.register('runOceanCurrentDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks seeded ocean routes, shorelines, straits and continuous drift'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.ocean.OceanCirculationDiagnostics'
+    providers.gradleProperty('oceanMap').orNull?.with { args(it) }
+}
+
+tasks.register('runWaterPhenomenaDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks natural water dynamics and weather integration'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.water.WaterPhenomenaDiagnostics'
+}
+
+tasks.register('validateWorldSimulation') {
+    group = 'verification'
+    description = 'Runs model and regression checks for the integrated EverTerra simulation'
+    dependsOn 'test', 'runHydrologyDiagnostics', 'runFreshwaterEcologyDiagnostics',
+            'runMarineEcologyDiagnostics', 'runOceanCurrentDiagnostics', 'runWaterPhenomenaDiagnostics', 'runCoastalEcologyDiagnostics', 'runCoastalReferenceDiagnostics',
+            'runMarineFeedingDiagnostics', 'runSalmonMigrationDiagnostics', 'runMarineSuccessionDiagnostics',
+            'runPhysiologyDiagnostics', 'runSoilDiagnostics', 'runBondDiagnostics'
+}
+
+tasks.register('runKunlunDiagnostics', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir layout.buildDirectory.get().asFile
+    mainClass = 'com.everterra.next.worldgen.KunlunDiagnostics'
+}
+
+tasks.register('runPenglaiDiagnostics', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir layout.buildDirectory.get().asFile
+    mainClass = 'com.everterra.next.worldgen.PenglaiDiagnostics'
+}
+
+tasks.register('runPenglaiAoDiagnostics', JavaExec) {
+  group = 'verification'
+  dependsOn tasks.named('testClasses')
+  classpath = sourceSets.test.runtimeClasspath
+  workingDir layout.buildDirectory.get().asFile
+  mainClass = 'com.everterra.next.worldgen.PenglaiAoDiagnostics'
+}
+
+tasks.register('runPenglaiAoOverview', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    workingDir layout.buildDirectory.get().asFile
+    mainClass = 'com.everterra.next.worldgen.PenglaiAoOverview'
+}
+
+tasks.register('runMythicFrontierDiagnostics', JavaExec) {
+ group = 'verification'
+ dependsOn tasks.named('testClasses')
+ classpath = sourceSets.test.runtimeClasspath
+ workingDir layout.buildDirectory.get().asFile
+ mainClass = 'com.everterra.next.worldgen.MythicFrontierDiagnostics'
+}

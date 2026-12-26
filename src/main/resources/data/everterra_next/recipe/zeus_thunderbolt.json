@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " AS",
+    " C ",
+    "AI "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "S": "everterra_next:zeus_seal",
+    "C": "everterra_next:aether_crystal",
+    "I": "everterra_next:divine_ichor"
+  },
+  "result": {
+    "id": "everterra_next:zeus_thunderbolt",
+    "count": 1
+  }
+}

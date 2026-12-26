@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "NSN",
+    " P "
+  ],
+  "key": {
+    "L": "minecraft:lightning_rod",
+    "N": "everterra_next:polished_nephrite",
+    "S": "minecraft:nether_star",
+    "P": "everterra_next:jade_pendant"
+  },
+  "result": {
+    "id": "everterra_next:thunder_pendant",
+    "count": 1
+  }
+}

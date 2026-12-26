@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:polished_nephrite",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "everterra_next:jade_pendant",
+    "count": 1
+  }
+}

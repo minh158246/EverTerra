@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "everterra_next:raw_nephrite",
+  "result": {
+    "id": "everterra_next:polished_nephrite",
+    "count": 1
+  }
+}

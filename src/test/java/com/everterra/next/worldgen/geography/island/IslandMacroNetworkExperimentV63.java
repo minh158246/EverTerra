@@ -1,0 +1,256 @@
+package com.everterra.next.worldgen.geography.island;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+import com.everterra.next.worldgen.geography.GeographyEngine;
+import com.everterra.next.worldgen.geography.ocean.TectonicPlateGenerator;
+import java.util.*;
+
+/**
+ * V63 diagnostic-only pairwise network optimization.
+ * PRODUCT winners initialize a deterministic coordinate-descent optimization.
+ * No production source is modified.
+ */
+public final class IslandMacroNetworkExperimentV63 {
+    private static final long CELL_SALT=0x243F6A8885A308D3L, SHAPE_SALT=0x13198A2E03707344L,
+            CANDIDATE_SALT=0x082EFA98EC4E6C89L, MODE_SALT=0x452821E638D01377L,
+            TECTONIC_SALT=0x6A09E667F3BCC909L;
+    private static final long[] SEEDS={123456789L,987654321L,20261112L,8675309L,314159265L,
+            42424242L,20261120L,1123581321L,7654321L,20261119L};
+    private static final int CANDIDATES=24, MIN_CELL=-80, MAX_CELL=80, RADIUS=2, MAX_SWEEPS=24;
+    private static final double VALID_THRESHOLD=.025, LONG_EDGE_KM=600, AXIS_BREAK_DEG=45;
+    private static final double PAIR_WEIGHT=.20;
+    private static final double[] MAX_SHIFT_KM={100,150,200};
+    private static final double[] MAX_REGRET={.01,.02,.05};
+
+    public static void main(String[] args) {
+        GeographyConfig cfg=GeographyConfig.defaults();
+        List<Anchor> pooled=new ArrayList<>();
+        System.out.println("ISLAND MACRO NETWORK EXPERIMENT V63");
+        System.out.println("PAIRWISE NETWORK OPTIMIZATION | PRODUCT-INITIALIZED COORDINATE DESCENT");
+        System.out.println("V60/V61 seeds, population, candidate generation and PRODUCT baseline retained");
+        System.out.println("Pair energy: long-gap excess + axis-break excess + connector misalignment");
+System.out.println("Constraints: displacement <= 100/150/200 km; PRODUCT regret <= 1/2/5%; pair weight=.20");
+        System.out.println("Unary energy: normalized PRODUCT regret; deterministic alternating sweep order");
+        for(long seed:SEEDS) {
+            List<Anchor> rows=sample(seed,cfg);
+            pooled.addAll(rows);
+            System.out.printf(Locale.ROOT,"%nSEED %d anchors=%d%n",seed,rows.size());
+            analyze(rows);
+        }
+        System.out.printf(Locale.ROOT,"%n========== POOLED | anchors=%d ==========%n",pooled.size());
+        report(pooled);
+        System.out.println("V63 COMPLETE");
+    }
+
+    private static List<Anchor> sample(long worldSeed, GeographyConfig cfg) {
+        GeographyEngine engine=new GeographyEngine(worldSeed,cfg);
+        long islandSeed=engine.seeds().islandSeed();
+        TectonicPlateGenerator tect=new TectonicPlateGenerator(
+                engine.seeds().oceanSeed()^TECTONIC_SALT,cfg.oceanBasinSizeKm()*1000*.62);
+        double cellSize=cfg.islandSizeKm()*1000*2.8;
+        List<Anchor> out=new ArrayList<>();
+        for(long cz=MIN_CELL;cz<=MAX_CELL;cz++) for(long cx=MIN_CELL;cx<=MAX_CELL;cx++) {
+            long ch=hash(islandSeed^CELL_SALT,cx,cz);
+            if(unit(ch)>=cfg.islandDensity()) continue;
+            long sh=hash(ch^SHAPE_SALT,cx,cz);
+            double mode=unit(hash(sh^MODE_SALT,cx,cz));
+            if(mode<.50) continue;
+            boolean trench=mode<.80;
+            Candidate[] cs=new Candidate[CANDIDATES];
+            int pw=0;
+            for(int c=0;c<CANDIDATES;c++) {
+                long hx=hash(sh^CANDIDATE_SALT^0xD1B54A32D192ED03L,cx+c,cz-c);
+                long hz=hash(sh^CANDIDATE_SALT^0x94D049BB133111EBL,cx+c,cz-c);
+                double x=(cx+.08+unit(hx)*.84)*cellSize;
+                double z=(cz+.08+unit(hz)*.84)*cellSize;
+                TectonicPlateGenerator.Sample s=tect.sample((int)Math.round(x),(int)Math.round(z));
+                double boundary=clamp(s.boundaryFactor());
+                double product=clamp(trench?s.trenchFactor():s.ridgeFactor());
+                double motion=boundary>1e-12?clamp(product/boundary):0;
+                double tx=-s.boundaryNormalZ(),tz=s.boundaryNormalX();
+                double tl=Math.hypot(tx,tz);
+                if(tl>1e-12){tx/=tl;tz/=tl;}else{tx=1;tz=0;}
+                cs[c]=new Candidate(c,x,z,product,tx,tz);
+                if(c==0||product>cs[pw].product)pw=c;
+            }
+            if(cs[pw].product<VALID_THRESHOLD)continue;
+            out.add(new Anchor(worldSeed,cx,cz,trench?"TRENCH":"RIDGE",cs,pw));
+        }
+        return out;
+    }
+
+    private static void analyze(List<Anchor> rows) {
+        List<Edge> edges=buildEdges(rows);
+        int[] base=new int[rows.size()];
+        for(int i=0;i<base.length;i++)base[i]=rows.get(i).productWinner;
+        Stats baseline=measure(rows,edges,base);
+        System.out.printf(Locale.ROOT,
+                "  PRODUCT baseline pairs=%d gap mean/p50/p95=%.1f/%.1f/%.1fkm long=%d axis mean/p95=%.1f/%.1f breaks=%d connector mean/p95=%.1f/%.1fdeg%n",
+                edges.size(),mean(baseline.gaps),pctile(baseline.gaps,.5),pctile(baseline.gaps,.95),
+                baseline.longEdges,mean(baseline.axes),pctile(baseline.axes,.95),baseline.breaks,
+                mean(baseline.connectors),pctile(baseline.connectors,.95));
+        System.out.printf(Locale.ROOT,"  Pair graph: %d same-type edges, Chebyshev radius=%d cells%n",edges.size(),RADIUS);
+        for(double maxShift:MAX_SHIFT_KM) for(double maxRegret:MAX_REGRET) {
+            Optimization opt=optimize(rows,edges,PAIR_WEIGHT,maxShift,maxRegret);
+            int changed=0;List<Double> shifts=new ArrayList<>(),regrets=new ArrayList<>();
+            for(int i=0;i<rows.size();i++) {
+                Anchor a=rows.get(i);int wi=opt.selected[i];
+                Candidate chosen=a.cs[wi], product=a.cs[a.productWinner];
+                double regret=(product.product-chosen.product)/Math.max(1e-12,product.product);
+                regrets.add(regret);
+                if(wi!=a.productWinner){changed++;shifts.add(dist(product,chosen)/1000);}
+            }
+            Stats alt=measure(rows,edges,opt.selected);
+            System.out.printf(Locale.ROOT,
+                    "  CAP shift<=%.0fkm regret<=%.0f%% changed=%d/%d (%.3f%%) shift mean/p50/p95/max=%.1f/%.1f/%.1f/%.1fkm regret mean/p95/max=%.3f/%.3f/%.3f%% sweeps=%d moves=%d energy=%.5f->%.5f%n",
+                    maxShift,maxRegret*100,changed,rows.size(),percent(changed,rows.size()),mean(shifts),
+                    pctile(shifts,.5),pctile(shifts,.95),max(shifts),mean(regrets)*100,pctile(regrets,.95)*100,
+                    max(regrets)*100,opt.sweeps,opt.moves,opt.initialEnergy,opt.finalEnergy);
+            printComparison(baseline,alt);
+        }
+    }
+
+    private static void report(List<Anchor> rows) {
+        List<Edge> edges=buildEdges(rows);
+        int[] base=new int[rows.size()];
+        for(int i=0;i<rows.size();i++)base[i]=rows.get(i).productWinner;
+        Stats b=measure(rows,edges,base);
+        System.out.printf(Locale.ROOT,"  PRODUCT: pairs=%d gap=%.1f/%.1f/%.1fkm long=%d axis=%.1f/%.1fdeg breaks=%d connector=%.1f/%.1fdeg%n",
+                edges.size(),mean(b.gaps),pctile(b.gaps,.5),pctile(b.gaps,.95),b.longEdges,
+                mean(b.axes),pctile(b.axes,.95),b.breaks,mean(b.connectors),pctile(b.connectors,.95));
+        for(double maxShift:MAX_SHIFT_KM) for(double maxRegret:MAX_REGRET) {
+            Optimization o=optimize(rows,edges,PAIR_WEIGHT,maxShift,maxRegret);
+            int changed=0;List<Double> shifts=new ArrayList<>(),regrets=new ArrayList<>();
+            for(int i=0;i<rows.size();i++) {
+                Anchor a=rows.get(i);Candidate product=a.cs[a.productWinner],chosen=a.cs[o.selected[i]];
+                double regret=(product.product-chosen.product)/Math.max(1e-12,product.product);
+                regrets.add(regret);
+                if(o.selected[i]!=a.productWinner){changed++;shifts.add(dist(product,chosen)/1000);}
+            }
+            Stats s=measure(rows,edges,o.selected);
+            System.out.printf(Locale.ROOT,"  POOLED shift<=%.0fkm regret<=%.0f%% changed=%d/%d shift mean/p50/p95/max=%.1f/%.1f/%.1f/%.1fkm regret mean/p95/max=%.3f/%.3f/%.3f%% energy=%.5f->%.5f%n",
+                    maxShift,maxRegret*100,changed,rows.size(),mean(shifts),pctile(shifts,.5),pctile(shifts,.95),
+                    max(shifts),mean(regrets)*100,pctile(regrets,.95)*100,max(regrets)*100,o.initialEnergy,o.finalEnergy);
+            printComparison(b,s);
+        }
+    }
+
+    private static Optimization optimize(List<Anchor> rows,List<Edge> edges,double weight,
+                                         double maxShiftKm,double maxRegret) {
+        int n=rows.size();int[] selected=new int[n];
+        for(int i=0;i<n;i++)selected[i]=rows.get(i).productWinner;
+        double initial=totalEnergy(rows,edges,selected,weight);int moves=0,sweeps=0;
+        List<Edge>[] incident=new List[n];
+        for(int i=0;i<n;i++)incident[i]=new ArrayList<>();
+        for(Edge e:edges){incident[e.a].add(e);incident[e.b].add(e);}
+        for(int sweep=0;sweep<MAX_SWEEPS;sweep++) {
+            int changed=0;boolean reverse=(sweep&1)==1;
+            for(int q=0;q<n;q++) {
+                int i=reverse?n-1-q:q;Anchor a=rows.get(i);
+                int best=selected[i];double bestE=localEnergy(a,i,rows,incident[i],selected,weight);
+                for(int c=0;c<a.cs.length;c++) {
+                    Candidate candidate=a.cs[c], product=a.cs[a.productWinner];
+                    double regret=(product.product-candidate.product)/Math.max(1e-12,product.product);
+                    double shift=dist(product,candidate)/1000.0;
+                    if(regret>maxRegret+1e-12 || shift>maxShiftKm+1e-9) continue;
+                    double e=localEnergy(a,i,rows,incident[i],selected,weight);
+                    if(c!=selected[i]) {
+                        int old=selected[i];selected[i]=c;
+                        e=localEnergy(a,i,rows,incident[i],selected,weight);
+                        selected[i]=old;
+                    }
+                    if(e<bestE-1e-12){bestE=e;best=c;}
+                }
+                if(best!=selected[i]){selected[i]=best;changed++;moves++;}
+            }
+            sweeps=sweep+1;
+            if(changed==0)break;
+        }
+        return new Optimization(selected,sweeps,moves,initial,totalEnergy(rows,edges,selected,weight));
+    }
+
+    private static double localEnergy(Anchor a,int index,List<Anchor> rows,List<Edge> incident,int[] selected,double w) {
+        Candidate c=a.cs[selected[index]];
+        double unary=(a.cs[a.productWinner].product-c.product)/Math.max(1e-12,a.cs[a.productWinner].product);
+        double pair=0;
+        for(Edge e:incident) {
+            int j=e.a==index?e.b:e.a;
+            pair+=pairCost(c,rows.get(j).cs[selected[j]]);
+        }
+        return unary+w*pair;
+    }
+    private static double totalEnergy(List<Anchor> rows,List<Edge> edges,int[] selected,double w) {
+        double sum=0;
+        for(int i=0;i<rows.size();i++) {
+            Anchor a=rows.get(i);Candidate c=a.cs[selected[i]];
+            sum+=(a.cs[a.productWinner].product-c.product)/Math.max(1e-12,a.cs[a.productWinner].product);
+        }
+        for(Edge e:edges)sum+=w*pairCost(rows.get(e.a).cs[selected[e.a]],rows.get(e.b).cs[selected[e.b]]);
+        return sum;
+    }
+    private static double pairCost(Candidate a,Candidate b) {
+        double vx=b.x-a.x,vz=b.z-a.z,len=Math.hypot(vx,vz);
+        if(len<1e-9)return 1;
+        double ux=vx/len,uz=vz/len;
+        double km=len/1000;
+        double axis=Math.toDegrees(Math.acos(clamp(Math.abs(a.tx*b.tx+a.tz*b.tz))));
+        double aa=Math.abs(a.tx*ux+a.tz*uz),ab=Math.abs(b.tx*ux+b.tz*uz);
+        double connector=Math.toDegrees(Math.acos(clamp((aa+ab)*.5)));
+        double gapPenalty=clamp((km-LONG_EDGE_KM)/LONG_EDGE_KM);
+        double axisPenalty=clamp((axis-AXIS_BREAK_DEG)/(90-AXIS_BREAK_DEG));
+        double connectorPenalty=connector/90.0;
+        return .40*gapPenalty+.30*axisPenalty+.30*connectorPenalty;
+    }
+
+    private static List<Edge> buildEdges(List<Anchor> rows) {
+        Map<Key,Integer> map=new HashMap<>();
+        for(int i=0;i<rows.size();i++){Anchor a=rows.get(i);map.put(new Key(a.seed,a.cx,a.cz),i);}
+        List<Edge> edges=new ArrayList<>();
+        for(int i=0;i<rows.size();i++) {
+            Anchor a=rows.get(i);
+            for(int dz=-RADIUS;dz<=RADIUS;dz++)for(int dx=-RADIUS;dx<=RADIUS;dx++) {
+                if(dz<0||(dz==0&&dx<=0))continue;
+                Integer j=map.get(new Key(a.seed,a.cx+dx,a.cz+dz));
+                if(j!=null&&a.type.equals(rows.get(j).type))edges.add(new Edge(i,j));
+            }
+        }
+        return edges;
+    }
+    private static Stats measure(List<Anchor> rows,List<Edge> edges,int[] selected) {
+        List<Double> gaps=new ArrayList<>(),axes=new ArrayList<>(),connectors=new ArrayList<>();int longs=0,breaks=0;
+        for(Edge e:edges) {
+            Candidate a=rows.get(e.a).cs[selected[e.a]],b=rows.get(e.b).cs[selected[e.b]];
+            double vx=b.x-a.x,vz=b.z-a.z,len=Math.hypot(vx,vz);if(len<1e-9)continue;
+            double ux=vx/len,uz=vz/len;
+            double axis=Math.toDegrees(Math.acos(clamp(Math.abs(a.tx*b.tx+a.tz*b.tz))));
+            double aa=Math.abs(a.tx*ux+a.tz*uz),ab=Math.abs(b.tx*ux+b.tz*uz);
+            double connector=Math.toDegrees(Math.acos(clamp((aa+ab)*.5)));
+            double km=len/1000;gaps.add(km);axes.add(axis);connectors.add(connector);
+            if(km>LONG_EDGE_KM)longs++;if(axis>AXIS_BREAK_DEG)breaks++;
+        }
+        return new Stats(gaps,axes,connectors,longs,breaks);
+    }
+    private static void printComparison(Stats b,Stats s) {
+        System.out.printf(Locale.ROOT,"    gap %.1f/%.1f/%.1f -> %.1f/%.1f/%.1fkm | long %d->%d | axis %.1f/%.1f -> %.1f/%.1fdeg breaks %d->%d | connector %.1f/%.1f -> %.1f/%.1fdeg%n",
+                mean(b.gaps),pctile(b.gaps,.5),pctile(b.gaps,.95),mean(s.gaps),pctile(s.gaps,.5),pctile(s.gaps,.95),
+                b.longEdges,s.longEdges,mean(b.axes),pctile(b.axes,.95),mean(s.axes),pctile(s.axes,.95),b.breaks,s.breaks,
+                mean(b.connectors),pctile(b.connectors,.95),mean(s.connectors),pctile(s.connectors,.95));
+    }
+    private static double dist(Candidate a,Candidate b){return Math.hypot(a.x-b.x,a.z-b.z);}
+    private static double mean(List<Double> v){if(v.isEmpty())return Double.NaN;double s=0;for(double x:v)s+=x;return s/v.size();}
+    private static double max(List<Double> v){if(v.isEmpty())return Double.NaN;double x=Double.NEGATIVE_INFINITY;for(double y:v)x=Math.max(x,y);return x;}
+    private static double pctile(List<Double> v,double p){if(v.isEmpty())return Double.NaN;double[] a=v.stream().mapToDouble(Double::doubleValue).toArray();Arrays.sort(a);int i=(int)Math.ceil(p*a.length)-1;return a[Math.max(0,Math.min(a.length-1,i))];}
+    private static double percent(int n,int d){return d==0?0:100.0*n/d;}
+    private static double clamp(double v){return Math.max(0,Math.min(1,v));}
+    private static long hash(long base,long x,long z){return mix64(base^(x*0x9E3779B97F4A7C15L)^(z*0xC2B2AE3D27D4EB4FL));}
+    private static long mix64(long v){v=(v^(v>>>30))*0xBF58476D1CE4E5B9L;v=(v^(v>>>27))*0x94D049BB133111EBL;return v^(v>>>31);}
+    private static double unit(long v){return(v>>>11)*0x1.0p-53;}
+
+    private record Candidate(int index,double x,double z,double product,double tx,double tz){}
+    private record Anchor(long seed,long cx,long cz,String type,Candidate[] cs,int productWinner){}
+    private record Key(long seed,long cx,long cz){}
+    private record Edge(int a,int b){}
+    private record Stats(List<Double> gaps,List<Double> axes,List<Double> connectors,int longEdges,int breaks){}
+    private record Optimization(int[] selected,int sweeps,int moves,double initialEnergy,double finalEnergy){}
+}
+

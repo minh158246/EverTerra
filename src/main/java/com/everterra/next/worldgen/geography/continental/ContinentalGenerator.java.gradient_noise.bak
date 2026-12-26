@@ -1,0 +1,224 @@
+package com.everterra.next.worldgen.geography.continental;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+
+/**
+ * Generates continuous multi-scale continental influence.
+ *
+ * The field combines planetary, regional and local geographic scales.
+ * It does not generate terrain, ocean floors, islands or biomes.
+ */
+public final class ContinentalGenerator {
+
+    private static final long MACRO_SALT =
+            0x4F1BBCDCBFA54001L;
+    private static final long REGIONAL_SALT =
+            0x6A09E667F3BCC909L;
+    private static final long DETAIL_SALT =
+            0x3C6EF372FE94F82BL;
+
+    private static final long WARP_X_MACRO_SALT =
+            0x510E527FADE682D1L;
+    private static final long WARP_Z_MACRO_SALT =
+            0x1F83D9ABFB41BD6BL;
+    private static final long WARP_X_REGIONAL_SALT =
+            0x5BE0CD19137E2179L;
+    private static final long WARP_Z_REGIONAL_SALT =
+            0x428A2F98D728AE22L;
+
+    private static final double MACRO_WEIGHT = 0.62;
+    private static final double REGIONAL_WEIGHT = 0.28;
+    private static final double DETAIL_WEIGHT = 0.10;
+
+    private static final double LAND_THRESHOLD = 0.06;
+    private static final double OUTPUT_STRENGTH = 4.0;
+
+    private final long macroSeed;
+    private final long regionalSeed;
+    private final long detailSeed;
+
+    private final long warpXMacroSeed;
+    private final long warpZMacroSeed;
+    private final long warpXRegionalSeed;
+    private final long warpZRegionalSeed;
+
+    private final double macroScaleBlocks;
+    private final double regionalScaleBlocks;
+    private final double detailScaleBlocks;
+
+    private final double macroWarpScaleBlocks;
+    private final double regionalWarpScaleBlocks;
+
+    private final double macroWarpAmplitudeBlocks;
+    private final double regionalWarpAmplitudeBlocks;
+
+    public ContinentalGenerator(
+            long seed,
+            GeographyConfig config
+    ) {
+        if (config == null) {
+            throw new IllegalArgumentException(
+                    "GeographyConfig cannot be null"
+            );
+        }
+
+        macroSeed = mix64(seed ^ MACRO_SALT);
+        regionalSeed = mix64(seed ^ REGIONAL_SALT);
+        detailSeed = mix64(seed ^ DETAIL_SALT);
+
+        warpXMacroSeed = mix64(seed ^ WARP_X_MACRO_SALT);
+        warpZMacroSeed = mix64(seed ^ WARP_Z_MACRO_SALT);
+        warpXRegionalSeed = mix64(seed ^ WARP_X_REGIONAL_SALT);
+        warpZRegionalSeed = mix64(seed ^ WARP_Z_REGIONAL_SALT);
+
+        double baseScale =
+                config.continentSizeKm() * 1000.0;
+
+        macroScaleBlocks = baseScale * 3.0;
+        regionalScaleBlocks = baseScale * 1.25;
+        detailScaleBlocks = baseScale * 0.40;
+
+        macroWarpScaleBlocks = macroScaleBlocks * 0.80;
+        regionalWarpScaleBlocks = regionalScaleBlocks * 1.70;
+
+        macroWarpAmplitudeBlocks = macroScaleBlocks * 0.16;
+        regionalWarpAmplitudeBlocks = regionalScaleBlocks * 0.12;
+    }
+
+    /**
+     * Returns continuous continental influence in [-1, 1].
+     *
+     * Positive values indicate continental influence.
+     * Negative values indicate oceanic influence.
+     */
+    public double sample(int blockX, int blockZ) {
+        double x = blockX;
+        double z = blockZ;
+
+        double warpX =
+                valueNoise(
+                        x, z,
+                        macroWarpScaleBlocks,
+                        warpXMacroSeed
+                ) * macroWarpAmplitudeBlocks
+                +
+                valueNoise(
+                        x, z,
+                        regionalWarpScaleBlocks,
+                        warpXRegionalSeed
+                ) * regionalWarpAmplitudeBlocks;
+
+        double warpZ =
+                valueNoise(
+                        x, z,
+                        macroWarpScaleBlocks,
+                        warpZMacroSeed
+                ) * macroWarpAmplitudeBlocks
+                +
+                valueNoise(
+                        x, z,
+                        regionalWarpScaleBlocks,
+                        warpZRegionalSeed
+                ) * regionalWarpAmplitudeBlocks;
+
+        double warpedX = x + warpX;
+        double warpedZ = z + warpZ;
+
+        double macro = valueNoise(
+                warpedX,
+                warpedZ,
+                macroScaleBlocks,
+                macroSeed
+        );
+
+        double regional = valueNoise(
+                warpedX,
+                warpedZ,
+                regionalScaleBlocks,
+                regionalSeed
+        );
+
+        double detail = valueNoise(
+                warpedX,
+                warpedZ,
+                detailScaleBlocks,
+                detailSeed
+        );
+
+        double continentalField =
+                macro * MACRO_WEIGHT
+                + regional * REGIONAL_WEIGHT
+                + detail * DETAIL_WEIGHT;
+
+        return Math.tanh(
+                (continentalField - LAND_THRESHOLD)
+                        * OUTPUT_STRENGTH
+        );
+    }
+
+    private static double valueNoise(
+            double x,
+            double z,
+            double scale,
+            long noiseSeed
+    ) {
+        double gridX = x / scale;
+        double gridZ = z / scale;
+
+        long x0 = (long) Math.floor(gridX);
+        long z0 = (long) Math.floor(gridZ);
+
+        long x1 = x0 + 1;
+        long z1 = z0 + 1;
+
+        double localX = fade(gridX - x0);
+        double localZ = fade(gridZ - z0);
+
+        double v00 = latticeValue(x0, z0, noiseSeed);
+        double v10 = latticeValue(x1, z0, noiseSeed);
+        double v01 = latticeValue(x0, z1, noiseSeed);
+        double v11 = latticeValue(x1, z1, noiseSeed);
+
+        double lower = lerp(v00, v10, localX);
+        double upper = lerp(v01, v11, localX);
+
+        return lerp(lower, upper, localZ);
+    }
+
+    private static double latticeValue(
+            long x,
+            long z,
+            long noiseSeed
+    ) {
+        long value = noiseSeed
+                ^ (x * 0x9E3779B97F4A7C15L)
+                ^ (z * 0xC2B2AE3D27D4EB4FL);
+
+        value = mix64(value);
+
+        return ((value >>> 11) * 0x1.0p-52) - 1.0;
+    }
+
+    private static double fade(double value) {
+        return value * value * value
+                * (value * (value * 6.0 - 15.0) + 10.0);
+    }
+
+    private static double lerp(
+            double a,
+            double b,
+            double t
+    ) {
+        return a + (b - a) * t;
+    }
+
+    private static long mix64(long value) {
+        value = (value ^ (value >>> 30))
+                * 0xBF58476D1CE4E5B9L;
+
+        value = (value ^ (value >>> 27))
+                * 0x94D049BB133111EBL;
+
+        return value ^ (value >>> 31);
+    }
+}

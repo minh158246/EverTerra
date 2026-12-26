@@ -1,0 +1,269 @@
+package com.everterra.next.worldgen.geography.continental;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+
+/**
+ * Generates large-scale continental structure from deterministic
+ * continental nuclei and competing land/ocean influence fields.
+ *
+ * This class generates geography only. It does not generate terrain,
+ * ocean-floor elevation, islands, or biomes.
+ */
+public final class ContinentalGenerator {
+
+    private static final long CLASSIFICATION_SALT =
+            0x4F1BBCDCBFA54001L;
+
+    private static final long POSITION_X_SALT =
+            0x6A09E667F3BCC909L;
+
+    private static final long POSITION_Z_SALT =
+            0x3C6EF372FE94F82BL;
+
+    private static final long RADIUS_SALT =
+            0x510E527FADE682D1L;
+
+    private static final long WARP_X_SALT =
+            0x1F83D9ABFB41BD6BL;
+
+    private static final long WARP_Z_SALT =
+            0x5BE0CD19137E2179L;
+
+    private static final double LAND_THRESHOLD = 0.12;
+    private static final double CLASSIFICATION_SCALE = 1.8;
+    private static final double NUCLEUS_JITTER = 0.22;
+    private static final double MIN_RADIUS_FACTOR = 0.95;
+    private static final double RADIUS_VARIATION = 0.35;
+    private static final double WARP_AMPLITUDE = 0.12;
+
+    private static final int SEARCH_RADIUS = 2;
+
+    private final long seed;
+    private final long classificationSeed;
+    private final long positionXSeed;
+    private final long positionZSeed;
+    private final long radiusSeed;
+    private final long warpXSeed;
+    private final long warpZSeed;
+
+    private final double cellSpacingBlocks;
+    private final double marginWidthBlocks;
+    private final double warpScaleBlocks;
+
+    public ContinentalGenerator(
+            long seed,
+            GeographyConfig config
+    ) {
+        if (config == null) {
+            throw new IllegalArgumentException(
+                    "GeographyConfig cannot be null"
+            );
+        }
+
+        this.seed = seed;
+
+        this.classificationSeed = mix64(seed ^ CLASSIFICATION_SALT);
+        this.positionXSeed = mix64(seed ^ POSITION_X_SALT);
+        this.positionZSeed = mix64(seed ^ POSITION_Z_SALT);
+        this.radiusSeed = mix64(seed ^ RADIUS_SALT);
+        this.warpXSeed = mix64(seed ^ WARP_X_SALT);
+        this.warpZSeed = mix64(seed ^ WARP_Z_SALT);
+
+        // The spacing between potential continental nuclei.
+        this.cellSpacingBlocks =
+                config.continentSizeKm() * 1000.0 * 0.5;
+
+        this.marginWidthBlocks =
+                config.continentalMarginWidthKm() * 1000.0;
+
+        this.warpScaleBlocks = cellSpacingBlocks * 2.8;
+    }
+
+    /**
+     * Returns continentalness in [-1, 1].
+     *
+     * Positive values represent continental influence.
+     * Negative values represent oceanic influence.
+     */
+    public double sample(int blockX, int blockZ) {
+        double x = blockX;
+        double z = blockZ;
+
+        double warpX = valueNoise(
+                x,
+                z,
+                warpScaleBlocks,
+                warpXSeed
+        );
+
+        double warpZ = valueNoise(
+                x,
+                z,
+                warpScaleBlocks,
+                warpZSeed
+        );
+
+        x += warpX * cellSpacingBlocks * WARP_AMPLITUDE;
+        z += warpZ * cellSpacingBlocks * WARP_AMPLITUDE;
+
+        double gridX = x / cellSpacingBlocks;
+        double gridZ = z / cellSpacingBlocks;
+
+        long centerX = (long) Math.floor(gridX);
+        long centerZ = (long) Math.floor(gridZ);
+
+        double strongestLand = Double.NEGATIVE_INFINITY;
+        double strongestOcean = Double.NEGATIVE_INFINITY;
+
+        for (long dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz++) {
+            for (long dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
+
+                long cellX = centerX + dx;
+                long cellZ = centerZ + dz;
+
+                double nucleusX = cellX
+                        + signedHash(cellX, cellZ, positionXSeed)
+                        * NUCLEUS_JITTER;
+
+                double nucleusZ = cellZ
+                        + signedHash(cellX, cellZ, positionZSeed)
+                        * NUCLEUS_JITTER;
+
+                double deltaX = gridX - nucleusX;
+                double deltaZ = gridZ - nucleusZ;
+
+                double distance = Math.sqrt(
+                        deltaX * deltaX + deltaZ * deltaZ
+                );
+
+                double radiusFactor = MIN_RADIUS_FACTOR
+                        + unitHash(cellX, cellZ, radiusSeed)
+                        * RADIUS_VARIATION;
+
+                double radius = radiusFactor;
+
+                if (isLandCell(cellX, cellZ)) {
+                    double influence = radius - distance;
+                    strongestLand = Math.max(
+                            strongestLand,
+                            influence
+                    );
+                } else {
+                    double influence = radius - distance;
+                    strongestOcean = Math.max(
+                            strongestOcean,
+                            influence
+                    );
+                }
+            }
+        }
+
+        double difference = strongestLand - strongestOcean;
+
+        return Math.tanh(
+                difference * cellSpacingBlocks / marginWidthBlocks
+        );
+    }
+
+    /**
+     * Correlates neighboring nuclei into broader continental regions.
+     */
+    private boolean isLandCell(long cellX, long cellZ) {
+        double regionalValue = valueNoise(
+                cellX + 0.5,
+                cellZ + 0.5,
+                CLASSIFICATION_SCALE,
+                classificationSeed
+        );
+
+        return regionalValue > LAND_THRESHOLD;
+    }
+
+    private static double valueNoise(
+            double x,
+            double z,
+            double scale,
+            long noiseSeed
+    ) {
+        double gridX = x / scale;
+        double gridZ = z / scale;
+
+        long x0 = (long) Math.floor(gridX);
+        long z0 = (long) Math.floor(gridZ);
+
+        long x1 = x0 + 1;
+        long z1 = z0 + 1;
+
+        double localX = fade(gridX - x0);
+        double localZ = fade(gridZ - z0);
+
+        double v00 = latticeValue(x0, z0, noiseSeed);
+        double v10 = latticeValue(x1, z0, noiseSeed);
+        double v01 = latticeValue(x0, z1, noiseSeed);
+        double v11 = latticeValue(x1, z1, noiseSeed);
+
+        double lower = lerp(v00, v10, localX);
+        double upper = lerp(v01, v11, localX);
+
+        return lerp(lower, upper, localZ);
+    }
+
+    private static double latticeValue(
+            long x,
+            long z,
+            long noiseSeed
+    ) {
+        long value = noiseSeed
+                ^ (x * 0x9E3779B97F4A7C15L)
+                ^ (z * 0xC2B2AE3D27D4EB4FL);
+
+        value = mix64(value);
+
+        return ((value >>> 11) * 0x1.0p-52) - 1.0;
+    }
+
+    private static double unitHash(
+            long x,
+            long z,
+            long hashSeed
+    ) {
+        long value = hashSeed
+                ^ (x * 0x9E3779B97F4A7C15L)
+                ^ (z * 0xC2B2AE3D27D4EB4FL);
+
+        value = mix64(value);
+
+        return (value >>> 11) * 0x1.0p-53;
+    }
+
+    private static double signedHash(
+            long x,
+            long z,
+            long hashSeed
+    ) {
+        return unitHash(x, z, hashSeed) * 2.0 - 1.0;
+    }
+
+    private static double fade(double value) {
+        return value * value * value
+                * (value * (value * 6.0 - 15.0) + 10.0);
+    }
+
+    private static double lerp(
+            double a,
+            double b,
+            double t
+    ) {
+        return a + (b - a) * t;
+    }
+
+    private static long mix64(long value) {
+        value = (value ^ (value >>> 30))
+                * 0xBF58476D1CE4E5B9L;
+
+        value = (value ^ (value >>> 27))
+                * 0x94D049BB133111EBL;
+
+        return value ^ (value >>> 31);
+    }
+}

@@ -1,0 +1,1064 @@
+package com.everterra.next.worldgen.geography.terrain;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+import com.everterra.next.worldgen.geography.GeographyEngine;
+import com.everterra.next.worldgen.geography.ocean.TectonicPlateGenerator;
+
+import java.util.Arrays;
+
+public final class TectonicSkeletonDiagnostics {
+
+    private static final int N = 481;
+    private static final int STEP = 50_000;
+    private static final double THRESHOLD = 0.50;
+    private static final long[] SEEDS = {
+            123456789L, 987654321L, 20261112L
+    };
+
+    private TectonicSkeletonDiagnostics() {}
+
+    public static void main(String[] args) {
+        GeographyConfig config = GeographyConfig.defaults();
+
+        for (long seed : SEEDS) {
+            GeographyEngine engine = new GeographyEngine(seed);
+            TectonicPlateGenerator generator =
+                    new TectonicPlateGenerator(
+                            engine.seeds().oceanSeed()
+                                    ^ 0x6A09E667F3BCC909L,
+                            config.oceanBasinSizeKm() * 1000.0 * 0.62
+                    );
+
+            int size = N * N;
+            boolean[] ridge = new boolean[size];
+            boolean[] trench = new boolean[size];
+            double[] nx = new double[size];
+            double[] nz = new double[size];
+
+            for (int z = 0; z < N; z++) {
+                for (int x = 0; x < N; x++) {
+                    int i = z * N + x;
+                    TectonicPlateGenerator.Sample s = generator.sample(
+                            (x - N / 2) * STEP,
+                            (z - N / 2) * STEP
+                    );
+
+                    ridge[i] = s.ridgeFactor() >= THRESHOLD;
+                    trench[i] = s.trenchFactor() >= THRESHOLD;
+                    nx[i] = s.boundaryNormalX();
+                    nz[i] = s.boundaryNormalZ();
+                }
+            }
+
+            System.out.println("\n========== SEED " + seed + " ==========");
+            analyze("RIDGE", ridge, nx, nz);
+            analyze("TRENCH", trench, nx, nz);
+        }
+    }
+
+    private static void analyze(
+            String name, boolean[] source, double[] nx, double[] nz
+    ) {
+        boolean[] skeleton = thin(source);
+        int pixels = 0;
+        int endpoints = 0;
+        int branchPixels = 0;
+        int edges = 0;
+
+        double lengthKm = 0.0;
+
+        for (int z = 0; z < N; z++) {
+            for (int x = 0; x < N; x++) {
+                int i = z * N + x;
+                if (!skeleton[i]) continue;
+
+                pixels++;
+                int neighbors = neighborCount(skeleton, x, z);
+
+                if (neighbors == 1) endpoints++;
+                if (neighbors >= 3) branchPixels++;
+
+                if (x + 1 < N && skeleton[i + 1]) {
+                    lengthKm += STEP / 1000.0;
+                    edges++;
+                }
+                if (z + 1 < N && skeleton[i + N]) {
+                    lengthKm += STEP / 1000.0;
+                    edges++;
+                }
+                if (x + 1 < N && z + 1 < N && skeleton[i + N + 1]) {
+                    lengthKm += STEP * Math.sqrt(2.0) / 1000.0;
+                    edges++;
+                }
+                if (x > 0 && z + 1 < N && skeleton[i + N - 1]) {
+                    lengthKm += STEP * Math.sqrt(2.0) / 1000.0;
+                    edges++;
+                }
+            }
+        }
+
+        double alignment = 0.0;
+        int alignmentCount = 0;
+
+        int[] branchStats = analyzeBranchClusters(skeleton);
+        double[] graphStats = analyzeSkeletonGraph(skeleton);
+        analyzeMultiScaleBend(skeleton);
+        analyzePathAwareCurvature(name, skeleton);
+
+        for (int z = 5; z < N - 5; z++) {
+            for (int x = 5; x < N - 5; x++) {
+                int i = z * N + x;
+                if (!skeleton[i]) continue;
+
+                double sx = 0.0, sz = 0.0;
+                double sxx = 0.0, szz = 0.0, sxz = 0.0;
+                int count = 0;
+
+                for (int dz = -5; dz <= 5; dz++) {
+                    for (int dx = -5; dx <= 5; dx++) {
+                        if (dx * dx + dz * dz > 25) continue;
+                        if (!skeleton[i + dz * N + dx]) continue;
+
+                        sx += dx;
+                        sz += dz;
+                        sxx += dx * dx;
+                        szz += dz * dz;
+                        sxz += dx * dz;
+                        count++;
+                    }
+                }
+
+                if (count < 3) continue;
+
+                double vx = sxx / count - (sx / count) * (sx / count);
+                double vz = szz / count - (sz / count) * (sz / count);
+                double cov = sxz / count - (sx / count) * (sz / count);
+
+                double angle = 0.5 * Math.atan2(
+                        2.0 * cov, vx - vz
+                );
+
+                double tx = Math.cos(angle);
+                double tz = Math.sin(angle);
+
+                double tangentX = -nz[i];
+                double tangentZ = nx[i];
+
+                alignment += Math.abs(
+                        tx * tangentX + tz * tangentZ
+                );
+                alignmentCount++;
+            }
+        }
+
+        System.out.printf(
+                "%s T=%.2f | source=%d | skeleton=%d"
+                        + " | length=%.1f km | edges=%d%n",
+                name, THRESHOLD, countTrue(source), pixels,
+                lengthKm, edges
+        );
+
+        System.out.printf(
+                "  Endpoints=%d | branch pixels=%d"
+                        + " | local tangent agreement=%.4f"
+                        + " | measured points=%d%n",
+                endpoints, branchPixels,
+                alignmentCount == 0 ? 0.0 : alignment / alignmentCount,
+                alignmentCount
+        );
+
+        System.out.printf(
+                "  Branch clusters=%d | external exits=%d | avg cluster size=%.2f | largest=%d%n",
+                branchStats[0], branchStats[3],
+                branchStats[0] == 0 ? 0.0 : (double) branchStats[1] / branchStats[0],
+                branchStats[2]
+        );
+
+
+    }
+
+    private static void analyzeMultiScaleBend(boolean[] skeleton) {
+        double[] turns = new double[countTrue(skeleton)];
+        int[] pointX = new int[turns.length];
+        int[] pointZ = new int[turns.length];
+        int[] neighborDegrees = new int[turns.length];
+
+        int used = 0;
+        int excluded = 0;
+
+        for (int z = 8; z < N - 8; z++) {
+            for (int x = 8; x < N - 8; x++) {
+                int i = z * N + x;
+                if (!skeleton[i]) continue;
+
+                double[] shortTangent = principalTangent(skeleton, x, z, 3);
+                double[] longTangent = principalTangent(skeleton, x, z, 8);
+
+                if (shortTangent == null || longTangent == null) {
+                    excluded++;
+                    continue;
+                }
+
+                double dot = Math.abs(
+                        shortTangent[0] * longTangent[0]
+                        + shortTangent[1] * longTangent[1]
+                );
+
+                dot = Math.max(-1.0, Math.min(1.0, dot));
+                double turn = Math.toDegrees(Math.acos(dot));
+
+                int degree = 0;
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0) continue;
+
+                        int nx = x + dx;
+                        int nz = z + dz;
+
+                        if (nx < 0 || nx >= N || nz < 0 || nz >= N) continue;
+                        if (skeleton[nz * N + nx]) degree++;
+                    }
+                }
+
+                turns[used] = turn;
+                pointX[used] = x;
+                pointZ[used] = z;
+                neighborDegrees[used] = degree;
+                used++;
+            }
+        }
+
+        if (used == 0) {
+            System.out.println("  MULTISCALE BEND | no valid measurements");
+            return;
+        }
+
+        double[] sortedTurns = Arrays.copyOf(turns, used);
+        Arrays.sort(sortedTurns);
+
+        double sum = 0.0;
+        int over30 = 0;
+        int over45 = 0;
+        int over60 = 0;
+
+        for (int i = 0; i < used; i++) {
+            sum += turns[i];
+            if (turns[i] > 30.0) over30++;
+            if (turns[i] > 45.0) over45++;
+            if (turns[i] > 60.0) over60++;
+        }
+
+        double average = sum / used;
+        double p95 = sortedTurns[Math.min(
+                used - 1, (int) Math.ceil(used * 0.95) - 1
+        )];
+        double maximum = sortedTurns[used - 1];
+
+        System.out.printf(
+                "  MULTISCALE BEND | measured=%d | excluded=%d"
+                        + " | mean=%.2f deg | P95=%.2f deg | max=%.2f deg%n",
+                used, excluded, average, p95, maximum
+        );
+
+        System.out.printf(
+                "  TURN DISTRIBUTION | >30deg=%d (%.2f%%)"
+                        + " | >45deg=%d (%.2f%%) | >60deg=%d (%.2f%%)%n",
+                over30, 100.0 * over30 / used,
+                over45, 100.0 * over45 / used,
+                over60, 100.0 * over60 / used
+        );
+
+        System.out.println("  TOP BEND POINTS | gridX gridZ | angle | 8-neighbor-degree");
+
+        boolean[] reported = new boolean[used];
+        int limit = Math.min(10, used);
+
+        for (int rank = 0; rank < limit; rank++) {
+            int best = -1;
+
+            for (int i = 0; i < used; i++) {
+                if (reported[i]) continue;
+                if (best < 0 || turns[i] > turns[best]) best = i;
+            }
+
+            if (best < 0) break;
+            reported[best] = true;
+
+            System.out.printf(
+                    "    #%d | (%d,%d) | %.2f deg | degree=%d%s%n",
+                    rank + 1,
+                    pointX[best],
+                    pointZ[best],
+                    turns[best],
+                    neighborDegrees[best],
+                    neighborDegrees[best] >= 3 ? " [BRANCH/CONTACT]" : ""
+            );
+
+            if (turns[best] > 30.0) {
+                printSkeletonNeighborhood(
+                        skeleton, pointX[best], pointZ[best], 5
+                );
+            }
+        }
+    }
+    private static void analyzePathAwareCurvature(String name, boolean[] skeleton) {
+        final boolean pruneDiagonal = true;
+        int size = N * N;
+        int skeletonCount = countTrue(skeleton);
+
+        int[] degree = new int[size];
+        for (int i = 0; i < size; i++) {
+            if (!skeleton[i]) continue;
+
+            int x = i % N;
+            int z = i / N;
+            int d = 0;
+
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dz == 0) continue;
+                    if (graphConnection(skeleton, x, z, dx, dz, pruneDiagonal)) {
+                        d++;
+                    }
+                }
+            }
+            degree[i] = d;
+        }
+
+        boolean[] visitedEdges = new boolean[size * 8];
+        int[] path = new int[skeletonCount + 2];
+        double[] turns = new double[skeletonCount];
+        double[] physical100 = new double[skeletonCount * 8];
+        double[] physical200 = new double[skeletonCount * 8];
+        int physical100Count = 0;
+        int physical200Count = 0;
+        int turnCount = 0;
+
+        int endpointEndpoint = 0;
+        int endpointBranch = 0;
+        int branchBranch = 0;
+        int loopCount = 0;
+        int otherCount = 0;
+        int pathCount = 0;
+
+        // Trace paths beginning at endpoints or junctions.
+        for (int start = 0; start < size; start++) {
+            if (!skeleton[start] || degree[start] == 0 || degree[start] == 2) {
+                continue;
+            }
+
+            int x = start % N;
+            int z = start / N;
+
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dz == 0) continue;
+                    if (!graphConnection(skeleton, x, z, dx, dz, pruneDiagonal)) {
+                        continue;
+                    }
+
+                    int next = (z + dz) * N + x + dx;
+                    if (isPathEdgeVisited(visitedEdges, start, next)) continue;
+
+                    int length = traceSkeletonPath(
+                            skeleton, degree, visitedEdges, start, next, path
+                    );
+                    if (length < 2) continue;
+
+                    pathCount++;
+
+                    int end = path[length - 1];
+                    boolean startBranch = degree[start] > 2;
+                    boolean endBranch = degree[end] > 2;
+                    boolean startEnd = degree[start] == 1;
+                    boolean endEnd = degree[end] == 1;
+
+                    if (startEnd && endEnd) {
+                        endpointEndpoint++;
+                    } else if ((startEnd && endBranch) || (startBranch && endEnd)) {
+                        endpointBranch++;
+                    } else if (startBranch && endBranch) {
+                        branchBranch++;
+                    } else {
+                        otherCount++;
+                    }
+
+                    turnCount += collectPathCurvature(
+                            path, length, turns, turnCount
+                    );
+                    physical100Count += collectPhysicalPathCurvature(
+                            path, length, physical100, physical100Count, 100.0,
+                            name, pathCount
+                    );
+                    physical200Count += collectPhysicalPathCurvature(
+                            path, length, physical200, physical200Count, 200.0,
+                            name, pathCount
+                    );
+                }
+            }
+        }
+
+        // Remaining unvisited degree-2 edges belong to closed loops.
+        for (int start = 0; start < size; start++) {
+            if (!skeleton[start] || degree[start] != 2) continue;
+
+            int x = start % N;
+            int z = start / N;
+
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dz == 0) continue;
+                    if (!graphConnection(skeleton, x, z, dx, dz, pruneDiagonal)) {
+                        continue;
+                    }
+
+                    int next = (z + dz) * N + x + dx;
+                    if (isPathEdgeVisited(visitedEdges, start, next)) continue;
+
+                    int length = traceSkeletonPath(
+                            skeleton, degree, visitedEdges, start, next, path
+                    );
+                    if (length < 2) continue;
+
+                    loopCount++;
+                    pathCount++;
+
+                    turnCount += collectPathCurvature(
+                            path, length, turns, turnCount
+                    );
+                    physical100Count += collectPhysicalPathCurvature(
+                            path, length, physical100, physical100Count, 100.0,
+                            name, pathCount
+                    );
+                    physical200Count += collectPhysicalPathCurvature(
+                            path, length, physical200, physical200Count, 200.0,
+                            name, pathCount
+                    );
+                }
+            }
+        }
+
+        System.out.printf(
+                "      PATH-AWARE GRAPH | PRUNED_8 | paths=%d | loops=%d%n",
+                pathCount, loopCount
+        );
+        System.out.printf(
+                "      PATH CLASSES | endpoint-endpoint=%d | endpoint-branch=%d"
+                        + " | branch-branch=%d | other=%d%n",
+                endpointEndpoint, endpointBranch, branchBranch, otherCount
+        );
+
+        if (turnCount == 0) {
+            System.out.println("      PATH CURVATURE | insufficient path samples");
+            return;
+        }
+
+        Arrays.sort(turns, 0, turnCount);
+
+        double sum = 0.0;
+        int over15 = 0;
+        int over30 = 0;
+
+        for (int i = 0; i < turnCount; i++) {
+            sum += turns[i];
+            if (turns[i] > 15.0) over15++;
+            if (turns[i] > 30.0) over30++;
+        }
+
+        double mean = sum / turnCount;
+        double median = turns[(int) Math.floor((turnCount - 1) * 0.50)];
+        double p95 = turns[(int) Math.floor((turnCount - 1) * 0.95)];
+        double max = turns[turnCount - 1];
+
+        System.out.printf(
+                "      PATH CURVATURE | samples=%d | mean=%.2f deg"
+                        + " | median=%.2f deg | P95=%.2f deg | max=%.2f deg%n",
+                turnCount, mean, median, p95, max
+        );
+        System.out.printf(
+                "      PATH TURN DISTRIBUTION | >15deg=%d (%.2f%%)"
+                        + " | >30deg=%d (%.2f%%)%n",
+                over15, 100.0 * over15 / turnCount,
+                over30, 100.0 * over30 / turnCount
+        );
+        System.out.println("      PHYSICAL PATH CURVATURE | grid spacing="
+                + (STEP / 1000.0) + " km");
+        printCurvatureStats("100km half-window", physical100, physical100Count);
+        printCurvatureStats("200km half-window", physical200, physical200Count);
+    }
+
+    private static int collectPhysicalPathCurvature(
+            int[] path, int length, double[] turns,
+            int offset, double halfWindowKm,
+            String featureName, int pathId
+    ) {
+        if (length < 3) return 0;
+
+        double[] distance = new double[length];
+
+        for (int i = 1; i < length; i++) {
+            int ax = path[i - 1] % N;
+            int az = path[i - 1] / N;
+            int bx = path[i] % N;
+            int bz = path[i] / N;
+
+            double dx = bx - ax;
+            double dz = bz - az;
+
+            distance[i] = distance[i - 1]
+                    + Math.sqrt(dx * dx + dz * dz) * STEP / 1000.0;
+        }
+
+        int added = 0;
+
+        for (int center = 1; center < length - 1; center++) {
+            int left = center - 1;
+            while (left >= 0
+                    && distance[center] - distance[left] < halfWindowKm) {
+                left--;
+            }
+
+            int right = center + 1;
+            while (right < length
+                    && distance[right] - distance[center] < halfWindowKm) {
+                right++;
+            }
+
+            if (left < 0 || right >= length) continue;
+
+            int lx = path[left] % N;
+            int lz = path[left] / N;
+            int cx = path[center] % N;
+            int cz = path[center] / N;
+            int rx = path[right] % N;
+            int rz = path[right] / N;
+
+            double ax = cx - lx;
+            double az = cz - lz;
+            double bx = rx - cx;
+            double bz = rz - cz;
+
+            double aLength = Math.hypot(ax, az);
+            double bLength = Math.hypot(bx, bz);
+
+            if (aLength == 0.0 || bLength == 0.0) continue;
+
+            double dot = (ax * bx + az * bz) / (aLength * bLength);
+            dot = Math.max(-1.0, Math.min(1.0, dot));
+
+            double turn = Math.toDegrees(Math.acos(dot));
+            turns[offset + added] = turn;
+            added++;
+
+
+        }
+
+        return added;
+    }
+
+    private static void printCurvatureStats(
+            String label, double[] values, int count
+    ) {
+        if (count == 0) {
+            System.out.println("        " + label + " | insufficient samples");
+            return;
+        }
+
+        Arrays.sort(values, 0, count);
+
+        double sum = 0.0;
+        int over15 = 0;
+        int over30 = 0;
+
+        for (int i = 0; i < count; i++) {
+            sum += values[i];
+            if (values[i] > 15.0) over15++;
+            if (values[i] > 30.0) over30++;
+        }
+
+        double mean = sum / count;
+        double median = values[(int) Math.floor((count - 1) * 0.50)];
+        double p95 = values[(int) Math.floor((count - 1) * 0.95)];
+        double max = values[count - 1];
+
+        System.out.printf(
+                "        %s | samples=%d | mean=%.2f deg"
+                        + " | median=%.2f deg | P95=%.2f deg | max=%.2f deg%n",
+                label, count, mean, median, p95, max
+        );
+        System.out.printf(
+                "          >15deg=%d (%.2f%%) | >30deg=%d (%.2f%%)%n",
+                over15, 100.0 * over15 / count,
+                over30, 100.0 * over30 / count
+        );
+    }
+    private static int safeNeighborIndex(int x, int z, int dx, int dz) {
+        int nx = x + dx;
+        int nz = z + dz;
+
+        if (x < 0 || x >= N || z < 0 || z >= N) return -1;
+        if (nx < 0 || nx >= N || nz < 0 || nz >= N) return -1;
+
+        return nz * N + nx;
+    }
+    private static int traceSkeletonPath(
+            boolean[] skeleton,
+            int[] degree,
+            boolean[] visitedEdges,
+            int start,
+            int next,
+            int[] path
+    ) {
+        int length = 0;
+        path[length++] = start;
+        path[length++] = next;
+        markPathEdgeVisited(visitedEdges, start, next);
+
+        int previous = start;
+        int current = next;
+
+        while (length < path.length && degree[current] == 2) {
+            int x = current % N;
+            int z = current / N;
+            int candidate = -1;
+
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dz == 0) continue;
+                    if (!graphConnection(skeleton, x, z, dx, dz, true)) {
+                        continue;
+                    }
+
+                    int neighbor = safeNeighborIndex(x, z, dx, dz);
+                    if (neighbor < 0 || neighbor >= skeleton.length) continue;
+                    if (neighbor == previous) continue;
+                    if (isPathEdgeVisited(visitedEdges, current, neighbor)) continue;
+
+                    candidate = neighbor;
+                    break;
+                }
+                if (candidate >= 0) break;
+            }
+
+            if (candidate < 0) break;
+
+            markPathEdgeVisited(visitedEdges, current, candidate);
+            path[length++] = candidate;
+
+            previous = current;
+            current = candidate;
+        }
+
+        return length;
+    }
+
+    private static boolean isPathEdgeVisited(
+            boolean[] visitedEdges, int from, int to
+    ) {
+        if (from < 0 || from >= N * N || to < 0 || to >= N * N) {
+            return true;
+        }
+        return visitedEdges[edgeSlot(from, to)];
+    }
+
+    private static void markPathEdgeVisited(
+            boolean[] visitedEdges, int from, int to
+    ) {
+        if (from < 0 || from >= N * N || to < 0 || to >= N * N) {
+            throw new IllegalStateException(
+                    "Invalid skeleton edge: from=" + from + ", to=" + to
+            );
+        }
+        visitedEdges[edgeSlot(from, to)] = true;
+        visitedEdges[edgeSlot(to, from)] = true;
+    }
+
+    private static int collectPathCurvature(
+            int[] path, int length, double[] turns, int offset
+    ) {
+        int added = 0;
+
+        // Two-pixel chords; ignore the two positions nearest each path end.
+        for (int i = 2; i <= length - 3; i++) {
+            int ax = path[i] % N - path[i - 2] % N;
+            int az = path[i] / N - path[i - 2] / N;
+
+            int bx = path[i + 2] % N - path[i] % N;
+            int bz = path[i + 2] / N - path[i] / N;
+
+            double aLength = Math.sqrt(ax * ax + az * az);
+            double bLength = Math.sqrt(bx * bx + bz * bz);
+
+            if (aLength == 0.0 || bLength == 0.0) continue;
+
+            double dot = (ax * bx + az * bz) / (aLength * bLength);
+            dot = Math.max(-1.0, Math.min(1.0, dot));
+
+            double turn = Math.toDegrees(Math.acos(dot));
+            turns[offset + added] = turn;
+            added++;
+        }
+
+        return added;
+    }
+    private static void printSkeletonNeighborhood(
+            boolean[] skeleton, int centerX, int centerZ, int radius
+    ) {
+        System.out.printf("      LOCAL MAP | center=(%d,%d)%n", centerX, centerZ);
+
+        for (int z = centerZ - radius; z <= centerZ + radius; z++) {
+            StringBuilder row = new StringBuilder();
+            row.append(String.format("%4d ", z));
+
+            for (int x = centerX - radius; x <= centerX + radius; x++) {
+                if (x == centerX && z == centerZ) {
+                    row.append('X');
+                } else if (x < 0 || x >= N || z < 0 || z >= N) {
+                    row.append(' ');
+                } else {
+                    row.append(skeleton[z * N + x] ? '#' : '.');
+                }
+            }
+
+            System.out.println(row);
+        }
+    }
+    private static double[] principalTangent(
+            boolean[] skeleton, int centerX, int centerZ, int radius
+    ) {
+        double sx = 0.0;
+        double sz = 0.0;
+        double sxx = 0.0;
+        double szz = 0.0;
+        double sxz = 0.0;
+        int count = 0;
+
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+
+                int x = centerX + dx;
+                int z = centerZ + dz;
+
+                if (x < 0 || x >= N || z < 0 || z >= N) continue;
+                if (!skeleton[z * N + x]) continue;
+
+                sx += dx;
+                sz += dz;
+                sxx += dx * dx;
+                szz += dz * dz;
+                sxz += dx * dz;
+                count++;
+            }
+        }
+
+        if (count < 3) return null;
+
+        double vx = sxx / count - (sx / count) * (sx / count);
+        double vz = szz / count - (sz / count) * (sz / count);
+        double cov = sxz / count - (sx / count) * (sz / count);
+
+        double trace = vx + vz;
+        double discriminant = Math.sqrt(
+                Math.max(0.0, (vx - vz) * (vx - vz) + 4.0 * cov * cov)
+        );
+
+        double largestEigenvalue = (trace + discriminant) * 0.5;
+        if (largestEigenvalue < 1.0e-9) return null;
+
+        double anisotropy = discriminant / largestEigenvalue;
+        if (anisotropy < 0.25) return null;
+
+        double angle = 0.5 * Math.atan2(2.0 * cov, vx - vz);
+
+        return new double[] {
+                Math.cos(angle),
+                Math.sin(angle)
+        };
+    }
+    private static boolean[] thin(boolean[] input) {
+        boolean[] image = Arrays.copyOf(input, input.length);
+        boolean changed;
+
+        do {
+            changed = false;
+
+            for (int phase = 0; phase < 2; phase++) {
+                boolean[] remove = new boolean[image.length];
+
+                for (int z = 1; z < N - 1; z++) {
+                    for (int x = 1; x < N - 1; x++) {
+                        int i = z * N + x;
+                        if (!image[i]) continue;
+
+                        boolean p2 = image[i - N];
+                        boolean p3 = image[i - N + 1];
+                        boolean p4 = image[i + 1];
+                        boolean p5 = image[i + N + 1];
+                        boolean p6 = image[i + N];
+                        boolean p7 = image[i + N - 1];
+                        boolean p8 = image[i - 1];
+                        boolean p9 = image[i - N - 1];
+
+                        boolean[] p = {
+                                p2, p3, p4, p5, p6, p7, p8, p9, p2
+                        };
+
+                        int neighbors = 0;
+                        int transitions = 0;
+
+                        for (int k = 0; k < 8; k++) {
+                            if (p[k]) neighbors++;
+                            if (!p[k] && p[k + 1]) transitions++;
+                        }
+
+                        if (neighbors < 2 || neighbors > 6
+                                || transitions != 1) continue;
+
+                        boolean conditionA = phase == 0
+                                ? !(p2 && p4 && p6)
+                                && !(p4 && p6 && p8)
+                                : !(p2 && p4 && p8)
+                                && !(p2 && p6 && p8);
+
+                        if (conditionA) remove[i] = true;
+                    }
+                }
+
+                for (int i = 0; i < image.length; i++) {
+                    if (remove[i]) {
+                        image[i] = false;
+                        changed = true;
+                    }
+                }
+            }
+        } while (changed);
+
+        return image;
+    }
+
+    private static int neighborCount(boolean[] image, int x, int z) {
+        int count = 0;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dz == 0) continue;
+
+                int nx = x + dx;
+                int nz = z + dz;
+                if (nx < 0 || nx >= N || nz < 0 || nz >= N) continue;
+
+                if (image[nz * N + nx]) count++;
+            }
+        }
+        return count;
+    }
+
+    private static int[] analyzeBranchClusters(boolean[] skeleton) {
+        boolean[] branch = new boolean[N * N];
+        boolean[] visited = new boolean[N * N];
+        boolean[] externalSeen = new boolean[N * N];
+
+        for (int z = 0; z < N; z++) {
+            for (int x = 0; x < N; x++) {
+                int i = z * N + x;
+                branch[i] = skeleton[i] && neighborCount(skeleton, x, z) >= 3;
+            }
+        }
+
+        int clusters = 0;
+        int totalPixels = 0;
+        int largest = 0;
+        int totalExits = 0;
+        int[] queue = new int[N * N];
+
+        for (int start = 0; start < branch.length; start++) {
+            if (!branch[start] || visited[start]) continue;
+
+            clusters++;
+            int head = 0, tail = 0, size = 0;
+            queue[tail++] = start;
+            visited[start] = true;
+
+            while (head < tail) {
+                int current = queue[head++];
+                size++;
+
+                int x = current % N;
+                int z = current / N;
+
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0) continue;
+
+                        int nx = x + dx;
+                        int nz = z + dz;
+                        if (nx < 0 || nx >= N || nz < 0 || nz >= N) continue;
+
+                        int ni = nz * N + nx;
+
+                        if (branch[ni] && !visited[ni]) {
+                            visited[ni] = true;
+                            queue[tail++] = ni;
+                        } else if (skeleton[ni] && !branch[ni] && !externalSeen[ni]) {
+                            externalSeen[ni] = true;
+                            totalExits++;
+                        }
+                    }
+                }
+            }
+
+            totalPixels += size;
+            largest = Math.max(largest, size);
+        }
+
+        return new int[] {clusters, totalPixels, largest, totalExits};
+    }
+    private static double[] analyzeSkeletonGraph(boolean[] skeleton) {
+        double[] raw = analyzeTopology(skeleton, false, "RAW_8");
+        analyzeTopology(skeleton, true, "PRUNED_8");
+
+        return raw;
+    }
+
+    private static double[] analyzeTopology(
+            boolean[] skeleton, boolean pruneDiagonal, String label
+    ) {
+        int size = N * N;
+        int[] degree = new int[size];
+        boolean[] visited = new boolean[size];
+        int[] queue = new int[size];
+
+        int vertices = 0;
+        int edges = 0;
+        int endpoints = 0;
+        int branches = 0;
+        int isolated = 0;
+        int degreeSum = 0;
+        double totalLength = 0.0;
+
+        for (int z = 0; z < N; z++) {
+            for (int x = 0; x < N; x++) {
+                int i = z * N + x;
+                if (!skeleton[i]) continue;
+
+                vertices++;
+
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0) continue;
+                        if (!graphConnection(skeleton, x, z, dx, dz, pruneDiagonal)) continue;
+
+                        degree[i]++;
+
+                        if (dz > 0 || (dz == 0 && dx > 0)) {
+                            edges++;
+                            totalLength += Math.hypot(dx, dz) * STEP / 1000.0;
+                        }
+                    }
+                }
+
+                degreeSum += degree[i];
+
+                if (degree[i] == 1) endpoints++;
+                else if (degree[i] >= 3) branches++;
+                else if (degree[i] == 0) isolated++;
+            }
+        }
+
+        int components = 0;
+
+        for (int start = 0; start < size; start++) {
+            if (!skeleton[start] || visited[start]) continue;
+
+            components++;
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = start;
+            visited[start] = true;
+
+            while (head < tail) {
+                int current = queue[head++];
+                int x = current % N;
+                int z = current / N;
+
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dz == 0) continue;
+                        if (!graphConnection(skeleton, x, z, dx, dz, pruneDiagonal)) continue;
+
+                        int next = (z + dz) * N + x + dx;
+                        if (visited[next]) continue;
+
+                        visited[next] = true;
+                        queue[tail++] = next;
+                    }
+                }
+            }
+        }
+
+        int cycleRank = edges - vertices + components;
+        double meanDegree = vertices == 0 ? 0.0 : (2.0 * edges) / vertices;
+
+        System.out.printf(
+                "  %s CHECK | vertices=%d | edges=%d | degree-sum=%d | expected=%d%n",
+                label, vertices, edges, degreeSum, 2 * edges
+        );
+
+        System.out.printf(
+                "  %s TOPOLOGY | components=%d | endpoints=%d | branches=%d | isolated=%d | cycle-rank=%d%n",
+                label, components, endpoints, branches, isolated, cycleRank
+        );
+
+        System.out.printf(
+                "  %s GEOMETRY | length=%.1f km | mean-degree=%.3f%n",
+                label, totalLength, meanDegree
+        );
+
+        return new double[] {
+                components, endpoints, branches, edges,
+                cycleRank, meanDegree, totalLength
+        };
+    }
+
+    private static boolean graphConnection(
+            boolean[] skeleton, int x, int z,
+            int dx, int dz, boolean pruneDiagonal
+    ) {
+        int nx = x + dx;
+        int nz = z + dz;
+
+        if (nx < 0 || nx >= N || nz < 0 || nz >= N) return false;
+
+        if (!skeleton[nz * N + nx]) return false;
+
+        if (pruneDiagonal && dx != 0 && dz != 0) {
+            boolean horizontal = skeleton[z * N + nx];
+            boolean vertical = skeleton[nz * N + x];
+
+            if (horizontal || vertical) return false;
+        }
+
+        return true;
+    }
+    private static int edgeSlot(int from, int to) {
+        int dx = Integer.compare(to % N, from % N);
+        int dz = Integer.compare(to / N, from / N);
+
+        int direction;
+        if (dz < 0) direction = dx < 0 ? 0 : dx == 0 ? 1 : 2;
+        else if (dz == 0) direction = dx < 0 ? 3 : 4;
+        else direction = dx < 0 ? 5 : dx == 0 ? 6 : 7;
+
+        return from * 8 + direction;
+    }
+    private static long edgeKey(int a, int b) {
+        int low = Math.min(a, b);
+        int high = Math.max(a, b);
+        return ((long) low << 32) | (high & 0xffffffffL);
+    }
+    private static int countTrue(boolean[] values) {
+        int count = 0;
+        for (boolean value : values) if (value) count++;
+        return count;
+    }
+}

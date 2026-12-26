@@ -1,0 +1,46 @@
+{
+  "required": true,
+  "package": "com.everterra.next.mixin",
+  "mixins": [
+    "ChunkTerrainMixin",
+    "RiverFluidCurrentMixin",
+    "WhirlpoolContactMixin",
+    "BoatCurrentMixin",
+    "PlayerWaterSurfaceMixin",
+    "PlanetTerrainCompileContextMixin",
+    "PlanetSpawnMixin",
+    "OceanLocateMixin",
+    "OceanMonumentFoundationMixin",
+    "WaterConsumptionMixin",
+    "CropGrowthMixin",
+    "LivestockFeedingMixin",
+    "DedicatedWorldPacksMixin",
+    "TerrainSurveyDecorationMixin",
+    "HeavenstormLightningMixin",
+    "LightningStyleMixin",
+    "LightningAuraCarrierMixin",
+    "JadeLivingEffectsMixin",
+    "FrostDamageMixin",
+    "JadeBowMixin",
+    "KunlunClimateSamplerMixin",
+    "KunlunRandomStateMixin"
+  ],
+  "client": [
+    "CreateWorldPacksMixin",
+    "WhirlpoolMeshMixin",
+    "WhirlpoolFluidRoutingMixin",
+    "WhirlpoolCameraMixin",
+    "EarthquakeCameraMixin",
+    "BoatSwellRenderMixin",
+    "MarineWeatherRenderMixin",
+    "RelicFirstPersonMixin",
+    "SkybreakerModelResolverMixin",
+    "SkybreakerLayerRenderMixin",
+    "LightningRendererMixin",
+    "LightningAuraRendererMixin",
+    "JadeBowVisualMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

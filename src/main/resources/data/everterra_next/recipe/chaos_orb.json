@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ZCP",
+    "ANA",
+    "DHD"
+  ],
+  "key": {
+    "Z": "everterra_next:zeus_thunderbolt",
+    "C": "everterra_next:chaos_core",
+    "P": "everterra_next:poseidon_trident",
+    "A": "everterra_next:adamant_ingot",
+    "N": "minecraft:nether_star",
+    "D": "minecraft:dragon_breath",
+    "H": "everterra_next:hades_bident"
+  },
+  "result": {
+    "id": "everterra_next:chaos_orb",
+    "count": 1
+  }
+}

@@ -1,0 +1,611 @@
+package com.everterra.next.worldgen.geography.terrain;
+
+import com.everterra.next.worldgen.geography.GeographyEngine;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.util.Locale;
+
+public final class ContinentalTerrainDiagnostics {
+
+    private static final int WIDTH = 1201;
+    private static final int HEIGHT = 601;
+    private static final int STEP = 100_000;
+
+    private static final long[] SEEDS = {
+            123456789L,
+            987654321L,
+            20261112L
+    };
+
+    private ContinentalTerrainDiagnostics() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        Locale.setDefault(Locale.ROOT);
+
+        File output = new File("continental-terrain-reworked");
+        if (!output.exists() && !output.mkdirs()) {
+            throw new IllegalStateException("Cannot create output directory");
+        }
+
+        File csv = new File(output, "terrain-summary.csv");
+
+        try (PrintWriter writer = new PrintWriter(new FileWriter(csv))) {
+            writer.println(
+                    "seed,min_elevation,max_elevation,mean_land,mean_ocean,"
+                    + "land_percent,ocean_percent,plains_percent,hills_percent,"
+                    + "mountains_percent,plateaus_percent,basins_percent,"
+                    + "mean_land_slope_degrees,mean_land_roughness_m"
+            );
+
+            File regionalCsv = new File(output, "regional-summary.csv");
+            if (regionalCsv.exists() && !regionalCsv.delete()) {
+                throw new IllegalStateException("Cannot reset regional summary");
+            }
+
+            for (long seed : SEEDS) {
+                analyzeSeed(seed, output, writer);
+                analyzeRegionalSeed(seed, output);
+            }
+        }
+
+        checkDeterminism();
+        checkSeedVariation();
+
+        System.out.println();
+        System.out.println("Output: " + output.getAbsolutePath());
+        System.out.println("Created: terrain-summary.csv and 3 PNG maps");
+    }
+
+    private static void analyzeSeed(
+            long seed, File output, PrintWriter writer
+    ) throws Exception {
+        GeographyEngine engine = new GeographyEngine(seed);
+        BufferedImage image = new BufferedImage(
+                WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB
+        );
+
+        double[][] elevations = new double[HEIGHT][WIDTH];
+        ContinentalTerrainSample[][] samples =
+                new ContinentalTerrainSample[HEIGHT][WIDTH];
+
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        double landSum = 0.0;
+        double oceanSum = 0.0;
+        long landCount = 0;
+        long oceanCount = 0;
+
+        for (int z = 0; z < HEIGHT; z++) {
+            int blockZ = (z - HEIGHT / 2) * STEP;
+
+            for (int x = 0; x < WIDTH; x++) {
+                int blockX = (x - WIDTH / 2) * STEP;
+                ContinentalTerrainSample sample =
+                        engine.sampleTerrain(blockX, blockZ);
+
+                samples[z][x] = sample;
+                double elevation = sample.elevationMeters();
+                elevations[z][x] = elevation;
+
+                min = Math.min(min, elevation);
+                max = Math.max(max, elevation);
+
+                if (sample.continentalness() >= 0.0) {
+                    landCount++;
+                    landSum += elevation;
+                } else {
+                    oceanCount++;
+                    oceanSum += elevation;
+                }
+                image.setRGB(x, z, colorFor(sample));
+            }
+        }
+
+        long[] classes = new long[5]; // plains, hills, mountains, plateaus, basins
+        double slopeSum = 0.0;
+        double roughnessSum = 0.0;
+        long measuredLand = 0;
+
+        // Derive slope and local roughness from neighboring samples.
+        // This keeps per-coordinate production sampling inexpensive.
+        for (int z = 1; z < HEIGHT - 1; z++) {
+            for (int x = 1; x < WIDTH - 1; x++) {
+                ContinentalTerrainSample sample = samples[z][x];
+                if (sample.continentalness() < 0.0) {
+                    continue;
+                }
+
+                double left = elevations[z][x - 1];
+                double right = elevations[z][x + 1];
+                double up = elevations[z - 1][x];
+                double down = elevations[z + 1][x];
+
+                double dx = (right - left) / (2.0 * STEP);
+                double dz = (down - up) / (2.0 * STEP);
+                double slope = Math.toDegrees(
+                        Math.atan(Math.sqrt(dx * dx + dz * dz))
+                );
+
+                double mean = 0.0;
+                double[] neighbors = {
+                        left, right, up, down,
+                        elevations[z - 1][x - 1],
+                        elevations[z - 1][x + 1],
+                        elevations[z + 1][x - 1],
+                        elevations[z + 1][x + 1]
+                };
+                for (double value : neighbors) mean += value;
+                mean /= neighbors.length;
+
+                double variance = 0.0;
+                for (double value : neighbors) {
+                    double delta = value - mean;
+                    variance += delta * delta;
+                }
+                double roughness = Math.sqrt(variance / neighbors.length);
+
+                slopeSum += slope;
+                roughnessSum += roughness;
+                measuredLand++;
+
+                int category = classify(sample, slope);
+                classes[category]++;
+            }
+        }
+
+        long total = (long) WIDTH * HEIGHT;
+        double meanLand = landCount == 0 ? 0.0 : landSum / landCount;
+        double meanOcean = oceanCount == 0 ? 0.0 : oceanSum / oceanCount;
+
+        String filename = "terrain_seed_" + seed + ".png";
+        ImageIO.write(image, "png", new File(output, filename));
+
+        writer.printf(
+                "%d,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,"
+                        + "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f%n",
+                seed, min, max, meanLand, meanOcean,
+                percent(landCount, total), percent(oceanCount, total),
+                percent(classes[0], measuredLand),
+                percent(classes[1], measuredLand),
+                percent(classes[2], measuredLand),
+                percent(classes[3], measuredLand),
+                percent(classes[4], measuredLand),
+                measuredLand == 0 ? 0.0 : slopeSum / measuredLand,
+                measuredLand == 0 ? 0.0 : roughnessSum / measuredLand
+        );
+        writer.flush();
+
+        System.out.printf(
+                "Seed %d | elevation %.1f..%.1f m | land %.2f%%"
+                        + " | plains %.1f%% | hills %.1f%% | mountains %.1f%%"
+                        + " | plateaus %.1f%% | basins %.1f%%%n",
+                seed, min, max, percent(landCount, total),
+                percent(classes[0], measuredLand),
+                percent(classes[1], measuredLand),
+                percent(classes[2], measuredLand),
+                percent(classes[3], measuredLand),
+                percent(classes[4], measuredLand)
+        );
+    }
+
+    /**
+     * High-resolution regional terrain diagnostics.
+     * Samples a 1,200 km x 1,200 km window at 5 km intervals.
+     * This is diagnostic-only and does not affect production generation.
+     */
+    // REGIONAL_AUTO_SCAN
+    private static void analyzeRegionalSeed(long seed, File output)
+            throws Exception {
+
+        final int width = 241;
+        final int height = 241;
+        final int step = 5_000;
+
+        final int[] offsets = {
+                -600_000, -300_000, 0, 300_000, 600_000
+        };
+
+        GeographyEngine engine = new GeographyEngine(seed);
+
+        // Find a land-rich region with a strong relief signal.
+        double bestScore = -1.0;
+        double bestLandFraction = 0.0;
+        double bestMountainSignal = 0.0;
+        int bestCenterX = 0;
+        int bestCenterZ = 0;
+
+        for (int centerZ = -29_400_000;
+             centerZ <= 29_400_000;
+             centerZ += 3_000_000) {
+
+            for (int centerX = -59_400_000;
+                 centerX <= 59_400_000;
+                 centerX += 3_000_000) {
+
+                int land = 0;
+                double mountainSum = 0.0;
+                double mountainCoverageSum = 0.0;
+                double minElevation = Double.POSITIVE_INFINITY;
+                double maxElevation = Double.NEGATIVE_INFINITY;
+
+                for (int oz : offsets) {
+                    for (int ox : offsets) {
+                        ContinentalTerrainSample sample =
+                                engine.sampleTerrain(
+                                        centerX + ox, centerZ + oz
+                                );
+
+                        if (sample.continentalness() >= 0.0) {
+                            land++;
+                            mountainSum += Math.max(
+                                    0.0, sample.relativeReliefMeters()
+                            );
+                            mountainCoverageSum += sample.mountainFactor();
+
+                            minElevation = Math.min(
+                                    minElevation, sample.elevationMeters()
+                            );
+                            maxElevation = Math.max(
+                                    maxElevation, sample.elevationMeters()
+                            );
+                        }
+                    }
+                }
+
+                double landFraction = land / 25.0;
+
+                double reliefSignal = land == 0 ? 0.0
+                        : Math.min(1.0, (mountainSum / land) / 2500.0);
+
+                double mountainCoverage = land == 0 ? 0.0
+                        : mountainCoverageSum / land;
+
+                double elevationVariation = land < 2 ? 0.0
+                        : Math.min(1.0,
+                                (maxElevation - minElevation) / 2200.0);
+
+                double terrainSignal =
+                        mountainCoverage * 0.30
+                        + reliefSignal * 0.35
+                        + elevationVariation * 0.35;
+
+                double score = landFraction
+                        * (0.20 + 0.80 * terrainSignal);
+
+                if (landFraction >= 0.20 && score > bestScore) {
+                    bestScore = score;
+                    bestLandFraction = landFraction;
+                    bestMountainSignal = reliefSignal;
+                    bestCenterX = centerX;
+                    bestCenterZ = centerZ;
+                }
+            }
+        }
+
+        if (bestScore < 0.0) {
+            throw new IllegalStateException(
+                    "No suitable land region found for seed " + seed
+            );
+        }
+
+        System.out.printf(
+                Locale.ROOT,
+                "SELECTED REGION %d | center (%d, %d)"
+                        + " | coarse land %.1f%%"
+                        + " | terrain signal %.3f%n",
+                seed, bestCenterX, bestCenterZ,
+                bestLandFraction * 100.0, bestMountainSignal
+        );
+
+        double[][] elevations = new double[height][width];
+        ContinentalTerrainSample[][] samples =
+                new ContinentalTerrainSample[height][width];
+
+        BufferedImage image = new BufferedImage(
+                width, height, BufferedImage.TYPE_INT_RGB
+        );
+
+        double minLand = Double.POSITIVE_INFINITY;
+        double maxLand = Double.NEGATIVE_INFINITY;
+        long landCount = 0;
+
+        for (int z = 0; z < height; z++) {
+            int blockZ = bestCenterZ + (z - height / 2) * step;
+
+            for (int x = 0; x < width; x++) {
+                int blockX = bestCenterX + (x - width / 2) * step;
+
+                ContinentalTerrainSample sample =
+                        engine.sampleTerrain(blockX, blockZ);
+
+                samples[z][x] = sample;
+                elevations[z][x] = sample.elevationMeters();
+
+                if (sample.continentalness() >= 0.0) {
+                    landCount++;
+                    minLand = Math.min(minLand, sample.elevationMeters());
+                    maxLand = Math.max(maxLand, sample.elevationMeters());
+                }
+
+                image.setRGB(x, z, colorFor(sample));
+            }
+        }
+
+        long[] classes = new long[5];
+        long[] slopeBins = new long[5];
+
+        java.util.List<Double> slopes = new java.util.ArrayList<>();
+
+        double slopeSum = 0.0;
+        double roughnessSum = 0.0;
+        double maxSlope = 0.0;
+        long measuredLand = 0;
+
+        for (int z = 1; z < height - 1; z++) {
+            for (int x = 1; x < width - 1; x++) {
+                ContinentalTerrainSample sample = samples[z][x];
+
+                if (sample.continentalness() < 0.0) {
+                    continue;
+                }
+
+                // Exclude coast-adjacent cells from local relief metrics.
+                int[][] neighborOffsets = {
+                        {-1, 0}, {1, 0}, {0, -1}, {0, 1},
+                        {-1, -1}, {1, -1}, {-1, 1}, {1, 1}
+                };
+
+                boolean allLand = true;
+                for (int[] offset : neighborOffsets) {
+                    if (samples[z + offset[1]][x + offset[0]]
+                            .continentalness() < 0.0) {
+                        allLand = false;
+                        break;
+                    }
+                }
+
+                if (!allLand) {
+                    continue;
+                }
+
+                double left = elevations[z][x - 1];
+                double right = elevations[z][x + 1];
+                double up = elevations[z - 1][x];
+                double down = elevations[z + 1][x];
+
+                double dx = (right - left) / (2.0 * step);
+                double dz = (down - up) / (2.0 * step);
+
+                double slope = Math.toDegrees(
+                        Math.atan(Math.sqrt(dx * dx + dz * dz))
+                );
+
+                double mean = 0.0;
+                double[] neighbors = new double[8];
+
+                for (int i = 0; i < neighborOffsets.length; i++) {
+                    int nx = x + neighborOffsets[i][0];
+                    int nz = z + neighborOffsets[i][1];
+                    neighbors[i] = elevations[nz][nx];
+                    mean += neighbors[i];
+                }
+
+                mean /= neighbors.length;
+
+                double variance = 0.0;
+                for (double value : neighbors) {
+                    double delta = value - mean;
+                    variance += delta * delta;
+                }
+
+                double roughness = Math.sqrt(
+                        variance / neighbors.length
+                );
+
+                slopes.add(slope);
+                slopeSum += slope;
+                roughnessSum += roughness;
+                maxSlope = Math.max(maxSlope, slope);
+                measuredLand++;
+
+                classes[classify(sample, slope)]++;
+
+                if (slope < 1.0) {
+                    slopeBins[0]++;
+                } else if (slope < 4.5) {
+                    slopeBins[1]++;
+                } else if (slope < 10.0) {
+                    slopeBins[2]++;
+                } else if (slope < 17.0) {
+                    slopeBins[3]++;
+                } else {
+                    slopeBins[4]++;
+                }
+            }
+        }
+
+        java.util.Collections.sort(slopes);
+
+        double p90Slope = slopes.isEmpty() ? 0.0
+                : slopes.get(Math.max(
+                        0, (int) Math.ceil(slopes.size() * 0.90) - 1
+                ));
+
+        String filename = "terrain_region_seed_" + seed + ".png";
+        ImageIO.write(image, "png", new File(output, filename));
+
+        File csv = new File(output, "regional-summary.csv");
+
+        try (PrintWriter writer = new PrintWriter(
+                new FileWriter(csv, true)
+        )) {
+            writer.printf(
+                    Locale.ROOT,
+                    "%d,%d,%d,1200,5,%.2f,%.2f,%.3f,"
+                            + "%.3f,%.3f,%.3f,%.3f,%.3f,"
+                            + "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f%n",
+                    seed, bestCenterX, bestCenterZ,
+                    minLand == Double.POSITIVE_INFINITY ? 0.0 : minLand,
+                    maxLand == Double.NEGATIVE_INFINITY ? 0.0 : maxLand,
+                    percent(landCount, (long) width * height),
+                    percent(classes[0], measuredLand),
+                    percent(classes[1], measuredLand),
+                    percent(classes[2], measuredLand),
+                    percent(classes[3], measuredLand),
+                    percent(classes[4], measuredLand),
+                    measuredLand == 0 ? 0.0 : slopeSum / measuredLand,
+                    maxSlope,
+                    p90Slope,
+                    percent(slopeBins[0], measuredLand),
+                    percent(slopeBins[1], measuredLand),
+                    percent(slopeBins[2], measuredLand),
+                    percent(slopeBins[3], measuredLand),
+                    percent(slopeBins[4], measuredLand),
+                    measuredLand == 0 ? 0.0 : roughnessSum / measuredLand
+            );
+        }
+
+        System.out.printf(
+                Locale.ROOT,
+                "REGIONAL %d | center (%d,%d)"
+                        + " | land %.1f%% | elevation %.1f..%.1f m"
+                        + " | plains %.1f%% | hills %.1f%%"
+                        + " | mountains %.1f%% | plateaus %.1f%%"
+                        + " | basins %.1f%% | mean slope %.2f deg"
+                        + " | p90 %.2f deg | max %.2f deg"
+                        + " | roughness %.2f m%n",
+                seed, bestCenterX, bestCenterZ,
+                percent(landCount, (long) width * height),
+                minLand, maxLand,
+                percent(classes[0], measuredLand),
+                percent(classes[1], measuredLand),
+                percent(classes[2], measuredLand),
+                percent(classes[3], measuredLand),
+                percent(classes[4], measuredLand),
+                measuredLand == 0 ? 0.0 : slopeSum / measuredLand,
+                p90Slope, maxSlope,
+                measuredLand == 0 ? 0.0 : roughnessSum / measuredLand
+        );
+    }
+    private static int classify(
+            ContinentalTerrainSample sample, double slopeDegrees
+    ) {
+        // Dominant landform classification uses both generated domains and
+        // measured slope. Thresholds are diagnostic labels, not hard biome rules.
+        if ((sample.mountainFactor() >= 0.30
+                && sample.relativeReliefMeters() >= 1200.0)
+                || (slopeDegrees >= 12.0
+                && sample.relativeReliefMeters() >= 1000.0)) {
+            return 2;
+        }
+
+        if (sample.plateauFactor() >= 0.38
+                && slopeDegrees <= 10.0
+                && sample.relativeReliefMeters() >= 220.0) {
+            return 3;
+        }
+
+        if (sample.basinFactor() >= 0.38
+                && sample.relativeReliefMeters() <= -100.0) {
+            return 4;
+        }
+
+        if (sample.hillFactor() >= 0.30
+                || slopeDegrees >= 4.5
+                || sample.relativeReliefMeters() >= 280.0) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    private static int colorFor(ContinentalTerrainSample sample) {
+        double h = sample.elevationMeters();
+
+        if (h < -2200) return rgb(12, 31, 75);
+        if (h < -1200) return rgb(20, 65, 125);
+        if (h < -300) return rgb(35, 112, 165);
+        if (h < 0) return rgb(93, 169, 190);
+
+        if (sample.mountainFactor() >= 0.34 && sample.relativeReliefMeters() >= 1200.0) return rgb(126, 112, 105);
+        if (sample.plateauFactor() >= 0.38) return rgb(190, 174, 117);
+        if (sample.basinFactor() >= 0.38) return rgb(105, 145, 91);
+        if (sample.hillFactor() >= 0.30) return rgb(139, 166, 91);
+
+        if (h < 350) return rgb(105, 155, 83);
+        if (h < 800) return rgb(155, 178, 99);
+        if (h < 1400) return rgb(190, 174, 117);
+        if (h < 2200) return rgb(157, 126, 99);
+        if (h < 3200) return rgb(126, 112, 105);
+        if (h < 4300) return rgb(183, 181, 174);
+        return rgb(239, 238, 230);
+    }
+
+    private static int rgb(int r, int g, int b) {
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static double percent(long value, long total) {
+        return total == 0 ? 0.0 : value * 100.0 / total;
+    }
+
+    private static void checkDeterminism() {
+        GeographyEngine first = new GeographyEngine(123456789L);
+        GeographyEngine second = new GeographyEngine(123456789L);
+
+        int[][] points = {
+                {0, 0},
+                {1000000, 2000000},
+                {-5000000, 8000000},
+                {25000000, -15000000},
+                {-40000000, -20000000}
+        };
+
+        for (int[] point : points) {
+            ContinentalTerrainSample a =
+                    first.sampleTerrain(point[0], point[1]);
+            ContinentalTerrainSample b =
+                    second.sampleTerrain(point[0], point[1]);
+
+            if (!a.equals(b)) {
+                throw new IllegalStateException("Determinism check FAILED");
+            }
+        }
+        System.out.println("Determinism: PASS");
+    }
+
+    private static void checkSeedVariation() {
+        GeographyEngine first = new GeographyEngine(123456789L);
+        GeographyEngine second = new GeographyEngine(987654321L);
+
+        int[][] points = {
+                {0, 0},
+                {1000000, 2000000},
+                {-5000000, 8000000},
+                {25000000, -15000000},
+                {-40000000, -20000000}
+        };
+
+        int differences = 0;
+        for (int[] point : points) {
+            double a = first.sampleTerrain(point[0], point[1])
+                    .elevationMeters();
+            double b = second.sampleTerrain(point[0], point[1])
+                    .elevationMeters();
+            if (Math.abs(a - b) > 0.001) differences++;
+        }
+
+        if (differences == 0) {
+            throw new IllegalStateException("Seed variation check FAILED");
+        }
+        System.out.println(
+                "Seed variation: PASS (" + differences + "/"
+                        + points.length + " points differ)"
+        );
+    }
+}

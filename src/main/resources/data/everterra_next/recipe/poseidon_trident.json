@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    " P ",
+    " I "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "S": "everterra_next:poseidon_seal",
+    "P": "minecraft:prismarine_crystals",
+    "I": "everterra_next:divine_ichor"
+  },
+  "result": {
+    "id": "everterra_next:poseidon_trident",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GNG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "N": "everterra_next:polished_nephrite"
+  },
+  "result": {
+    "id": "everterra_next:jade_ring",
+    "count": 1
+  }
+}

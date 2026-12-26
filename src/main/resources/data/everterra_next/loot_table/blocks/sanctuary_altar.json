@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"everterra_next:sanctuary_altar"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}],"random_sequence":"everterra_next:blocks/sanctuary_altar"}

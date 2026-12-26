@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    " O ",
+    " I "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "S": "everterra_next:hades_seal",
+    "O": "minecraft:crying_obsidian",
+    "I": "everterra_next:divine_ichor"
+  },
+  "result": {
+    "id": "everterra_next:hades_bident",
+    "count": 1
+  }
+}

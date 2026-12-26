@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "everterra_next",
+  "version": "${version}",
+  "name": "EverTerra Next",
+  "description": "A new modular world generation project.",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "mixins": ["everterra_next.mixins.json"],
+  "entrypoints": {
+    "main": [
+      "com.everterra.next.EverTerraNext"
+    ],
+    "client": [
+      "com.everterra.next.client.EverTerraNextClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,13 @@
+import groovy.json.JsonOutput
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    def server = project.tasks.named('runServer').get()
+    project.tasks.register('freshwaterServerLaunch') {
+        dependsOn server.taskDependencies.getDependencies(server)
+        doLast {
+            def launch = [main: server.mainClass.get(), classpath: server.classpath.asPath,
+                          args: server.args, jvm: server.jvmArgs, props: server.systemProperties]
+            project.file('build/freshwater-server-launch.json').text = JsonOutput.toJson(launch)
+        }
+    }
+}

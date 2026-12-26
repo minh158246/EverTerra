@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"particle":"everterra_next:block/olympian/schem_polished_diorite","museum_marble_cloth":"everterra_next:block/olympian/schem_museum_marble_cloth"},"elements":[{"from":[0,0,0],"to":[16,1,16],"faces":{"down":{"texture":"#museum_marble_cloth"}}}]}

@@ -1,0 +1,191 @@
+package com.everterra.next.worldgen.geography.ocean;
+
+import com.everterra.next.worldgen.geography.GeographyConfig;
+import com.everterra.next.worldgen.geography.GeographySeed;
+
+public final class OceanBasinDiagnostics {
+
+    private static final long[] SEEDS = {
+            123456789L,
+            987654321L,
+            20261112L
+    };
+
+    private static final int GRID_SIZE = 121;
+    private static final int STEP_BLOCKS = 200_000;
+
+    private OceanBasinDiagnostics() {}
+
+    public static void main(String[] args) {
+        GeographyConfig config = new GeographyConfig(
+                6000.0, 9000.0, 500.0, 200.0, 150.0, 0.35
+        );
+
+        System.out.println("========== OCEAN BASIN DIAGNOSTICS ==========");
+        System.out.println("Grid: " + GRID_SIZE + " x " + GRID_SIZE);
+        System.out.println("Spacing: " + STEP_BLOCKS / 1000 + " km");
+        System.out.println("Area: 24000 x 24000 km");
+
+        OceanBasinGenerator.Sample[][] baseline = null;
+
+        for (long worldSeed : SEEDS) {
+            long oceanSeed = new GeographySeed(worldSeed).oceanSeed();
+            OceanBasinGenerator generator =
+                    new OceanBasinGenerator(oceanSeed, config);
+
+            OceanBasinGenerator.Sample[][] samples =
+                    new OceanBasinGenerator.Sample[GRID_SIZE][GRID_SIZE];
+
+            double basinSum = 0;
+            double depthSum = 0;
+            double abyssalSum = 0;
+            double ridgeSum = 0;
+            double trenchSum = 0;
+
+            int abyssalCount = 0;
+            int ridgeCount = 0;
+            int trenchCount = 0;
+
+            double minDepth = Double.POSITIVE_INFINITY;
+            double maxDepth = Double.NEGATIVE_INFINITY;
+
+            for (int z = 0; z < GRID_SIZE; z++) {
+                for (int x = 0; x < GRID_SIZE; x++) {
+                    int blockX = (x - GRID_SIZE / 2) * STEP_BLOCKS;
+                    int blockZ = (z - GRID_SIZE / 2) * STEP_BLOCKS;
+
+                    OceanBasinGenerator.Sample sample =
+                            generator.sample(blockX, blockZ);
+
+                    samples[z][x] = sample;
+
+                    basinSum += sample.basinStructure();
+                    depthSum += sample.depthFactor();
+                    abyssalSum += sample.abyssalPlainFactor();
+                    ridgeSum += sample.ridgeFactor();
+                    trenchSum += sample.trenchFactor();
+
+                    if (sample.abyssalPlainFactor() >= 0.60) {
+                        abyssalCount++;
+                    }
+                    if (sample.ridgeFactor() >= 0.50) {
+                        ridgeCount++;
+                    }
+                    if (sample.trenchFactor() >= 0.50) {
+                        trenchCount++;
+                    }
+
+                    minDepth = Math.min(minDepth, sample.depthFactor());
+                    maxDepth = Math.max(maxDepth, sample.depthFactor());
+                }
+            }
+
+            int total = GRID_SIZE * GRID_SIZE;
+
+            System.out.println();
+            System.out.println("----- WORLD SEED " + worldSeed + " -----");
+            System.out.printf("Mean basin structure: %.4f%n", basinSum / total);
+            System.out.printf("Mean depth factor:    %.4f%n", depthSum / total);
+            System.out.printf("Depth range:          %.4f .. %.4f%n",
+                    minDepth, maxDepth);
+            System.out.printf("Mean abyssal factor:  %.4f%n", abyssalSum / total);
+            System.out.printf("Mean ridge factor:    %.4f%n", ridgeSum / total);
+            System.out.printf("Mean trench factor:   %.4f%n", trenchSum / total);
+
+            System.out.printf("Abyssal coverage:     %.2f%%%n",
+                    100.0 * abyssalCount / total);
+            System.out.printf("Ridge coverage:       %.2f%%%n",
+                    100.0 * ridgeCount / total);
+            System.out.printf("Trench coverage:      %.2f%%%n",
+                    100.0 * trenchCount / total);
+
+            printMap(samples);
+
+            if (baseline == null) {
+                baseline = samples;
+            } else {
+                compareSeeds(baseline, samples);
+            }
+
+            verifyDeterminism(generator);
+        }
+    }
+
+    private static void printMap(
+            OceanBasinGenerator.Sample[][] samples
+    ) {
+        System.out.println();
+        System.out.println("Map: north (+Z) at top; west (-X) at left");
+        System.out.println("V = trench, ^ = ridge, . = abyssal, ~ = other");
+
+        for (int z = GRID_SIZE - 1; z >= 0; z -= 2) {
+            StringBuilder line = new StringBuilder();
+
+            for (int x = 0; x < GRID_SIZE; x += 2) {
+                OceanBasinGenerator.Sample sample = samples[z][x];
+
+                char symbol;
+
+                if (sample.trenchFactor() >= 0.50) {
+                    symbol = 'V';
+                } else if (sample.ridgeFactor() >= 0.50) {
+                    symbol = '^';
+                } else if (sample.abyssalPlainFactor() >= 0.60) {
+                    symbol = '.';
+                } else {
+                    symbol = '~';
+                }
+
+                line.append(symbol);
+            }
+
+            System.out.println(line);
+        }
+    }
+
+    private static void compareSeeds(
+            OceanBasinGenerator.Sample[][] baseline,
+            OceanBasinGenerator.Sample[][] current
+    ) {
+        int different = 0;
+        int total = GRID_SIZE * GRID_SIZE;
+
+        for (int z = 0; z < GRID_SIZE; z++) {
+            for (int x = 0; x < GRID_SIZE; x++) {
+                if (!baseline[z][x].equals(current[z][x])) {
+                    different++;
+                }
+            }
+        }
+
+        System.out.printf(
+                "Seed variation against first seed: %d/%d (%.2f%%)%n",
+                different, total, 100.0 * different / total
+        );
+    }
+
+    private static void verifyDeterminism(
+            OceanBasinGenerator generator
+    ) {
+        int[][] points = {
+                {0, 0},
+                {1_000_000, -2_000_000},
+                {-12_000_000, 8_000_000},
+                {24_000_000, -24_000_000}
+        };
+
+        boolean passed = true;
+
+        for (int[] point : points) {
+            var first = generator.sample(point[0], point[1]);
+            var second = generator.sample(point[0], point[1]);
+
+            if (!first.equals(second)) {
+                passed = false;
+                break;
+            }
+        }
+
+        System.out.println("Determinism: " + (passed ? "PASS" : "FAIL"));
+    }
+}

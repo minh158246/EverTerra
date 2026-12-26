@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "everterra_next:altar_of_the_first_gap"
+        }
+      ]
+    }
+  ]
+}

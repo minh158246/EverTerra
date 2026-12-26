@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "everterra_next:kunlun_foothills",
+    "everterra_next:kunlun_alpine_meadow",
+    "everterra_next:kunlun_scree",
+    "everterra_next:kunlun_glacier",
+    "everterra_next:kunlun_thunder_valley",
+    "everterra_next:kunlun_jade_gorge",
+    "everterra_next:kunlun_salt_basin",
+    "everterra_next:kunlun_thermal_springs",
+    "everterra_next:penglai_veiled_sea",
+    "everterra_next:penglai_pearl_coast",
+    "everterra_next:penglai_celestial_peaks",
+    "everterra_next:penglai_cloud_terraces",
+    "everterra_next:penglai_spirit_springs",
+    "everterra_next:penglai_fangzhang_cliffs",
+    "everterra_next:penglai_yingzhou_vale"
+  ]
+}

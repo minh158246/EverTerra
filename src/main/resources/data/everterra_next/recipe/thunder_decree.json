@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SAS",
+    "NBN",
+    "SGS"
+  ],
+  "key": {
+    "S": "everterra_next:stormshard",
+    "A": "minecraft:amethyst_shard",
+    "N": "everterra_next:polished_nephrite",
+    "B": "minecraft:blaze_rod",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "everterra_next:thunder_decree",
+    "count": 1
+  }
+}

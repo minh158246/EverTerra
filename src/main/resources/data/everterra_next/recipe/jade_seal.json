@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "N",
+    "N",
+    "G"
+  ],
+  "key": {
+    "N": "everterra_next:polished_nephrite",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "everterra_next:jade_seal",
+    "count": 1
+  }
+}

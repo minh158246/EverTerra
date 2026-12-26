@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"particle":"everterra_next:block/olympian/schem_polished_diorite","chaos_mount_shadow":"everterra_next:block/olympian/chaos_mount_shadow"},"elements":[{"from":[0,0,0],"to":[16,1,16],"faces":{"down":{"texture":"#chaos_mount_shadow"}}},{"from":[0,2,0],"to":[16,3,16],"faces":{"up":{"texture":"#chaos_mount_shadow"}}}]}

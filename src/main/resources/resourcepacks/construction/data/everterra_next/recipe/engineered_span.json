@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["CCC", "DDD"],
+  "key": {"C": "minecraft:copper_ingot", "D": "minecraft:cobbled_deepslate"},
+  "result": {"id": "everterra_next:engineered_span", "count": 4}
+}

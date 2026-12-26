@@ -1,0 +1,43 @@
+# EverTerra Next — local handoff
+
+This is the actual Windows project: C:\New folder\Projects\EverTerra Next. Do not mix it with TectonicResearch. As of 2026-12-26 the verified shipped checkpoint is Preview83; Preview84 is under active iteration. This checkout is not currently a Git repository. Preserve known playable jars and source backups; never replace the user's world saves.
+
+## Runtime
+Minecraft 26.3 / Fabric Loader 0.20.1 / Fabric API 0.166.0+26.3, Java Temurin 25.0.5.8.
+PowerShell:
+```powershell
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-25.0.5.8-hotspot'
+$env:PATH="$env:JAVA_HOME\bin;$env:PATH"
+.\gradlew.bat --offline build
+```
+Keep English names. Test with Sodium 0.9.3-beta.5, Better Combat 3.2.2, Player Animation Library 1.2.10, Cloth Config 26.3.172, Trinkets Updated 4.2.1 (existing jars under build). See tools/alpha/run-client.ps1 and tools/alpha/run-boss-server.ps1. All test worlds are isolated under build; not the user's Prism world.
+
+## Verified checkpoint
+- playable/everterra-next-1.0.0-preview-83-causality-and-void-local.jar
+- SHA256 3FCB15237407B72AE5901B14DE9D12B1A56DA5A1F9F25EF1DEF52FBF2AE798F5
+- Rollback: playable/everterra-next-1.0.0-preview-82-ascendant-bosses-local.jar
+- Evidence: Output/alpha/Preview83-OlympusBosses/ (implementation, dedicated and client PASS, ritual PASS, actual game-frame video).
+- Two bosses, seven skills each; Cronus 900 HP / Armor20 Toughness8, Chaos 1024 HP / Armor24 Toughness12. Source mechanics, real client hits, 14 skills, actual natural temple progression, 5% Void Germ drop with guarantee at 12 eligible Cronus wins, persistence/refund/rematch all passed.
+- User dislikes generic particle grains and circular indicators, pre-hit warning overlays, shields around bosses, slow/jerky motion and identical skill effects. Keep 3D models, distinct world-space VFX, readable hit/escape gaps and smooth movement.
+- New request: improve motion/pace, skill presentation, and 100–200 block threat detection/anti-cheese. Real Survival gear fight and iterative self-review requested. Preview84 not yet verified.
+
+## Playtest
+```powershell
+$b='build/better-combat-test-deps'
+$mods=@("$b/bettercombat-fabric-3.2.2+26.3.jar","$b/cloth-config-fabric-26.3.172.jar","$b/PlayerAnimationLibMerged-1.2.10+mc.26.3.jar",'build/preview28-test-deps/trinkets-4.2.1+26.3.jar','build/alpha-client-relic-models-preview30-3d-sodium/mods/sodium-fabric-0.9.3-beta.5+mc26.3.jar')
+.\tools\alpha\run-client.ps1 -Profile olympus-bosses -Run handoff-unique-id -HeadOnly -BossMotionFilm -Backend opengl -LimitStartup -Java25 $env:JAVA_HOME -EverTerraJar 'playable/everterra-next-1.0.0-preview-83-causality-and-void-local.jar' -ExtraMod $mods
+```
+Use a fresh Run ID every time. Replacing -BossMotionFilm with -BossPlaytest runs normal Survival equipment + real input (no post-start health changes). Check actual logs; do not equate a completed script with a boss victory.
+- Debug boss: /everterra boss test cronus or /everterra boss test chaos (operator, no legitimate loot); /everterra boss cast 0..6 for visual inspection only; /everterra boss status; /everterra boss reset.
+- Real Cronus: Oath/Tide/Dawn Seal from Athena/Poseidon/Apollo temples respectively; craft Titan Writ with 2 Adamant Ingots, Paper and Echo Shard; use at natural Altar of Succession in Survival. Real Chaos: Void Germ awarded from eligible Cronus fight, use Altar of the First Gap; Origin Sigil rematch.
+- /everterra olympus locate cronus, chaos, athena, poseidon, apollo; locate each structure/biome using registered IDs.
+
+## Scope
+Cuu Thien / vertical world, Nether and End without portals and World Tree concept remain design discussion, not authorized for implementation now. Do not roll back other completed mythological biomes, ores, trinkets or weapons while tuning bosses.
+
+## 2026-12-26 Preview84 G checkpoint (supersedes Preview83)
+- playable/everterra-next-1.0.0-preview-84-celestial-bosses-3d-local.jar
+- SHA256 16868AB88AF83ADC619DDFE0D9043EDFDED231D3F52120D9FA6AF855BE615755
+- Cronus 1650 effective HP, armor26, toughness14, detection160; Chaos 2500 HP, armor30, toughness18, detection192. Nine skills each; hitboxes radial/sector with safe gaps; max ultimate diameter 72/76 blocks. Ritual arena 93x69 and 105x75, indestructible center altar. Existing structures retain legacy altar; new world/chunks required for arena layout.
+- E full 18 server and client timelines with Sodium + Better Combat, 18/18 radial safety signatures, rotation and actual temple ritual survival: Cronus 1122.6/1650 after 90.2s; Chaos defeated player after 62.2s, 1679.4/2500 left. F/G change only client VFX bytes. G actual 12 focused visual timelines with vanilla renderer + Better Combat/Trinkets PASS; sodium G native startup crash before boss spawned, not verified. G adds volumetric rifts, tilted floating cavities, accretion torus and bevelled temporal waves; no combat changes.
+- Evidence: Output/alpha/Preview84-OlympusBosses/ (E detailed mechanics, actual temple survival, F and G visual pass). Rollback F and Preview83 retained. Debug skill cast now 0..8. No user world modified.

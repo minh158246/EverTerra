@@ -1,0 +1,30 @@
+{
+  "feature": "everterra_next:ore_nephrite",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 1
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -40
+        },
+        "max_inclusive": {
+          "absolute": 36
+        }
+      }
+    },
+    {
+      "type": "everterra_next:kunlun_nephrite"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

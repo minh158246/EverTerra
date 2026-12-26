@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:nephrite_block"
+  ],
+  "result": {
+    "id": "everterra_next:polished_nephrite",
+    "count": 4
+  }
+}

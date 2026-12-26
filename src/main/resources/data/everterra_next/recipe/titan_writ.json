@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OTD",
+    "APA",
+    " E "
+  ],
+  "key": {
+    "O": "everterra_next:oath_seal",
+    "T": "everterra_next:tide_seal",
+    "D": "everterra_next:dawn_seal",
+    "A": "everterra_next:adamant_ingot",
+    "P": "minecraft:paper",
+    "E": "minecraft:echo_shard"
+  },
+  "result": {
+    "id": "everterra_next:titan_writ",
+    "count": 1
+  }
+}

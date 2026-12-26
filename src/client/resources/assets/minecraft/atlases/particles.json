@@ -1,0 +1,40 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/river_ripple"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/river_flow"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/river_foam"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/falling_river"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/ocean_motion"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/boat_wake"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/rain_ripple"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/wave_surface"
+    },
+    {
+      "type": "single",
+      "resource": "everterra_next:particle/penglai_ritual_ring"
+    }
+  ]
+}

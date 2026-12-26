@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "everterra_next:block/nephrite_ore"
+      },
+      {
+        "model": "everterra_next:block/nephrite_ore",
+        "y": 90
+      },
+      {
+        "model": "everterra_next:block/nephrite_ore_2"
+      },
+      {
+        "model": "everterra_next:block/nephrite_ore_2",
+        "y": 90
+      }
+    ]
+  }
+}

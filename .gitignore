@@ -1,0 +1,45 @@
+# Root allowlist: version actual source, build definitions, reproducible tools
+# and maintained developer notes; never bulk-add local snapshots or worlds.
+/*
+!/.gitignore
+!/README.md
+!/HANDOFF.md
+!/build.gradle
+!/settings.gradle
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/gradle/
+!/src/
+!/tools/
+!/EVERTERRA_PART36_58_PROGRESS.md
+!/WATER_PHENOMENA_PROGRESS.md
+
+# No generated data, binary downloads, caches, screenshots, tokens or keys.
+**/.gradle/
+**/.idea/
+**/.vscode/
+**/__pycache__/
+**/build/
+**/run/
+**/saves/
+**/logs/
+**/Output/
+**/*.pyc
+**/*.class
+**/*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+**/*.zip
+**/*.rar
+**/*.7z
+**/*.mp4
+**/*.log
+**/.env
+**/.env.*
+**/local.properties
+**/*credentials*.json
+**/*secrets*.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.keystore

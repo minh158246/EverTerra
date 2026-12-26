@@ -1,0 +1,1152 @@
+package com.everterra.next.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.Vec3;
+import static com.everterra.next.client.OlympusBossRenderer.Frame.*;
+
+/** Ascendant combat effects. No preparatory floor diagrams or shield bubbles:
+ * anticipation belongs to the actual boss pose and localized weapon/core glow.
+ * During release the geometry itself reveals the damaging lanes/sectors and gaps.
+ * The 2048px weapon-authored atlas and curved meshes preserve depth rather than drawing
+ * neon debug outlines or repeating the weapon spells. */
+final class OlympusAscendantVfx {
+    static final Identifier TEXTURE=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/olympus_ascendant_atlas.png");
+    private static final double PI=Math.PI,TAU=2*PI;
+    private static final Vec3 UP=new Vec3(0,1,0);
+    private static final int GOLD=0xffd174,HOT=0xff7745,RED=0xff5e47,WHITE=0xfff7e9,CYAN=0x75efff,BLUE=0x849dff,VIOLET=0xcd94ff,INDIGO=0x7c8cff,DARK=0x0d071a,TEAL=0x9cebe5;
+    private static Vec3 p(double x,double y,double z){return new Vec3(x,y,z);}
+    private static Vec3 side(Vec3 d){return p(-d.z,0,d.x);}
+    private static Vec3 turn(Vec3 d,double a){return p(d.x*Math.cos(a)-d.z*Math.sin(a),0,d.x*Math.sin(a)+d.z*Math.cos(a));}
+    private static Vec3 radial(Vec3 c,Vec3 d,double a,double r){return c.add(turn(d,a).scale(r));}
+    private static double rnd(int k,int i){double x=Math.sin(k*63.315+i*137.671)*14559.7;return x-Math.floor(x);}
+    private static double envelope(double t,double start,double end,double in,double out){
+        if(t<start||t>=end+out)return 0;
+        return (.38+.62*ease((t-start)/Math.max(.25,in)))*(1-ease((t-end)/Math.max(.25,out)));
+    }
+    static void draw(PoseStack.Pose pose,VertexConsumer v,OlympusBossRenderer.Frame f,Vec3 eye){
+        if(!f.casting())return;M m=new M(pose,v,eye,f.age());
+        double t=f.tick()-f.windup(),a=Math.max(0,Math.min(f.active()-1,t)),s=clamp(a/f.active());
+        Vec3 o=f.origin().subtract(f.pos()).add(0,.12,0),q=f.target().subtract(f.pos()).add(0,.12,0),d=f.direction(),n=side(d);
+        if(t<0){m.charge(f,d);return;}
+        double fade=(.45+.55*ease(t/.85))*(t>=f.active()?1-ease((t-f.active())/Math.min(6.,Math.max(1,f.duration()-f.windup()-f.active()))):1);
+        if(fade<=.015)return;
+        if(!f.chaos()){
+            switch(f.attack()){
+                case 0 -> m.causalSever(q,d,a,fade);
+                case 1 -> {
+                    double front=envelope(a,0,9,.75,4),rear=envelope(a,20,29,.75,4);
+                    if(front>.01)m.mortalPendulum(o,d,clamp(a/10.),fade*front,false);
+                    if(rear>.01)m.mortalPendulum(o,d.scale(-1),clamp((a-20)/10.),fade*rear,true);
+                }
+                case 2 -> m.hourglassDominion(o,d,s,fade);
+                case 3 -> {
+                    double rewind=1-ease((a-21)/6.0);
+                    if(rewind>.01)m.ruinsReversed(o,d,clamp(a/24.),f.effectCount(),fade*rewind);
+                    double slash=envelope(a,24,32,.8,4);
+                    if(slash>.01)m.reverseHarvest(o,d.scale(-1),clamp((a-24)/11.),fade*slash);
+                }
+                case 4 -> m.pastAnchor(q,o,d,s,f.anchorTriggered(),fade);
+                case 5 -> {
+                    double strike=envelope(a,8,18,.7,4);
+                    if(f.counterTriggered()&&strike>.01)m.phaseRiposte(o,d,clamp((a-8)/12.),fade*strike);
+                }
+                case 6 -> m.epochVerdict(o,d,a,fade);
+                case 7 -> m.marchLostAges(o,d,a,fade);
+                case 8 -> m.shatteredContinuum(o,d,a,fade);
+            }
+            return;
+        }
+        switch(f.attack()){
+            case 0 -> m.indeterminateRift(o,d,a,fade);
+            case 1 -> m.lawDevour(q,d,a,f.effectCount(),fade);
+            case 2 -> {
+                Vec3 old=f.swapOrigin().subtract(f.pos()).add(0,.12,0),dest=f.swapDestination().subtract(f.pos()).add(0,.12,0);
+                m.stateSwap(old,dest,o,d,a,fade,f.effectCount()>0);
+            }
+            case 3 -> m.dissonantPulse(q,d,a,fade);
+            case 4 -> m.acausalFissure(q,d,a,fade);
+            case 5 -> m.limitCorrosion(o,d,a,fade);
+            case 6 -> m.sectorCollapse(q,d,a,fade);
+            case 7 -> m.hollowConstellation(q,d,a,fade);
+            case 8 -> m.worldInversion(q,d,a,fade);
+        }
+    }
+    private record M(PoseStack.Pose pose,VertexConsumer v,Vec3 eye,double age){
+        double near(Vec3 a,Vec3 b,double width){
+            if(eye==null)return 1;Vec3 ab=b.subtract(a);double f=ab.lengthSqr()<.00001?0:clamp(eye.subtract(a).dot(ab)/ab.lengthSqr());
+            return ease((eye.distanceTo(a.add(ab.scale(f)))-width*.65-.40)/1.45);
+        }
+        void vert(Vec3 q,double u,double w,int mat,int tint,double alpha,Vec3 n){
+            float U=(float)((mat%4*512+4.5+503*clamp(u))/2048),W=(float)((mat/4*512+4.5+503*clamp(w))/2048);
+            int color=(Math.round((float)clamp(alpha)*255)<<24)|(tint&0xffffff);
+            v.addVertex(pose,(float)q.x,(float)q.y,(float)q.z).setColor(color).setUv(U,W).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
+        }
+        void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,double u,double w,double U,double W,int mat,int tint,double alpha){
+            if(alpha<.008)return;Vec3 n=b.subtract(a).cross(d.subtract(a)).normalize();if(n.lengthSqr()<1e-6)n=b.subtract(a).cross(c.subtract(a)).normalize();if(n.lengthSqr()<1e-6)n=c.subtract(a).cross(d.subtract(a)).normalize();if(n.lengthSqr()<1e-6)return;
+            vert(a,u,w,mat,tint,alpha,n);vert(b,U,w,mat,tint,alpha,n);vert(c,U,W,mat,tint,alpha,n);vert(d,u,W,mat,tint,alpha,n);
+            n=n.scale(-1);vert(d,u,W,mat,tint,alpha,n);vert(c,U,W,mat,tint,alpha,n);vert(b,U,w,mat,tint,alpha,n);vert(a,u,w,mat,tint,alpha,n);
+        }
+        void crest(Vec3 A,Vec3 B,double width,int tint,double fade){
+            double vis=near(A,B,width);if(vis<.025||fade<.025)return;
+            Vec3 dir=B.subtract(A).normalize();if(dir.lengthSqr()<.001)return;
+            Vec3 u=dir.cross(Math.abs(dir.y)>.84?p(1,0,0):UP).normalize(),w=dir.cross(u).normalize();
+            double alpha=fade*vis;
+            for(Vec3 normal:new Vec3[]{u,w}){
+                Vec3 broad=normal.scale(width),thin=normal.scale(width*.26);
+                quad(A.subtract(broad),B.subtract(broad),B.add(broad),A.add(broad),0,0,1,1,11,tint,alpha*.76);
+                quad(A.subtract(thin),B.subtract(thin),B.add(thin),A.add(thin),0,0,1,1,11,WHITE,alpha*.97);
+            }
+        }
+        void chronoCrest(Vec3 A,Vec3 B,double width,int tint,double fade){
+            // Camera proximity still applies inside crest(). Raise actual
+            // active colour strength rather than turning on a warning glow.
+            crest(A,B,width,tint,1-Math.pow(1-clamp(fade),3.0));
+        }
+        void cosmicCrest(Vec3 A,Vec3 B,double width,int tint,double fade){
+            // A fine lightning-cut lip instead of a solid cyan tube.
+            Vec3 axis=B.subtract(A);if(axis.lengthSqr()<.0001)return;
+            double alpha=fade*near(A,B,width);if(alpha<.02)return;
+            Vec3 n=axis.normalize(),normal=n.cross(Math.abs(n.y)>.91?p(1,0,0):UP).normalize();
+            double seed=A.x*13.21+A.y*8.7+A.z*5.15;
+            Vec3 kink=A.lerp(B,.47).add(normal.scale(width*.48*Math.sin(seed)));
+            double w=Math.min(.15,width*.56),hot=Math.min(.035,w*.28);
+            for(int part=0;part<2;part++){
+                Vec3 P=part==0?A:kink,Q=part==0?kink:B;
+                for(Vec3 u:new Vec3[]{normal,n.cross(normal).normalize()}){
+                    Vec3 broad=u.scale(w*1.9),fine=u.scale(w*.70),core=u.scale(hot);
+                    quad(P.subtract(broad),Q.subtract(broad),Q.add(broad),P.add(broad),0,0,1,1,11,VIOLET,alpha*.15);
+                    quad(P.subtract(fine),Q.subtract(fine),Q.add(fine),P.add(fine),0,0,1,1,11,tint,alpha*.62);
+                    quad(P.subtract(core),Q.subtract(core),Q.add(core),P.add(core),0,0,1,1,11,WHITE,alpha*.97);
+                }
+            }
+        }
+        void face(Vec3 a,Vec3 b,Vec3 c,int mat,int tint,double alpha){quad(a,b,c,c,0,0,1,1,mat,tint,alpha);}
+        void shard(Vec3 c,Vec3 d,double width,double length,int mat,int tint,double alpha){
+            if(near(c,c,width)<.015)return;Vec3 n=d.normalize(),u=n.cross(Math.abs(n.y)>.88?p(1,0,0):UP).normalize(),w=n.cross(u);
+            Vec3 tip=c.add(n.scale(length)),tail=c.subtract(n.scale(length*.55));
+            for(int j=0;j<5;j++){double a=j*TAU/5,b=(j+1)*TAU/5;Vec3 A=c.add(u.scale(Math.cos(a)*width)).add(w.scale(Math.sin(a)*width)),
+                    B=c.add(u.scale(Math.cos(b)*width)).add(w.scale(Math.sin(b)*width));face(tip,A,B,mat,tint,alpha);face(tail,B,A,mat,tint,alpha*.89);}
+        }
+        void tube(Vec3 from,Vec3 to,double width,int mat,int tint,double alpha,int N,double twist){
+            Vec3 axis=to.subtract(from);if(axis.lengthSqr()<.003)return;Vec3 n=axis.normalize(),u=n.cross(Math.abs(n.y)>.92?p(1,0,0):UP).normalize(),w=n.cross(u);
+            for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1)/(double)N;
+                Vec3 A=from.add(axis.scale(t)),B=from.add(axis.scale(T));double vis=near(A,B,width);
+                if(vis<.01)continue;
+                int sides=6;for(int k=0;k<sides;k++){double a=k*TAU/sides+t*twist,b=(k+1.)*TAU/sides+t*twist,c=a+(T-t)*twist,d=b+(T-t)*twist;
+                    Vec3 P=A.add(u.scale(Math.cos(a)*width)).add(w.scale(Math.sin(a)*width)),
+                        Q=B.add(u.scale(Math.cos(c)*width)).add(w.scale(Math.sin(c)*width)),
+                        R=B.add(u.scale(Math.cos(d)*width)).add(w.scale(Math.sin(d)*width)),
+                        S=A.add(u.scale(Math.cos(b)*width)).add(w.scale(Math.sin(b)*width));
+                    quad(P,Q,R,S,t,k/(double)sides,T,(k+1.)/sides,mat,tint,alpha*vis);
+                }
+            }
+        }
+        void ribbon(Vec3 from,Vec3 to,double width,double twist,int mat,int tint,double alpha,int ribbons){
+            Vec3 d=to.subtract(from);if(d.lengthSqr()<.001)return;Vec3 n=d.normalize(),u=n.cross(Math.abs(n.y)>.9?p(1,0,0):UP).normalize(),w=n.cross(u);
+            int N=Math.max(5,Math.min(21,(int)Math.ceil(d.length()*1.35+Math.abs(twist)*.65)));
+            for(int k=0;k<ribbons;k++)for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1)/(double)N,f=Math.sin(t*PI),F=Math.sin(T*PI);
+                double a=twist*t+age*.07+k*TAU/ribbons,b=twist*T+age*.07+k*TAU/ribbons;
+                Vec3 A=from.add(d.scale(t)).add(u.scale(Math.cos(a)*width*.38*f)).add(w.scale(Math.sin(a)*width*.38*f)),
+                    B=from.add(d.scale(T)).add(u.scale(Math.cos(b)*width*.38*F)).add(w.scale(Math.sin(b)*width*.38*F));
+                Vec3 U=u.scale(Math.sin(a)*width*(.13+.43*f)).add(w.scale(Math.cos(a)*width*(.13+.43*f))),
+                    V=u.scale(Math.sin(b)*width*(.13+.43*F)).add(w.scale(Math.cos(b)*width*(.13+.43*F)));
+                quad(A.subtract(U),B.subtract(V),B.add(V),A.add(U),t,0,T,1,mat,tint,alpha*near(A,B,width));
+            }
+        }
+        Vec3 diskPoint(Vec3 c,Vec3 u,Vec3 w,double r,double a,double R,double warp){return c.add(u.scale(Math.cos(a)*r*R)).add(w.scale(Math.sin(a)*r*R)).add(u.cross(w).scale(warp*r*r*Math.sin(a*3)));}
+        void disk(Vec3 c,Vec3 u,Vec3 w,double R,double warp,double spin,int mat,int tint,double alpha){
+            if(R<.08||alpha<.01)return;int N=36,M=4;
+            for(int i=0;i<N;i++)for(int j=0;j<M;j++){
+                double a=i*TAU/N,b=(i+1)*TAU/N,r=j/(double)M,s=(j+1)/(double)M;
+                Vec3 A=diskPoint(c,u,w,r,a,R,warp),B=diskPoint(c,u,w,s,a,R,warp),C=diskPoint(c,u,w,s,b,R,warp),D=diskPoint(c,u,w,r,b,R,warp);
+                Vec3 normal=B.subtract(A).cross(D.subtract(A)).normalize();if(normal.lengthSqr()<1e-5)normal=u.cross(w).normalize();
+                double vis=near(A,C,.24);if(vis<.008)continue;
+                radialV(A,r,a+spin,mat,tint,alpha*vis,normal);radialV(B,s,a+spin,mat,tint,alpha*vis,normal);radialV(C,s,b+spin,mat,tint,alpha*vis,normal);radialV(D,r,b+spin,mat,tint,alpha*vis,normal);
+                normal=normal.scale(-1);radialV(D,r,b+spin,mat,tint,alpha*vis,normal);radialV(C,s,b+spin,mat,tint,alpha*vis,normal);radialV(B,s,a+spin,mat,tint,alpha*vis,normal);radialV(A,r,a+spin,mat,tint,alpha*vis,normal);
+            }
+        }
+        /** A genuine closed 3-D accretion torus; tube cross-section has
+         * radial and axial depth, independent of camera orientation. */
+        void accretionTorus(Vec3 c,Vec3 axis,Vec3 across,double R,double thickness,double spin,int tint,double fade){
+            Vec3 U=axis.normalize(),W=across.subtract(U.scale(across.dot(U))).normalize(),normal=U.cross(W).normalize();
+            int N=36,M=6;
+            for(int i=0;i<N;i++){
+                double a=i*TAU/N,b=(i+1.)*TAU/N;
+                Vec3 A=U.scale(Math.cos(a)).add(W.scale(Math.sin(a))),B=U.scale(Math.cos(b)).add(W.scale(Math.sin(b)));
+                double r=R*(1+.075*Math.sin(a*3+spin)),r2=R*(1+.075*Math.sin(b*3+spin));
+                for(int j=0;j<M;j++){
+                    double x=j*TAU/M,X=(j+1.)*TAU/M;
+                    Vec3 P=c.add(A.scale(r+thickness*Math.cos(x))).add(normal.scale(thickness*.73*Math.sin(x)));
+                    Vec3 Q=c.add(B.scale(r2+thickness*Math.cos(x))).add(normal.scale(thickness*.73*Math.sin(x)));
+                    Vec3 T=c.add(B.scale(r2+thickness*Math.cos(X))).add(normal.scale(thickness*.73*Math.sin(X)));
+                    Vec3 S=c.add(A.scale(r+thickness*Math.cos(X))).add(normal.scale(thickness*.73*Math.sin(X)));
+                    double luminance=.50+.50*Math.pow(.5+.5*Math.sin(a*5+spin+x),2);
+                    quad(P,Q,T,S,i/(double)N,j/(double)M,(i+1.)/N,(j+1.)/M,14,j%3==0?WHITE:tint,fade*luminance*near(P,T,thickness));
+                }
+            }
+        }
+        void radialV(Vec3 p,double r,double a,int mat,int tint,double alpha,Vec3 n){vert(p,.5+.5*r*Math.cos(a),.5+.5*r*Math.sin(a),mat,tint,alpha,n);}
+        Vec3 spherePoint(Vec3 c,double R,double a,double b,double irregular){double r=R*(1+irregular*Math.sin(a*7+b*5));return c.add(Math.cos(a)*r*Math.cos(b),Math.sin(a)*r,Math.cos(a)*r*Math.sin(b));}
+        void sphere(Vec3 c,double R,int mat,int tint,double alpha,double irregular){
+            if(R<.04||eye!=null&&eye.distanceTo(c)<R+.25)return;
+            int N=20,M=10;
+            for(int i=0;i<N;i++)for(int j=0;j<M;j++){
+                double a=-PI/2+j*PI/M,b=-PI/2+(j+1)*PI/M,s=i*TAU/N+age*.06,t=(i+1)*TAU/N+age*.06;
+                quad(spherePoint(c,R,a,s,irregular),spherePoint(c,R,a,t,irregular),spherePoint(c,R,b,t,irregular),spherePoint(c,R,b,s,irregular),i/(double)N,j/(double)M,(i+1.)/N,(j+1.)/M,mat,tint,alpha);
+            }
+        }
+        // A temporal shadow of a humanoid, assembled from coherent body parts,
+        // never a particle cloud. Its center is the authoritative past snapshot.
+        void humanEcho(Vec3 feet,Vec3 d,double scale,double alpha){
+            Vec3 n=side(d);Vec3 hip=feet.add(0,.92*scale,0),chest=feet.add(0,1.38*scale,0),head=feet.add(0,1.82*scale,0);
+            tube(hip,chest,.24*scale,13,TEAL,alpha*.78,3,.1);
+            sphere(head,.23*scale,13,WHITE,alpha*.82,.035);
+            for(int k:new int[]{-1,1}){
+                Vec3 shoulder=chest.add(n.scale(.31*scale*k)),hand=shoulder.add(d.scale(.12*scale)).add(0,-.47*scale,0);
+                tube(shoulder,hand,.10*scale,13,TEAL,alpha*.80,3,.12);
+                tube(hip.add(n.scale(.14*k*scale)),feet.add(n.scale(.17*k*scale)).add(0,.08*scale,0),.12*scale,13,TEAL,alpha*.75,4,.08);
+            }
+        }
+        void causalSever(Vec3 c,Vec3 d,double a,double fade){
+            double u=clamp(a/16.),after=1-ease((a-7)/9.);
+            // The past-position echo trails curve into the actual target disk.
+            for(int i=3;i>=0;i--){
+                double orbit=i*.48*(1-ease(a/7.)),r=i*.85*(1-ease(a/7.));
+                Vec3 at=radial(c,d,orbit-PI*.4,r);
+                humanEcho(at,turn(d,orbit),1.10+i*.04,fade*(i==0?.94:.68-i*.11)*after);
+            }
+            if(a>=2){
+                double hit=clamp((a-2)/12.);
+                curvedField(c,d,0,8,0,TAU,hit,fade*.91*after,true,1);
+                scytheSweep(c,turn(d,hit*PI*.54),8,-PI*.82,PI*.82,hit,true,fade*.98*after);
+                // Two asymmetric opposing temporal curved planes rise within
+                // the actual disk and meet at the old location.
+                for(int k:new int[]{-1,1})for(int j=0;j<18;j++){
+                    double t=j/18.,T=(j+1.)/18.,ang=k*.42+t*PI*.82,b=k*.42+T*PI*.82;
+                    Vec3 A=radial(c,d,ang,7.4).add(0,.24+2.1*Math.sin(PI*t)*Math.sin(PI*hit),0),
+                         B=radial(c,d,b,7.4).add(0,.24+2.1*Math.sin(PI*T)*Math.sin(PI*hit),0),
+                         D=radial(c,d,ang,3.1).add(0,.3,0),C=radial(c,d,b,3.1).add(0,.3,0);
+                    quad(A,B,C,D,t,0,T,1,13,TEAL,fade*.68*after*near(A,C,.5));chronoCrest(A,B,.16,GOLD,fade*.91*after);
+                }
+            }
+        }
+        void temporalIncisions(Vec3 c,Vec3 d,double radius,double u,double fade){
+            double q=clamp(u*1.6),height=.45+2.7*Math.sin(PI*q);
+            // Four broad clock-glass fragments converge on the exact past
+            // point. The arms leave clear space between each incision.
+            for(int side:new int[]{-1,1})for(int dir:new int[]{-1,1}){
+                Vec3 A=basis(c,d,dir*radius,0,.12),B=basis(c,d,0,side*radius,.12);
+                Vec3 C=basis(c,d,dir*radius*.45,side*radius*.31,height),D=basis(c,d,dir*radius*.18,side*radius*.12,height*.45);
+                // Dark interior with a hot fractured gold profile; all
+                // vertices fit inside the existing 7.5-block diamond.
+                face(A,C,D,12,GOLD,fade*.90*near(A,C,.45));face(B,C,D,13,TEAL,fade*.84*near(B,C,.45));
+                chronoCrest(A,C,.19,GOLD,fade*.95);chronoCrest(C,B,.16,TEAL,fade*.89);
+                chronoCrest(C,D,.12,WHITE,fade*.87);
+            }
+        }
+        void mortalPendulum(Vec3 o,Vec3 d,double u,double fade,boolean reversed){
+            double half=Math.toRadians(90),angle=-half+2*half*ease(u);
+            Vec3 hinge=o.add(0,7.7,0),axis=turn(d,angle),tip=o.add(axis.scale(17.0)).add(0,.95+2.8*Math.pow(Math.abs(2*u-1),1.5),0);
+            // A true overhead pendulum with sculpted metal blade and chain;
+            // its delayed reflection hangs from the opposite side.
+            tube(hinge,tip,.12,12,GOLD,fade*.90,15,PI*.4);
+            for(int j=0;j<8;j++){Vec3 at=hinge.lerp(tip,(j+.5)/8.);shard(at,tip.subtract(hinge),.24,.31,12,WHITE,fade*.64);}
+            Vec3 n=side(axis);Vec3 A=tip.add(n.scale(-3.5)),B=tip.add(n.scale(3.5)),C=tip.add(axis.scale(2.5)).add(0,-.55,0);
+            for(int j=0;j<18;j++){double t=j/18.,T=(j+1.)/18.;Vec3 P=A.lerp(B,t).add(axis.scale(1.1*Math.sin(t*PI))),Q=A.lerp(B,T).add(axis.scale(1.1*Math.sin(T*PI)));
+                Vec3 R=P.lerp(C,.68),S=Q.lerp(C,.68);quad(P,Q,S,R,0,t,1,T,12,reversed?TEAL:GOLD,fade*.92*near(P,Q,.8));}
+            // Substantial dangerous radius; keep back angle open, rather than an all-round ring.
+            scytheSweep(o,d,21,-half,half,u,reversed,fade*.82);
+        }
+        void hourglassDominion(Vec3 o,Vec3 d,double s,double fade){
+            Vec3 n=side(d),center=o.add(0,9.3,0);double h=4.1,turn=age*.016;
+            // Two inverted glass chambers, engraved bronze caps and a flowing sand spine.
+            for(int sign:new int[]{-1,1}){
+                Vec3 cap=center.add(0,sign*h,0);
+                disk(cap,d,n,3.05,.16,turn,12,GOLD,fade*.86);
+                int N=36;
+                for(int j=0;j<N;j++){double a=j*TAU/N+turn,b=(j+1.)*TAU/N+turn;
+                    Vec3 A=radial(cap,d,a,2.7),B=radial(cap,d,b,2.7),C=radial(center,d,b,.35),D=radial(center,d,a,.35);
+                    quad(A,B,C,D,j/(double)N,0,(j+1.)/N,1,13,TEAL,fade*.38*near(A,C,.3));
+                    if(j%9==0){Vec3 edge=radial(cap,d,a,3.05).add(0,sign*.4,0);tube(A,edge,.13,12,GOLD,fade*.95,2,0);Vec3 low=radial(center,d,a,3.05);tube(edge,low,.14,12,GOLD,fade*.83,7,.4);chronoCrest(edge,low,.085,GOLD,fade*.84);chronoCrest(A,D,.08,TEAL,fade*.68);}
+                }
+                Vec3 sand=center.add(0,sign*(h*(sign>0?1-s:s)+.20),0);
+                disk(sand,d,n,Math.max(.25,2.45*(sign>0?1-s:s)),.38,turn,2,GOLD,fade*.80);
+            }
+            Vec3 sandTop=center.add(0,h-.4,0),sandBottom=center.add(0,-h+.45,0);ribbon(sandTop,sandBottom,.52,TAU*2,13,WHITE,fade*.85,3);chronoCrest(sandTop,sandBottom,.13,GOLD,fade*.86);
+            // Two curved opposing danger fans. Both front/back 50-degree
+            // escape wedges stay open outside the real r4.5 center disk.
+            double gap=Math.toRadians(25),wave=.67+.16*Math.sin(age*.20);
+            curvedField(o,d,4.5,16,gap,PI-gap,s,fade*wave,true,2);
+            curvedField(o,d,4.5,16,PI+gap,TAU-gap,s,fade*wave,true,2);
+            curvedField(o,d,0,4.5,0,TAU,s,fade*wave,true,2);
+        }
+        void ruinsReversed(Vec3 o,Vec3 d,double s,int count,double fade){
+            Vec3 center=o.add(0,3.2,0);
+            double glow=.28+.65*s;
+            // Broken temporal fragments run inward instead of outward.
+            for(int j=0;j<18;j++){double angle=j*TAU/18+(1-s)*1.7,r=2.1+11*(1-s)*rnd(j,22);Vec3 c=radial(o,d,angle,r).add(0,.5+2.1*rnd(j,9),0);
+                shard(c,center.subtract(c),.22+.25*rnd(j,3),.55,12,HOT,fade*.61);
+                if(j%3==0)ribbon(c,center,.27,TAU,13,TEAL,glow*fade,2);}
+            // One clearly arrow-shaped streak per actual redirected projectile (bounded).
+            for(int j=0;j<Math.min(8,count);j++){Vec3 pos=radial(o,d,j*TAU/8+age*.038,2+8*(1-s)).add(0,2.3+j%3*.39,0);Vec3 to=center.subtract(pos).normalize();
+                tube(pos,pos.add(to.scale(1.8)),.09,13,WHITE,fade*.94,6,0);shard(pos.add(to.scale(1.9)),to,.26,.50,12,GOLD,fade*.90);}
+            sphere(center,.35+glow*.56,2,GOLD,fade*.83,.13);
+        }
+        void pastAnchor(Vec3 q,Vec3 o,Vec3 d,double s,boolean triggered,double fade){
+            Vec3 n=side(d),c=q.add(0,.10,0);
+            humanEcho(c,d,1.05,fade*(triggered?.44:.74));
+            // Four distinct axial time splinters, not an enclosing circle.
+            for(int j=0;j<4;j++){
+                Vec3 axis=turn(d,j*PI*.5);double lift=.68+.22*Math.sin(age*.15+j);
+                Vec3 A=c.add(axis.scale(2.8)).add(0,.18,0),B=A.add(0,lift,0);
+                shard(B,UP,.27,.45,12,GOLD,fade*.85);tube(A,B,.10,12,WHITE,fade*.64,3,.25);
+                ribbon(B,c.add(0,.90,0),.15,PI,13,TEAL,fade*.45,1);
+            }
+            Vec3 at=c.add(0,1.25,0),source=o.add(0,4.0,0);
+            if(triggered){ribbon(source,at,.86,TAU*1.7,13,TEAL,fade*.96,3);for(int i=0;i<4;i++){Vec3 axis=turn(d,i*PI*.5);fracturedPanel(c,axis,.2,5,-.16,.16,s,fade*.60,true,i+13);}}
+            else ribbon(source,at,.16,TAU,13,TEAL,fade*.46,2);
+        }
+        void reverseHarvest(Vec3 o,Vec3 d,double s,double fade){
+            scytheSweep(o,d,21,-Math.toRadians(105),Math.toRadians(105),s,true,fade*.95);
+            for(int j=0;j<11;j++){
+                double a=Math.toRadians(-105+21*j);Vec3 axis=turn(d,a),P=o.add(axis.scale(19.8)).add(0,.7,0),Q=o.add(axis.scale(2+s*8)).add(0,3.1,0);
+                ribbon(P,Q,.44,TAU,13,WHITE,fade*.8,2);shard(P,axis,.27,1.0,12,GOLD,fade*.80);
+            }
+        }
+        void phaseRiposte(Vec3 o,Vec3 d,double s,double fade){
+            double half=Math.toRadians(90);
+            // Counter crosses at a bright focus and peels into an actual frontal sector.
+            scytheSweep(o,d,18,-half,half,s,false,fade*.98);
+            for(int j=-2;j<=2;j++){
+                Vec3 axis=turn(d,j*half/2.1),p=o.add(axis.scale(13+4*s)).add(0,1.4,0);
+                shard(p,axis,.25,.95,12,HOT,fade*.90);
+            }
+            Vec3 n=side(d);ribbon(o.add(n.scale(-4)).add(0,4.8,0),o.add(n.scale(4)).add(d.scale(9)).add(0,.4,0),1.15,PI,13,WHITE,fade*.86,3);
+        }
+        void epochVerdict(Vec3 c,Vec3 d,double a,double fade){
+            for(int beat=0;beat<3;beat++){
+                double start=3+20*beat,visible=envelope(a,start,start+5,.7,5.5);
+                if(visible<=.01)continue;
+                double u=clamp((a-start)/10.);Vec3 axis=turn(d,beat*Math.toRadians(35));
+                double gap=Math.toRadians(30),alpha=fade*visible;
+                curvedField(c,axis,4.5,36,gap,PI-gap,u,alpha,true,6+beat);
+                curvedField(c,axis,4.5,36,PI+gap,TAU-gap,u,alpha,true,6+beat);
+                curvedField(c,axis,0,4.5,0,TAU,u,alpha,true,6+beat);
+                // Colossal clockwork teeth and engraved chronal blades
+                // positioned at real arc intervals, not rectangular towers.
+                for(int side:new int[]{0,1})for(int k=0;k<5;k++){
+                    double ang=side*PI+gap+(PI-gap*2)*(k+.5)/5.;
+                    double radius=23.5+(k%2)*7.0;
+                    polarMonolith(c,axis,ang,radius,.12,4.5,36,9.2+(beat==2?2:0),u,alpha,true,k+beat*7);
+                }
+            }
+            // A sculptural overhead clockwork seal uses engraved bronze,
+            // tilted actual temporal texture and glowing winding mechanism.
+            Vec3 top=c.add(0,10.6,0),n=side(d);
+            double ang=age*.023;
+            disk(top,d,n,4.9,.32,ang,12,GOLD,fade*.83);
+            disk(top,turn(d,ang*.7),UP,4.1,.38,-ang,13,TEAL,fade*.67);
+            for(int j=0;j<12;j++){
+                Vec3 P=radial(top,d,j*TAU/12+ang,4.9),Q=radial(top,d,j*TAU/12+ang,3.8);
+                chronoCrest(P,Q,.14,GOLD,fade*.92);
+            }
+            Vec3 hand=top.add(turn(d,a*.16).scale(4.6));chronoCrest(top,hand,.135,WHITE,fade*.96);
+        }
+        void clockMonolith(Vec3 c,Vec3 d,double x,double z,double halfWidth,double height,double u,double fade,int seed){
+            if(fade<.025)return;
+            double raised=.22+.78*ease(u*3.4),h=height*raised,tilt=(rnd(seed,5)-.5)*1.3;
+            Vec3 A=basis(c,d,x-halfWidth*.22,z-halfWidth,.12),B=basis(c,d,x+halfWidth*.22,z+halfWidth,.12);
+            Vec3 C=basis(c,d,x+tilt,z+halfWidth*.72,h*.82),D=basis(c,d,x+tilt,z-halfWidth*.72,h*.82);
+            Vec3 tip=basis(c,d,x+tilt*.5,z,h),center=basis(c,d,x+.32,z,h*.48);
+            // Bronze rails, glass dark facets, and a sharply illuminated
+            // interior split. This is a broken temporal monument.
+            quad(A,B,C,D,0,0,1,1,12,GOLD,fade*.80*near(A,C,.66));
+            face(D,C,tip,12,GOLD,fade*.90*near(D,C,.50));
+            face(A,center,D,13,TEAL,fade*.92*near(A,D,.51));face(B,C,center,13,TEAL,fade*.92*near(B,C,.51));
+            chronoCrest(A,D,.18,GOLD,fade*.98);chronoCrest(B,C,.18,GOLD,fade*.98);
+            chronoCrest(D,tip,.20,GOLD,fade*.94);chronoCrest(C,tip,.20,GOLD,fade*.94);
+            chronoCrest(A.lerp(B,.5),center,.16,TEAL,fade*.98);chronoCrest(center,tip,.17,TEAL,fade*.98);
+            for(int j=0;j<4;j++){
+                double t=.22+.14*j;Vec3 left=A.lerp(D,t),right=B.lerp(C,t);
+                Vec3 L=left.lerp(right,.24),R=left.lerp(right,.76);
+                chronoCrest(L,R,.095,j%2==0?GOLD:TEAL,fade*.88);
+            }
+        }
+        Vec3 basis(Vec3 c,Vec3 d,double x,double z,double y){
+            return c.add(d.scale(x)).add(side(d).scale(z)).add(0,y,0);
+        }
+        /** Texture-rich rectilinear matter plane; all vertices stay in its
+         * damage footprint. Ridges, fissured tiles and hinged vertical folds
+         * provide depth without opaque floors or duplicate expanding rings.
+         * Mesh complexity scales with the panel size, capped per axis. */
+        void fracturedPanel(Vec3 c,Vec3 d,double x0,double x1,double z0,double z1,double u,double fade,boolean chrono,int seed){
+            if(fade<.012||x1-x0<.025||z1-z0<.025)return;
+            double fold=Math.sin(PI*clamp(u)),span=Math.max(x1-x0,z1-z0),H=.19+(chrono?2.7:3.5)*fold*(1+.58*ease((span-10)/26.));
+            int N=Math.max(1,Math.min(8,(int)Math.ceil((x1-x0)/4.5))),M=Math.max(1,Math.min(5,(int)Math.ceil((z1-z0)/5.5)));
+            int mat=chrono?12:14,edge=chrono?13:15,tint=chrono?GOLD:VIOLET,glow=chrono?TEAL:CYAN;
+            for(int i=0;i<N;i++)for(int j=0;j<M;j++){
+                double t=i/(double)N,T=(i+1.)/N,a=j/(double)M,b=(j+1.)/M;
+                double X=x0+(x1-x0)*t,Y=x0+(x1-x0)*T,z=z0+(z1-z0)*a,Z=z0+(z1-z0)*b;
+                double margin=Math.min(.1,Math.min((Y-X)*.09,(Z-z)*.09));
+                X+=margin;Y-=margin;z+=margin;Z-=margin;
+                double ridge=.70+.30*rnd(i*16+j,seed),h=H*ridge;
+                Vec3 A=basis(c,d,X,z,.12),B=basis(c,d,Y,z,.12),C=basis(c,d,Y,Z,.12),D=basis(c,d,X,Z,.12),
+                    F=basis(c,d,X+(Y-X)*.35,z+(Z-z)*.45,h),G=basis(c,d,Y-(Y-X)*.20,z+(Z-z)*.62,.45*h);
+                double vis=near(A,C,.40),tone=.68+.32*rnd(i*16+j,seed+31);
+                // Individual fractured slabs have their own broad faces and
+                // continuous glowing bevels, preserving gaps even at distance.
+                quad(A,B,G,F,0,0,1,1,mat,chrono?GOLD:WHITE,fade*(chrono?.91:.82)*tone*vis);
+                quad(D,F,G,C,0,0,1,1,mat,chrono?WHITE:VIOLET,fade*(chrono?.78:.62)*vis);
+                quad(A,B,C,D,0,0,1,1,edge,chrono?HOT:BLUE,fade*.25*vis);
+                if(chrono){chronoCrest(F,G,.16+.11*fold,TEAL,fade*.97);if((i*3+j+seed)%2==0)chronoCrest(A,F,.085+.06*fold,GOLD,fade*.94);}
+                else {crest(F,G,.10+.09*fold,glow,fade*.94);if((i*3+j+seed)%2==0)crest(A,F,.055+.045*fold,VIOLET,fade*.78);}
+                if((i*3+j+seed)%4==0&&fold>.001){
+                    Vec3 at=F.lerp(G,.50);shard(at,UP.add(d.scale(.18)),.12+.18*ridge,.45+.45*fold,mat,glow,fade*.68);}
+            }
+        }
+        private record P2(double x,double z) {
+            P2 lerp(P2 q,double t){return new P2(x+(q.x-x)*t,z+(q.z-z)*t);}
+        }
+        // Sutherland-Hodgman half-plane clipping to keep luminous geometry
+        // on the actual damaging side of an oriented safe lane.
+        java.util.List<P2> clipped(java.util.List<P2> poly,double ux,double uz,double bound){
+            if(poly.isEmpty())return poly;var out=new java.util.ArrayList<P2>(poly.size()+2);
+            P2 a=poly.getLast();double da=ux*a.x+uz*a.z-bound;
+            for(P2 b:poly){double db=ux*b.x+uz*b.z-bound;
+                if((da<=0)!=(db<=0))out.add(a.lerp(b,da/(da-db)));
+                if(db<=0)out.add(b);a=b;da=db;
+            }
+            return out;
+        }
+        java.util.List<P2> rectangle(double x0,double x1,double z0,double z1){
+            return java.util.List.of(new P2(x0,z0),new P2(x1,z0),new P2(x1,z1),new P2(x0,z1));
+        }
+        void foldedPoly(Vec3 c,Vec3 axis,java.util.List<P2> tile,double u,double fade,boolean chrono,int seed){
+            if(tile.size()<3||fade<.012)return;
+            double x=0,z=0;for(P2 p:tile){x+=p.x;z+=p.z;}x/=tile.size();z/=tile.size();
+            double lift=.40+(chrono?2.3:5.2)*Math.sin(PI*clamp(u))*(.55+.45*rnd(seed,4));
+            int mat=chrono?13:14,tint=chrono?TEAL:VIOLET,edge=chrono?GOLD:CYAN;
+            Vec3 center=basis(c,axis,x,z,lift);
+            for(int k=0;k<tile.size();k++){
+                P2 a=tile.get(k),b=tile.get((k+1)%tile.size());
+                Vec3 A=basis(c,axis,a.x,a.z,.12),B=basis(c,axis,b.x,b.z,.12),C=A.lerp(center,.63),D=B.lerp(center,.63);
+                face(A,B,center,mat,chrono?TEAL:WHITE,fade*.84*near(A,B,.5));
+                crest(C,D,.13,edge,fade*.96);
+                if((k+seed)%2==0)crest(A,center,.083,chrono?GOLD:VIOLET,fade*.80);
+            }
+        }
+        void diamondPanels(Vec3 c,Vec3 d,double radius,double coneDegrees,double u,double fade,boolean chrono,int seed){
+            double cone=Math.tan(Math.toRadians(coneDegrees));int N=4;
+            for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1})for(int i=0;i<N;i++)for(int j=0;j<N;j++){
+                double x0=sx*radius*i/N,x1=sx*radius*(i+1.)/N,z0=sz*radius*j/N,z1=sz*radius*(j+1.)/N;
+                var poly=clipped(rectangle(Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)),sx,sz,radius);
+                if(coneDegrees>0)poly=clipped(poly,cone,-sz,0);
+                foldedPoly(c,d,poly,u,fade,chrono,seed+sx*7+sz*9+i*8+j);
+            }
+        }
+        /** A curved, dimensional AOE: arc of hit terrain, moving wave lip,
+         * broken sculptural blades and bright post-impact edges. Not an
+         * artificial telegraph. The entire footprint stays between inner and
+         * outer radii and within these server-supplied angles. */
+        void curvedField(Vec3 c,Vec3 d,double inner,double outer,double begin,double end,double u,double fade,boolean chrono,int style){
+            if(fade<.014||outer-inner<.08||end-begin<.01)return;
+            if(!chrono){fractureField(c,d,inner,outer,begin,end,u,fade,style);return;}
+            double q=clamp(u),pulse=Math.sin(PI*q),expand=.12+.88*ease(q*1.9);
+            double waveRadius=inner+(outer-inner)*expand;
+            int N=Math.max(12,Math.min(58,(int)Math.ceil((end-begin)*9.4)));
+            int surf=chrono?13:8;
+            int warm=chrono?GOLD:VIOLET,cool=chrono?TEAL:CYAN;
+            for(int j=0;j<N;j++){
+                double a=begin+(end-begin)*j/N,b=begin+(end-begin)*(j+1.)/N;
+                double rib=.70+.30*Math.sin(a*5+style*.8+q*2.5),rib2=.70+.30*Math.sin(b*5+style*.8+q*2.5);
+                double r=Math.max(inner,waveRadius-(outer-inner)*.26),R=Math.min(outer,waveRadius);
+                Vec3 A=radial(c,d,a,inner).add(0,.13,0),B=radial(c,d,b,inner).add(0,.13,0),
+                    C=radial(c,d,b,outer).add(0,.18,0),D=radial(c,d,a,outer).add(0,.18,0);
+                double edgeHeight=(.35+Math.min(6.7,outer*.15)*pulse);
+                Vec3 E=radial(c,d,a,R).add(0,.22+edgeHeight*rib,0),F=radial(c,d,b,R).add(0,.22+edgeHeight*rib2,0),
+                    G=radial(c,d,a,r).add(0,.18,0),H=radial(c,d,b,r).add(0,.18,0);
+                // Actual hit surface is translucent and close-camera aware;
+                // the moving bright edge grows on impact, and curls back.
+                quad(A,B,C,D,j/(double)N,0,(j+1.)/N,1,surf,chrono?TEAL:VIOLET,fade*.26*near(A,C,.35));
+                quad(G,H,F,E,0,0,1,1,chrono?0:14,chrono?WHITE:WHITE,fade*.87*near(G,F,.80));
+                Vec3 K=radial(c,d,a,Math.max(inner,R-(outer-inner)*.12)).add(0,.29+edgeHeight*.56*rib,0),L=radial(c,d,b,Math.max(inner,R-(outer-inner)*.12)).add(0,.29+edgeHeight*.56*rib2,0);
+                quad(K,L,F,E,0,0,1,1,chrono?13:15,chrono?TEAL:VIOLET,fade*.54*near(K,F,.60));
+                Vec3 ridgeA=radial(c,d,a,Math.max(inner,R-(outer-inner)*.06)).add(0,.25+edgeHeight*rib*.69,0);
+                Vec3 ridgeB=radial(c,d,b,Math.max(inner,R-(outer-inner)*.06)).add(0,.25+edgeHeight*rib2*.69,0);
+                Vec3 baseA=radial(c,d,a,R).add(0,.23,0),baseB=radial(c,d,b,R).add(0,.23,0);
+                // Back face and tapered bevel create a cross-sectional
+                // temporal shockwave, visible from the side as well as top.
+                quad(E,F,baseB,baseA,0,0,1,1,12,GOLD,fade*.70*near(E,baseB,.5));
+                quad(ridgeA,ridgeB,F,E,0,0,1,1,13,TEAL,fade*.73*near(ridgeA,F,.4));
+                if(chrono)chronoCrest(E,F,.16+.12*pulse,warm,fade*.95);
+                else cosmicCrest(E,F,.18+.14*pulse,cool,fade*.95);
+                // Raised discontinuous metallic and cosmic shards ride a
+                // secondary curved layer, never an all-flat expanding line.
+                if(j%5==0){
+                    double rad=(r+R)*.5;Vec3 P=radial(c,d,(a+b)*.5,rad).add(0,.25+.50*edgeHeight,0);
+                    shard(P,UP.add(turn(d,a).scale(.25)),.26+.10*rib,.80+.50*pulse,chrono?12:11,cool,fade*.84);
+                }
+            }
+        }
+        /** Spatial window with asymmetric lightning-cut boundaries, deep
+         * authored starfield interior, and secondary parallax nebula. Its
+         * polar coordinates are bounded to the actual danger sector. */
+        void spaceTear(Vec3 c,Vec3 d,double mid,double half,double radius,double low,double high,
+                       double height,double u,double fade,int seed){
+            if(fade<.018||half<.01)return;
+            int N=12;double opening=.28+.72*Math.sin(PI*clamp(.15+.79*u)),H=height*opening;
+            double hbase=.75+.6*Math.sin(seed*2.7),rad=Math.clamp(radius,low,high);
+            Vec3[] upper=new Vec3[N+1],lower=new Vec3[N+1],backU=new Vec3[N+1],backL=new Vec3[N+1],inside=new Vec3[N+1];
+            for(int j=0;j<=N;j++){
+                double t=j/(double)N,a=mid+(2*t-1)*half,tip=Math.pow(Math.sin(PI*t),.55);
+                double bend=(rnd(seed,j)-.5)*Math.min(2.5,(high-low)*.22)*tip;
+                double r=Math.clamp(rad+bend,low,high);
+                double depth=Math.min((high-low)*.20,Math.max(.35,H*.27))*tip;
+                double center=H*(.46+.18*Math.sin(t*TAU+seed)+.08*Math.sin(t*PI*5+seed*.7))+hbase;
+                double wide=H*tip*(.22+.55*rnd(seed+21,j));Vec3 P=radial(c,d,a,r);
+                // Tilt every opening through radial depth as well as elevation.
+                double rU=Math.clamp(r+depth*.63*Math.sin(seed*.57+t*PI),low,high);
+                double rL=Math.clamp(r-depth*.48*Math.sin(seed*.57+t*PI),low,high);
+                upper[j]=radial(c,d,a,rU).add(0,center+wide,0);
+                lower[j]=radial(c,d,a,rL).add(0,Math.max(.24,center-wide*.72),0);
+                double rBack=Math.clamp(r-depth,low,high);
+                backU[j]=radial(c,d,a,rBack).add(0,center+wide*.68,0);
+                backL[j]=radial(c,d,a,rBack).add(0,Math.max(.24,center-wide*.49),0);
+                if(j==0||j==N){Vec3 point=P.add(0,center,0);upper[j]=point;lower[j]=point;backU[j]=point;backL[j]=point;}
+                inside[j]=P.add(0,center,0);
+            }
+            for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N;Vec3 A=lower[j],B=lower[j+1],C=upper[j+1],D=upper[j];
+                double vis=near(A,C,.50);if(vis<.01)continue;
+                Vec3 U=backU[j],V=backU[j+1],L=backL[j],R=backL[j+1];
+                // Recessed starfield and contrasting folded walls: no flat
+                // billboard covers the mouth. Oblique cameras see the cavity.
+                quad(L,R,V,U,t,0,T,1,15,WHITE,fade*.95*vis);
+                quad(A,B,R,L,t,0,T,1,14,BLUE,fade*.83*vis);
+                quad(D,U,V,C,t,0,T,1,14,VIOLET,fade*.83*vis);
+                Vec3 I=inside[j],J=inside[j+1];
+                quad(A.lerp(L,.45),B.lerp(R,.45),V,U,t,.10,T,.90,14,j%3==0?VIOLET:WHITE,fade*.26*vis);
+                cosmicCrest(A,B,.12,VIOLET,fade*.97);cosmicCrest(D,C,.14,j%3==1?CYAN:VIOLET,fade*.98);
+                if(j%3==1&&j<N-1){
+                    double a=mid+(2*(j+.4)/N-1)*half;
+                    Vec3 edge=upper[j],tip=radial(c,d,a,Math.clamp(rad-.5-rnd(seed,j)*.65,low,high)).add(0,edge.y-c.y+H*(.13+.22*rnd(seed+33,j)),0);
+                    Vec3 fork=edge.lerp(tip,.55).add(0,.14,0);
+                    cosmicCrest(edge,fork,.075,BLUE,fade*.88);cosmicCrest(fork,tip,.045,WHITE,fade*.80);
+                    if(j%6==1){Vec3 fragment=tip.add(0,.22+.32*rnd(seed,j),0);shard(fragment,UP.add(turn(d,a).scale(.45)),.16+.10*rnd(seed,j),.42+.35*rnd(seed+9,j),15,VIOLET,fade*.94);}
+                }
+            }
+        }
+        /** A wide tilted space pocket with actual beveled depth. Located
+         * safely inside its radial sector with floating shards at different heights. */
+        void floatingRift(Vec3 c,Vec3 d,double angle,double radius,double band,double height,double u,double fade,int seed){
+            double r=Math.max(.25,Math.min(2.8,band*.17));
+            Vec3 center=radial(c,d,angle,radius).add(0,height,0),rad=turn(d,angle),tangent=side(rad);
+            Vec3 U=tangent.scale(.72).add(0,.69*Math.sin(seed*.8),0).add(rad.scale(.35*Math.cos(seed))).normalize();
+            Vec3 V=rad.cross(U).normalize();
+            if(V.lengthSqr()<.02)return;
+            Vec3 normal=U.cross(V).normalize();
+            int N=9;double open=.44+.56*Math.sin(PI*clamp(.12+.82*u));
+            for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N;
+                double w=r*.64*open*Math.pow(Math.sin(t*PI),.68)*(.7+.5*rnd(seed,j));
+                double W=r*.64*open*Math.pow(Math.sin(T*PI),.68)*(.7+.5*rnd(seed,j+1));
+                Vec3 A=center.add(U.scale((2*t-1)*r)),B=center.add(U.scale((2*T-1)*r));
+                Vec3 L=A.subtract(V.scale(w)),H=A.add(V.scale(w)),L2=B.subtract(V.scale(W)),H2=B.add(V.scale(W));
+                Vec3 D=L.add(normal.scale(w*.55)),E=L2.add(normal.scale(W*.55)),F=H2.add(normal.scale(W*.55)),G=H.add(normal.scale(w*.55));
+                quad(D,E,F,G,t,0,T,1,15,WHITE,fade*.94*near(D,F,.4));
+                quad(L,L2,E,D,t,0,T,1,14,BLUE,fade*.86*near(L,E,.3));
+                quad(H,G,F,H2,t,0,T,1,14,VIOLET,fade*.86*near(H,F,.3));
+                cosmicCrest(L,L2,.10,BLUE,fade*.95);cosmicCrest(H,H2,.12,VIOLET,fade*.98);
+                if(j%4==1)shard(H.add(normal.scale(.5)).add(0,.24,0),V,.17,.65,15,WHITE,fade*.78);
+            }
+        }
+        void fractureField(Vec3 c,Vec3 d,double inner,double outer,double begin,double end,double u,double fade,int style){
+            double q=clamp(u),span=end-begin,band=outer-inner;
+            int N=Math.max(12,Math.min(42,(int)Math.ceil(span*7)));
+            for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N,a=begin+span*t,b=begin+span*T;
+                Vec3 A=radial(c,d,a,inner).add(0,.15,0),B=radial(c,d,b,inner).add(0,.15,0),
+                    C=radial(c,d,b,outer).add(0,.18,0),D=radial(c,d,a,outer).add(0,.18,0);
+                quad(A,B,C,D,t,0,T,1,8,VIOLET,fade*.30*near(A,C,.4));
+            }
+            int K=Math.max(2,Math.min(10,(int)Math.ceil(span*outer/16.0)));
+            for(int j=0;j<K;j++){
+                int seed=37*style+17*j;
+                double cell=span/K,mid=begin+cell*(j+.5)+cell*.17*(rnd(seed,1)-.5);
+                double half=cell*(.34+.09*rnd(seed,2));
+                double march=.26+.72*ease(q*(1.5+.5*rnd(seed,3)));
+                double r=inner+band*Math.clamp(march-.10+.16*rnd(seed,4),.10,.95);
+                double h=Math.min(11,Math.max(1.3,outer*(.16+.15*rnd(seed,5))));
+                spaceTear(c,d,mid,half,r,inner,outer,h,q,fade*(.87+.13*rnd(seed,6)),seed);
+                if(outer>15&&j%2==0){
+                    double r2=inner+band*Math.clamp(march-.28,.12,.72);
+                    spaceTear(c,d,mid-cell*.10,half*.62,r2,inner,outer,h*.68,q,fade*.72,seed+115);
+                    // Higher, differently oriented openings, limited to the
+                    // interior of the sector so escape lanes remain clear.
+                    double margin=Math.min(band*.25,3.7),safeR=Math.clamp(inner+band*.57,inner+margin,outer-margin);
+                    if(cell*safeR>7.4)floatingRift(c,d,mid,safeR,Math.min(band,cell*safeR*.8),h*(1.05+.45*rnd(seed,12)),q,fade*.88,seed+201);
+                }
+            }
+        }
+        /** Tangential semi-transparent gate on the arc; every point is
+         * sampled in polar coordinates to avoid crossing the real safe gap. */
+        void polarMonolith(Vec3 c,Vec3 d,double angle,double radius,double halfAngle,double lowRadius,double highRadius,double height,double u,double fade,boolean chrono,int style){
+            if(!chrono){spaceTear(c,d,angle,halfAngle,radius,lowRadius,highRadius,height,u,fade,style+601);return;}
+            if(fade<.025)return;double raised=.24+.76*ease(clamp(u)*3.3),h=height*raised;
+            Vec3 A=radial(c,d,angle-halfAngle,Math.max(lowRadius,radius-1.15)).add(0,.16,0);
+            Vec3 B=radial(c,d,angle+halfAngle,Math.max(lowRadius,radius-1.15)).add(0,.16,0);
+            Vec3 C=radial(c,d,angle+halfAngle*.74,Math.min(highRadius,radius+.9)).add(0,h*.82,0);
+            Vec3 D=radial(c,d,angle-halfAngle*.74,Math.min(highRadius,radius+.9)).add(0,h,0);
+            Vec3 tip=radial(c,d,angle,Math.min(highRadius,radius+.35)).add(0,h*1.15,0),center=A.lerp(C,.48).add(0,.34,0);
+            int mat=chrono?12:14,tint=chrono?GOLD:VIOLET;
+            quad(A,B,C,D,0,0,1,1,mat,chrono?GOLD:WHITE,fade*.84*near(A,C,.7));
+            face(D,C,tip,mat,tint,fade*.92*near(D,C,.6));
+            Vec3 rear=radial(c,d,angle,Math.max(lowRadius,radius-.92)).add(0,h*.63,0);
+            face(A,D,rear,12,GOLD,fade*.80*near(A,D,.45));
+            face(B,rear,C,13,TEAL,fade*.82*near(B,C,.45));
+            face(D,tip,rear,12,GOLD,fade*.87*near(D,tip,.4));
+            face(C,rear,tip,13,TEAL,fade*.87*near(C,tip,.4));
+            chronoCrest(rear,tip,.15,WHITE,fade*.94);
+            face(A,D,center,chrono?13:14,chrono?TEAL:CYAN,fade*.82*near(A,D,.5));
+            if(chrono){chronoCrest(A,D,.21,GOLD,fade*.98);chronoCrest(B,C,.21,GOLD,fade*.98);chronoCrest(D,tip,.23,TEAL,fade*.98);chronoCrest(tip,C,.23,TEAL,fade*.98);chronoCrest(center,tip,.16,GOLD,fade*.92);}
+            else{cosmicCrest(A,D,.22,CYAN,fade*.98);cosmicCrest(B,C,.22,VIOLET,fade*.98);cosmicCrest(D,tip,.24,WHITE,fade*.98);cosmicCrest(tip,C,.24,WHITE,fade*.98);cosmicCrest(center,tip,.16,VIOLET,fade*.92);}
+        }
+        void marchLostAges(Vec3 c,Vec3 d,double a,double fade){
+            double[] inner={.8,8,16},outer={12,24,34},angles={0,110,-110},width={90,100,100};
+            for(int beat=0;beat<3;beat++){
+                double start=beat*12,alpha=envelope(a,start,start+7,.65,5);if(alpha<=.01)continue;
+                double u=clamp((a-start)/12.),half=Math.toRadians(width[beat]);Vec3 axis=turn(d,Math.toRadians(angles[beat]));
+                curvedField(c,axis,inner[beat],outer[beat],-half,half,u,fade*alpha,true,7+beat);
+                // Marching human-shaped temporal replicas follow the curved
+                // sweep in three distinct positions. No straight line path.
+                for(int j=0;j<3;j++){
+                    double ang=-half*.70+half*1.4*clamp(u-j*.16);
+                    double radius=inner[beat]+(outer[beat]-inner[beat])*.58;
+                    Vec3 at=radial(c,axis,ang,radius).add(0,.05,0);
+                    double f=fade*alpha*(.96-j*.13)*(1-ease((u-.88)/.12));
+                    if(f>.02)echoTitan(at,turn(axis,ang+PI*.5),u,f);
+                }
+            }
+        }
+        void shatteredContinuum(Vec3 c,Vec3 d,double a,double fade){
+            for(int beat=0;beat<2;beat++){
+                double start=beat==0?4:22,alpha=envelope(a,start,start+6,.75,5);if(alpha<=.01)continue;
+                double u=clamp((a-start)/11.);
+                for(int k=beat;k<8;k+=2){
+                    double A=k*PI/4,B=(k+1.)*PI/4;
+                    curvedField(c,d,4,25,A,B,u,fade*alpha,true,8+k);
+                    for(int j=0;j<2;j++)polarMonolith(c,d,A+(B-A)*(j+.5)/2.,j==0?13.5:21.0,.11,4,25,5.2+1.6*rnd(j,k),u,fade*alpha,true,k*3+j);
+                }
+                curvedField(c,d,0,4,0,TAU,u,fade*alpha,true,8);
+            }
+        }
+        /** Curved blade volume with tapered inner edge and bright spine.
+         * It is clipped to the authoritative wedge, with an engraved wake. */
+        void scytheSweep(Vec3 c,Vec3 d,double radius,double start,double end,double u,boolean reverse,double fade){
+            int N=42; double swing=clamp(u),lift=.57+1.70*Math.sin(PI*swing);
+            for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N,a=start+(end-start)*t,b=start+(end-start)*T;
+                double q=Math.sin(PI*t),Q=Math.sin(PI*T);
+                Vec3 A=radial(c,d,a,radius*(.78+.20*q)).add(0,.25+lift*q,0),B=radial(c,d,b,radius*(.78+.20*Q)).add(0,.25+lift*Q,0);
+                Vec3 D=radial(c,d,a,radius*(.42+.23*q)).add(0,.10+.19*q,0),E=radial(c,d,b,radius*(.42+.23*Q)).add(0,.10+.19*Q,0);
+                double streak=Math.pow(Math.max(0,1-Math.abs(t-swing)*1.7),.8);
+                double alpha=fade*(.43+.40*streak)*(.30+.70*q);
+                quad(D,E,B,A,t,0,T,1,reverse?13:9,reverse?WHITE:GOLD,Math.min(1,alpha*1.30)*near(A,E,.5));
+                Vec3 ridgeA=A.lerp(D,.36).add(0,.42+.62*q,0),ridgeB=B.lerp(E,.36).add(0,.42+.62*Q,0);
+                quad(A,B,ridgeB,ridgeA,t,0,T,1,12,reverse?TEAL:GOLD,alpha*.94*near(A,ridgeB,.42));
+                quad(ridgeA,ridgeB,E,D,t,0,T,1,13,WHITE,alpha*.68*near(ridgeA,E,.42));
+                chronoCrest(A,B,.16+.13*q,reverse?TEAL:GOLD,fade*(.78+.22*streak));
+                if(j%6==0){Vec3 at=A.add(0,.24+q*.64,0);shard(at,turn(d,a).add(0,.56,0),.17,.61,12,reverse?TEAL:GOLD,fade*.72);}
+            }
+        }
+        /** Fragmented clock faces in real sectors; the safe wedge is never
+         * occupied by moving surfaces. Radial tooth and hand planes differ from
+         * Chronus' attack-sweep and Chaos' dimensional walls. */
+        void clockFracture(Vec3 c,Vec3 d,double radius,double gap,double u,double fade,boolean finalBeat){
+            int N=36;double push=ease(u);
+            for(int j=0;j<N;j++){
+                double a=gap+(TAU-2*gap)*j/N,b=gap+(TAU-2*gap)*(j+1.)/N;
+                double inner=radius*(.35+.39*push),outer=radius;
+                Vec3 A=radial(c,d,a,inner).add(0,.08,0),B=radial(c,d,b,inner).add(0,.08,0);
+                Vec3 C=radial(c,d,b,outer).add(0,.18,0),D=radial(c,d,a,outer).add(0,.18,0);
+                Vec3 top=D.add(0,.35+2.6*(1-u)*rnd(j,9),0),T=C.add(0,.35+2.6*(1-u)*rnd(j+1,9),0);
+                int tint=finalBeat?HOT:GOLD;
+                quad(A,B,C,D,0,0,1,1,12,tint,fade*.30*near(A,C,.24));
+                if(j%3!=1){quad(D,C,T,top,0,0,1,1,12,finalBeat?GOLD:TEAL,fade*.74*near(D,C,.42));
+                    quad(top,T,T.add(0,.10,0),top.add(0,.10,0),0,0,1,1,0,WHITE,fade*.94*near(top,T,.25));}
+                if(j%3==0){Vec3 at=radial(c,d,(a+b)*.5,outer*.90).add(0,.18,0);
+                    shard(at,UP.add(turn(d,a).scale(.2)),.31,.95,12,tint,fade*.84);}
+            }
+        }
+        // Visible volume tracks an authoritative sector, and never fills its safe gap.
+        void angularWave(Vec3 c,Vec3 d,double inner,double outer,double start,double end,double height,int mat,int tint,double alpha){
+            int N=Math.max(12,(int)Math.ceil(54*(end-start)/TAU));
+            for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1.)/N,a=start+(end-start)*t,b=start+(end-start)*T;
+                Vec3 A=radial(c,d,a,inner),B=radial(c,d,b,inner),C=radial(c,d,b,outer),D=radial(c,d,a,outer);
+                double h=height*(.40+.60*rnd(j,8)),H=height*(.40+.60*rnd(j+1,8));
+                quad(A,B,C,D,t,0,T,1,mat,tint,alpha*.58*near(A,C,.24));
+                quad(D,C,C.add(0,H,0),D.add(0,h,0),t,0,T,1,mat,tint,alpha*.86*near(D,C,.56));
+                if(j%4==0)shard(D.add(0,h*.8,0),UP.add(turn(d,a).scale(.33)),.18,.65,mat,WHITE,alpha*.78);
+            }
+        }
+        void indeterminateRift(Vec3 o,Vec3 d,double a,double fade){
+            double u=clamp(a/18.),half=Math.toRadians(70);
+            if(a>=3){
+                curvedField(o,d,.8,32,-half,half,clamp((a-3)/14.),fade,false,0);
+                double radius=19+12*ease(u),height=9.5+5.2*Math.sin(PI*u);
+                spaceTear(o,d,-half*.44,half*.47,radius,.8,32,height,u,fade,217);
+                spaceTear(o,d,half*.38,half*.40,radius-2.2,.8,32,height*.86,u,fade*.94,249);
+            }
+        }
+        void lawDevour(Vec3 q,Vec3 d,double a,int count,double fade){
+            Vec3 c=q.add(0,3.7,0),n=side(d);double u=clamp(a/30.);
+            sphere(c,.85+.35*Math.sin(PI*u),10,DARK,fade*.91,.08);
+            accretionTorus(c,turn(d,age*.035),UP,2.3*(1-.38*u),.40,age*.10,VIOLET,fade*.90);
+            // Empty law-eating mouth made of rotating, non-closed dimensional plates.
+            for(int j=0;j<7;j++){double ang=j*TAU/7-age*.06,rad=1.7+2.25*(1-u);
+                Vec3 P=radial(c,d,ang,rad),Q=radial(c,d,ang+.64,rad),R=radial(c,d,ang+.30,.45).add(0,1.55,0);
+                face(P,Q,R,14,WHITE,fade*.94*near(P,Q,.5));crest(P,R,.14,VIOLET,fade*.97);crest(P,Q,.11,CYAN,fade*.87);}
+            for(int j=0;j<Math.min(6,count);j++){double a0=j*TAU/Math.max(1,count)+age*.05;Vec3 P=radial(c,d,a0,3.8*(1-u)+.65).add(0,-1.2+2.4*rnd(j,8),0);
+                shard(P,c.subtract(P),.25,.78,7,WHITE,fade*.88);ribbon(P,c,.38,TAU,14,BLUE,fade*.85,2);}
+            if(a>=18&&a<=29){double t=clamp((a-18)/11.),gap=Math.toRadians(35);curvedField(q,d,3.5,18,gap,TAU-gap,t,fade*.92,false,1);curvedField(q,d,0,3.5,0,TAU,t,fade*.91,false,1);}
+        }
+        void phantomChaos(Vec3 c,Vec3 d,double alpha){
+            Vec3 core=c.add(0,2.45,0),n=side(d),head=c.add(0,4.6,0);
+            sphere(core,1.05,14,DARK,alpha*.75,.16);shard(head,UP,.52,1.2,14,VIOLET,alpha*.85);
+            for(int sign:new int[]{-1,1}){
+                Vec3 root=core.add(n.scale(sign*.55)),elbow=root.add(n.scale(sign*1.8)).add(d.scale(-.3)).add(0,1.1,0),tip=elbow.add(n.scale(sign*2.25)).add(d.scale(-1.6)).add(0,-.65,0);
+                face(root,elbow,tip,14,VIOLET,alpha*.75);ribbon(root,tip,.79,PI,15,CYAN,alpha*.78,2);
+                shard(elbow,UP,.35,.94,14,VIOLET,alpha*.74);}
+        }
+        void stateSwap(Vec3 old,Vec3 dest,Vec3 o,Vec3 d,double a,double fade,boolean swapped){
+            double switchFade=ease((a-10)/4.0);if(switchFade<.995){phantomChaos(dest,d,fade*.81*(1-switchFade));ribbon(old.add(0,2.45,0),dest.add(0,2.45,0),.46,TAU*2,14,VIOLET,fade*.72*(1-switchFade),2);}
+            double t=clamp((a-12)/16.);if(swapped&&a>=12)phantomChaos(old,d,fade*(1-t)*switchFade*.73);
+            double seam=envelope(a,12,17,.8,4);if(seam>.01)ribbon(old.add(0,2.45,0),dest.add(0,2.45,0),.83,TAU*3,15,CYAN,fade*.90*seam,3);
+            if(a>=18&&a<=27){
+                double u=clamp((a-18)/9.),half=PI*.5;
+                curvedField(o,d,.8,24,-half,half,u,fade*.99,false,2);
+                for(int k=0;k<4;k++){
+                    double ang=-half+2*half*(k+.5)/4.;
+                    polarMonolith(o,d,ang,19,.13,0,24,5.9,u,fade*.92,false,k+5);
+                }
+            }
+        }
+        void dissonantPulse(Vec3 c,Vec3 d,double a,double fade){
+            int[] starts={0,17,38};double[] inner={0,7,15},outer={10,19,29};
+            for(int beat=0;beat<3;beat++){
+                double start=starts[beat],alpha=envelope(a,start,start+7,.75,5);if(alpha<=.01)continue;
+                Vec3 axis=turn(d,beat*Math.toRadians(70));double u=clamp((a-start)/12.),gap=Math.toRadians(35);
+                double low=beat==0?3.5:inner[beat];
+                curvedField(c,axis,low,outer[beat],gap,TAU-gap,u,fade*alpha,false,3+beat);
+                if(beat==0)curvedField(c,axis,0,3.5,0,TAU,u,fade*alpha,false,3);
+                // A rippling curved stellar shockfront, one moving edge
+                // through each annular damage band with open safety wedge.
+                for(int j=0;j<7;j++){
+                    double ang=gap+(TAU-2*gap)*(j+.5)/7.,r=low+(outer[beat]-low)*ease(u*1.8);
+                    Vec3 at=radial(c,axis,ang,r).add(0,2.2+2.8*Math.sin(PI*u),0);
+                    spaceTear(c,axis,ang,(TAU-2*gap)/22.,r,low,outer[beat],3.7+beat*2.4,u,fade*alpha*.85,305+beat*19+j);
+                }
+            }
+        }
+        void hollowConstellation(Vec3 target,Vec3 d,double a,double fade){
+            int[] starts={2,14,26};double[] angles={-120,0,120};
+            for(int beat=0;beat<3;beat++){
+                double start=starts[beat],alpha=envelope(a,start,start+6,.65,5);
+                if(alpha<=.01)continue;
+                Vec3 axis=turn(d,Math.toRadians(angles[beat])),c=target.add(axis.scale(8));
+                double u=clamp((a-start)/11.),radius=9.5;Vec3 core=c.add(0,3.4+1.4*Math.sin(PI*u),0);
+                sphere(core,1.28+.38*Math.sin(PI*u),10,DARK,fade*alpha*.93,.055);
+                Vec3 U=turn(axis,age*.025),W=side(U).scale(.64).add(0,.77,0);
+                disk(core,U,W,3.9+.75*Math.sin(PI*u),.40,age*.077,4,WHITE,fade*alpha*.80);
+                accretionTorus(core,U,W,2.95+.42*Math.sin(PI*u),.48,age*.10,VIOLET,fade*alpha*.96);
+                disk(core,turn(U,PI*.72),UP,3.3,.32,-age*.063,5,VIOLET,fade*alpha*.65);
+                curvedField(c,axis,0,radius,0,TAU,u,fade*alpha,false,7+beat);
+                // Small vertical accretion lances converge from six curved
+                // orbital positions in the actual 9.5-block damage well.
+                for(int j=0;j<6;j++){
+                    double ang=j*TAU/6+u*.88,r=8.4-5.7*ease(u);
+                    Vec3 A=radial(c,axis,ang,r).add(0,.18+3.0*u,0),B=core;
+                    ribbon(A,B,.64,PI*1.4,14,j%2==0?VIOLET:CYAN,fade*alpha*.90,2);
+                    cosmicCrest(A,A.lerp(B,.58),.12,WHITE,fade*alpha*.95);
+                    shard(A,UP.add(B.subtract(A).normalize()),.38,.88,11,CYAN,fade*alpha*.87);
+                }
+            }
+        }
+        void worldInversion(Vec3 c,Vec3 d,double a,double fade){
+            for(int beat=0;beat<2;beat++){
+                double start=beat==0?3:22,alpha=envelope(a,start,start+8,.75,5);
+                if(alpha<=.01)continue;
+                double u=clamp((a-start)/13.),half=PI*.5;Vec3 axis=beat==0?d:d.scale(-1);
+                curvedField(c,axis,3,22,-half,half,u,fade*alpha,false,8+beat);
+                curvedField(c,axis,0,3,0,TAU,u,fade*alpha,false,8);
+                // Huge curved petals fold in a semi-disk. The opaque faces
+                // are broken, heavily textured stellar shutters, not flat
+                // straight corridors. Their world coordinates remain in the
+                // selected semicircle and fold toward its true center.
+                for(int j=0;j<5;j++){
+                    double ang=-half+(half*2)*(j+.5)/5.;
+                    polarMonolith(c,axis,ang,15.5,.19,3,22,7.8+2.2*rnd(j,beat+8),u,fade*alpha,false,j+beat*8);
+                    double w=.23;
+                    Vec3 A=radial(c,axis,ang-w,21.7).add(0,.16,0),B=radial(c,axis,ang+w,21.7).add(0,.16,0),
+                        M=radial(c,axis,ang,5.1+4.4*(1-ease(u))).add(0,3.6+4.7*Math.sin(PI*u),0);
+                    face(A,B,M,15,WHITE,fade*alpha*.85*near(A,M,.75));cosmicCrest(A,M,.21,VIOLET,fade*alpha*.97);cosmicCrest(M,B,.21,CYAN,fade*alpha*.97);
+                }
+            }
+        }
+        void acausalFissure(Vec3 c,Vec3 d,double a,double fade){
+            double contact=envelope(a,0,2,.45,4),burst=envelope(a,20,29,.9,5);
+            if(contact>.01){
+                double u=clamp(a/6.);
+                curvedField(c,d,0,3.2,0,TAU,u,fade*contact,false,4);
+            }
+            if(burst>.01){
+                double u=clamp((a-20)/14.);
+                double gap=Math.toRadians(40);
+                curvedField(c,d,3.2,10,gap,TAU-gap,u,fade*burst,false,4);
+                curvedField(c,d,0,3.2,0,TAU,u,fade*burst,false,4);
+                for(int k=0;k<8;k++){
+                    double ang=gap+(TAU-2*gap)*(k+.5)/8.;
+                    polarMonolith(c,d,ang,7.8,.13,3.2,10,4.4,u,fade*burst,false,k+17);
+                }
+            }
+        }
+        void limitCorrosion(Vec3 o,Vec3 d,double a,double fade){
+            double u=clamp(a/38.),half=Math.toRadians(95);
+            curvedField(o,d,.8,30,-half,half,u,fade,false,5);
+            // Corrosion peels a ragged lattice of overlapping depth windows.
+            for(int j=0;j<6;j++){
+                double ang=-half+2*half*(j+.5)/6.;
+                double rad=10+15*rnd(509,j),h=4.5+7.5*rnd(501,j);
+                spaceTear(o,d,ang,half*.13,rad,.8,30,h,u,fade*.92,515+j);
+            }
+        }
+        void sectorCollapse(Vec3 c,Vec3 d,double a,double fade){
+            double u=clamp(a/48.),gap=Math.toRadians(48);
+            // Actual authored stellar-accretion texture on multiple warped
+            // inclined planes, plus physically distinct nested luminous lips.
+            Vec3 core=c.add(0,8.2,0);double contraction=1-.23*ease(u);
+            sphere(core,4.25*contraction,10,DARK,fade*.94,.045);
+            Vec3 axis=turn(d,.46+age*.011),w=side(axis).scale(.76).add(0,.65,0);
+            disk(core,axis,w,9.1*contraction,.92,age*.071,4,WHITE,fade*.82);
+            accretionTorus(core,axis,w,6.25*contraction,1.16*contraction,age*.092,VIOLET,fade*.97);
+            accretionTorus(core,axis,side(axis),8.05*contraction,.56*contraction,-age*.07,CYAN,fade*.81);
+            disk(core,axis,side(axis),7.9*contraction,.66,-age*.044,4,CYAN,fade*.83);
+            disk(core.add(0,1.2,0),turn(axis,1.38),UP,7.2*contraction,.85,-age*.056,5,WHITE,fade*.79);
+            for(int sign:new int[]{-1,1})for(int j=0;j<32;j++){
+                double t=j/32.,T=(j+1.)/32.,theta=(.10+1.05*t)*PI,Theta=(.10+1.05*T)*PI;
+                double r=(4.35+5.1*Math.sin(theta))*contraction,r2=(4.35+5.1*Math.sin(Theta))*contraction;
+                Vec3 A=core.add(axis.scale(Math.cos(theta)*r)).add(w.scale(sign*Math.sin(theta)*r*.83));
+                Vec3 B=core.add(axis.scale(Math.cos(Theta)*r2)).add(w.scale(sign*Math.sin(Theta)*r2*.83));
+                Vec3 C=core.lerp(B,.60).add(0,sign*.32*Math.sin(Theta),0),D=core.lerp(A,.60).add(0,sign*.32*Math.sin(theta),0);
+                quad(A,B,C,D,t,0,T,1,4,WHITE,fade*.89*near(A,C,.75));
+                cosmicCrest(A,B,.25,sign>0?VIOLET:CYAN,fade*.99);
+            }
+            // Curved gravitational streams originate in the real r30 danger
+            // area and do not enter the fixed 96-degree escape wedge at floor level.
+            if(a<32){
+                double vol=1-ease((a-27)/5.);
+                for(int j=0;j<13;j++){
+                    double angle=gap+(TAU-gap*2)*(j+.5)/13.,N=22;
+                    for(int k=0;k<N;k++){
+                        double t=k/N,T=(k+1.)/N,
+                            aa=Math.clamp(angle+.31*t*t,gap+.02,TAU-gap-.02),
+                            bb=Math.clamp(angle+.31*T*T,gap+.02,TAU-gap-.02);
+                        Vec3 A=radial(c,d,aa,30-26.8*t).add(0,.35+7.2*t*t,0),
+                            B=radial(c,d,bb,30-26.8*T).add(0,.35+7.2*T*T,0);
+                        Vec3 off=UP.scale(.24+.72*Math.sin(PI*t));
+                        quad(A.subtract(off),B.subtract(off),B.add(off),A.add(off),t,0,T,1,14,j%2==0?VIOLET:CYAN,fade*vol*.93*near(A,B,.75));
+                        if(k%3==0)cosmicCrest(A,B,.17,j%2==0?VIOLET:CYAN,fade*vol*.94);
+                    }
+                    Vec3 at=radial(c,d,angle,3.2).add(0,7.55,0);
+                    ribbon(at,core,.72,PI,15,CYAN,fade*vol*.89,2);cosmicCrest(at,core,.16,VIOLET,fade*vol*.93);
+                }
+            }
+            double collapse=envelope(a,32,43,.8,7.0);
+            if(collapse>.01){
+                double q=clamp((a-32)/15.),alpha=fade*collapse;
+                // Ultimate 76-block diameter, one fixed clear forward wedge.
+                // Actual locked center remains dangerous regardless of wedge.
+                curvedField(c,d,3.5,38,gap,TAU-gap,q,alpha,false,6);
+                curvedField(c,d,0,3.5,0,TAU,q,alpha,false,6);
+                for(int j=0;j<12;j++){
+                    double ang=gap+(TAU-2*gap)*(j+.5)/12.,r=20.8+10*(j%2);
+                    polarMonolith(c,d,ang,r,.11,3.5,38,9.0+2.2*rnd(j,6),q,alpha,false,j+76);
+                }
+            }
+        }
+        void voidMonolith(Vec3 c,Vec3 d,java.util.List<P2> tile,double u,double fade,int seed){
+            if(tile.size()<3||fade<.025)return;
+            double x=0,z=0;for(P2 p:tile){x+=p.x;z+=p.z;}x/=tile.size();z/=tile.size();
+            P2 mid=new P2(x,z),a=tile.get(0).lerp(mid,.18),b=tile.get(tile.size()/2).lerp(mid,.18);
+            Vec3 A=basis(c,d,a.x,a.z,.12),B=basis(c,d,b.x,b.z,.12);
+            double h=2.1+7.9*Math.sin(PI*clamp(u+.11));
+            Vec3 D=basis(c,d,a.lerp(mid,.22).x,a.lerp(mid,.22).z,h),
+                C=basis(c,d,b.lerp(mid,.26).x,b.lerp(mid,.26).z,h*.74);
+            Vec3 tip=basis(c,d,x,z,h*1.16);
+            quad(A,B,C,D,0,0,1,1,14,WHITE,fade*.88*near(A,C,.8));
+            face(D,C,tip,14,VIOLET,fade*.92*near(D,C,.6));
+            cosmicCrest(A,D,.22,CYAN,fade*.99);cosmicCrest(B,C,.22,VIOLET,fade*.99);
+            cosmicCrest(D,tip,.20,WHITE,fade*.98);cosmicCrest(tip,C,.20,WHITE,fade*.98);
+        }
+        void charge(OlympusBossRenderer.Frame f,Vec3 d){
+            double q=ease(f.warm()),vis=.32+.65*q;
+            if(f.chaos()){
+                Vec3 c=p(0,2.65+.12*Math.sin(age*.16),0);double r=.48+.62*q;
+                sphere(c,r,7,WHITE,.88*q,.08);disk(c,d,UP,r*1.55,.18,age*.13,4,CYAN,.72*q);
+                for(int j=0;j<3;j++){Vec3 a=c.add(Math.cos(age*.06+j*TAU/3)*(1.25+.3*q),.76*Math.sin(age*.08+j),Math.sin(age*.06+j*TAU/3)*(1.25+.3*q));ribbon(a,c,.27+.18*q,TAU,6,CYAN,q*.88,1);crest(a,c,.10,VIOLET,q*.95);}
+            }else{
+                Vec3 n=side(d),grip=p(0,3.7,0).add(n.scale(-1.08)).add(d.scale(.38));
+                sphere(grip,.18+.35*q,0,WHITE,vis*.82,.10);Vec3 tip=grip.add(0,2.3+.22*q,0);ribbon(grip,tip,.22+.13*q,TAU*1.3,9,HOT,q*.84,2);crest(grip,tip,.10,GOLD,q*.92);
+            }
+        }
+        void harvest(Vec3 o,Vec3 d,double R,double angle,double s,double fade,boolean spectral){
+            // Complete dangerous sector is visible on release as a hot curved slice,
+            // leaving the actual open rear wedge entirely empty.
+            double half=Math.toRadians(angle),pulse=.76+.24*Math.sin(s*PI);
+            int N=44;
+            for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1.)/N,a=-half+2*half*t,b=-half+2*half*T;
+                Vec3 A=radial(o,d,a,R).add(0,.48+1.9*Math.sin(t*PI),0),B=radial(o,d,b,R).add(0,.48+1.9*Math.sin(T*PI),0),
+                    C=radial(o,d,b,R*(.46+.14*Math.sin(T*PI))).add(0,.20+.51*Math.sin(T*PI),0),
+                    D=radial(o,d,a,R*(.46+.14*Math.sin(t*PI))).add(0,.20+.51*Math.sin(t*PI),0);
+                quad(A,B,C,D,t,0,T,1,spectral?3:0,spectral?TEAL:GOLD,pulse*.83*fade);
+                quad(A,B,B.add(0,.43*Math.sin(T*PI)+.12,0),A.add(0,.43*Math.sin(t*PI)+.12,0),t,.18,T,.72,0,WHITE,.93*fade);
+                // Secondary low molten wake gives full-volume release, not 2-D sword projectile.
+                Vec3 x=radial(o,d,a,R*.92),y=radial(o,d,b,R*.92);
+                quad(x,y,radial(o,d,b,1.35),radial(o,d,a,1.35),t,.1,T,.9,9,HOT,.38*fade);
+                if(j%7==0)shard(A.add(0,.23,0),UP.add(turn(d,a).scale(.3)),.14,.57,0,GOLD,.8*fade);
+            }
+        }
+        void worldcleave(Vec3 o,Vec3 d,double len,double width,double s,double fade,int tint){
+            Vec3 n=side(d);int N=28;double rise=.58+.42*Math.sin(s*PI);
+            for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N,offset=(rnd(j,8)-.5)*width*.65,offset2=(rnd(j+1,8)-.5)*width*.65;
+                Vec3 A=o.add(d.scale(len*t)).add(n.scale(offset)),B=o.add(d.scale(len*T)).add(n.scale(offset2));
+                double w=width*(.65+.34*rnd(j,2)),W=width*(.65+.34*rnd(j+1,2));
+                quad(A.add(n.scale(width)),B.add(n.scale(width)),B.subtract(n.scale(width)),A.subtract(n.scale(width)),t,0,T,1,1,HOT,.87*fade);
+                for(int k:new int[]{-1,1}){
+                    double h=(.4+1.75*rnd(j,k))*rise;Vec3 edge=A.add(n.scale(k*w)),next=B.add(n.scale(k*W)),top=edge.add(n.scale(k*.44)).add(0,h,0),tt=next.add(n.scale(k*.26)).add(0,h*.55,0);
+                    quad(edge,next,tt,top,0,.1,1,.9,1,tint,.84*fade);
+                    quad(A,B,tt,top,0,.1,1,.9,9,GOLD,.34*fade);
+                    if(j%5==k+1)shard(top.add(0,.45*Math.sin(s*PI),0),UP.add(n.scale(k*.43)),.26,.58*rise,1,tint,fade*.82);
+                }
+            }
+        }
+        void epochPursuit(Vec3 o,Vec3 d,double len,double w,double fade,double s){
+            Vec3 n=side(d),front=o.add(d.scale(len));
+            ribbon(o.add(0,.45,0),front.add(0,1.5,0),w*.8,TAU*1.15,0,GOLD,fade*.85,3);
+            for(int k:new int[]{-1,1}){Vec3 a=o.add(n.scale(k*w*.75)),b=front.add(n.scale(k*w*.75));ribbon(a.add(0,.25,0),b.add(0,.60,0),.58,TAU,9,HOT,fade*.69,2);}
+            // Dense curved rushing-shoulder wave rides the actual boss's traveled distance.
+            harvest(front,d,w*1.25,75,s,fade*.8,false);
+        }
+        void guillotineLane(Vec3 o,Vec3 d,double len,int sideSign,double gap,double edge,double s,double fade){
+            Vec3 n=side(d);double center=(gap+edge)*.5*sideSign,half=(edge-gap)*.5;
+            // Tall serrated temporal blades crash down through one lane, not both.
+            laneSurface(o,d,len,sideSign,gap,edge,1,HOT,fade*.54);
+            for(int j=0;j<5;j++){
+                Vec3 c=o.add(d.scale(2.0+j*3.7)).add(n.scale(center));double h=1.0+5.6*(1-ease(s));
+                Vec3 A=c.add(n.scale(-half)).add(0,h*.50,0),B=c.add(n.scale(half)).add(0,h*.50,0),
+                    C=c.add(d.scale(.75)).add(n.scale(half*.66)).add(0,h+2.9,0),D=c.add(d.scale(-.65)).add(n.scale(-half*.66)).add(0,h+2.9,0);
+                quad(A,B,C,D,0,0,1,1,0,sideSign<0?TEAL:GOLD,fade*.84);
+                quad(A,B,B.add(d.scale(.24)),A.add(d.scale(.24)),0,.2,1,.8,9,WHITE,fade*.95);
+                if(s>.45)worldcleave(o.add(d.scale(j*4)).add(n.scale(center)),d,3.6,half,clamp((s-.45)/.55),fade*.72,GOLD);
+            }
+        }
+        void laneSurface(Vec3 o,Vec3 d,double len,int sign,double gap,double edge,int mat,int tint,double alpha){
+            Vec3 n=side(d);int N=24;
+            for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1.)/N;
+                Vec3 a=o.add(d.scale(len*t)).add(n.scale(sign*gap)),b=o.add(d.scale(len*T)).add(n.scale(sign*gap)),
+                    c=o.add(d.scale(len*T)).add(n.scale(sign*edge)),f=o.add(d.scale(len*t)).add(n.scale(sign*edge));
+                quad(a,b,c,f,t,0,T,1,mat,tint,alpha);
+            }
+        }
+        void frozenCentury(Vec3 q,Vec3 d,double inner,double outer,double s,double fade){
+            int N=48;
+            for(int j=0;j<N;j++){double a=j*TAU/N,b=(j+1.)*TAU/N;
+                Vec3 A=radial(q,d,a,inner),B=radial(q,d,b,inner),C=radial(q,d,b,outer),D=radial(q,d,a,outer);
+                quad(A,B,C,D,j/(double)N,0,(j+1.)/N,1,3,TEAL,fade*.76);
+                double h=.75+2.7*rnd(j,2);Vec3 P=D.add(0,h,0),Q=C.add(0,h*.65,0);
+                quad(D,C,Q,P,0,0,1,1,11,CYAN,fade*.57);
+                if(j%3==0)shard(P,UP.add(turn(d,a).scale(.3)),.29,.83,11,WHITE,fade*.82);
+            }
+        }
+        void echoTitan(Vec3 o,Vec3 d,double s,double fade){
+            Vec3 n=side(d);double height=1.24;
+            Vec3 head=o.add(0,5.6*height,0),chest=o.add(0,4.2*height,0),hip=o.add(0,2.2*height,0);
+            shard(head,UP,.69,.88,11,WHITE,fade*.91);
+            tube(hip,chest,.93,12,GOLD,fade*.76,4,PI);
+            Vec3 L=chest.add(n.scale(-1.30)),R=chest.add(n.scale(1.30)),
+                HL=hip.add(n.scale(-.65)),HR=hip.add(n.scale(.65));
+            quad(HL,HR,R,L,0,0,1,1,13,WHITE,fade*.92*near(HL,R,.55));
+            chronoCrest(L,R,.16,GOLD,fade*.96);chronoCrest(L,HL,.12,TEAL,fade*.96);chronoCrest(R,HR,.12,TEAL,fade*.96);
+            for(int k:new int[]{-1,1}){
+                Vec3 shoulder=chest.add(n.scale(k*1.30)),hand=shoulder.add(d.scale(1.25*s+.28)).add(0,-1.2,0);
+                shard(shoulder,UP,.56,.65,12,GOLD,fade*.94);
+                tube(shoulder,hand,.31,13,WHITE,fade*.80,4,PI);chronoCrest(shoulder,hand,.14,TEAL,fade*.96);
+                Vec3 leg=hip.add(n.scale(k*.46)),foot=o.add(n.scale(k*.78)).add(d.scale(k*.48*Math.sin(s*TAU))).add(0,.25,0);
+                // correct world-space forward vector for alternating stride
+                tube(leg,foot,.35,13,WHITE,fade*.85,5,.2);chronoCrest(leg,foot,.12,GOLD,fade*.96);
+                if(k==1){
+                    Vec3 tip=hand.add(0,2.35,0);
+                    tube(hand.add(0,-1.6,0),tip,.11,12,GOLD,fade*.83,5,.2);chronoCrest(hand,tip,.095,TEAL,fade*.96);
+                    Vec3 end=tip.add(d.scale(2.3)).add(0,-.55,0),mid=tip.lerp(end,.46).add(0,.7,0);
+                    face(tip,mid,end,12,GOLD,fade*.90*near(tip,end,.22));
+                    chronoCrest(tip,mid,.12,GOLD,fade*.96);chronoCrest(mid,end,.13,TEAL,fade*.98);
+                }
+            }
+        }
+        void rewind(Vec3 q,Vec3 o,Vec3 d,double s,double fade){
+            Vec3 c=q.add(0,.8,0),n=side(d);
+            shard(c.add(0,.78,0),UP,.23,.33,3,TEAL,fade*.79);
+            tube(c.subtract(p(0,.05,0)),c.add(0,.52,0),.27,3,TEAL,fade*.54,3,PI);
+            for(int k:new int[]{-1,1}){tube(c.add(n.scale(k*.13)),q.add(n.scale(k*.22)).add(0,.08,0),.11,3,TEAL,fade*.79,3,.4);tube(c.add(n.scale(k*.15)).add(0,.40,0),c.add(n.scale(k*.46)),.10,3,TEAL,fade*.75,3,.4);}
+            ribbon(o.add(0,3.5,0),c.add(0,.43,0),.68,TAU*2,3,TEAL,fade*.83,3);
+        }
+        // A ring with a real missing corridor along direction d. Draw only
+        // angular slices whose lateral world coordinate lies outside the gap.
+        void soulTribunal(Vec3 o,Vec3 d,double r,double gap,double s,double fade,double pulse){
+            Vec3 n=side(d);for(int sideSign:new int[]{-1,1}){
+                for(int j=0;j<22;j++){double a=-PI/2+j*PI/22,b=-PI/2+(j+1.)*PI/22;double sideA=Math.max(gap+.2,Math.cos(a)*r),sideB=Math.max(gap+.2,Math.cos(b)*r);
+                    Vec3 A=o.add(d.scale(Math.sin(a)*r)).add(n.scale(sideSign*sideA)),B=o.add(d.scale(Math.sin(b)*r)).add(n.scale(sideSign*sideB));
+                    Vec3 C=B.add(0,3.5+1.15*Math.sin(s*TAU+b),0),D=A.add(0,3.5+1.15*Math.sin(s*TAU+a),0);
+                    quad(A,B,C,D,j/22.,0,(j+1.)/22.,1,3,sideSign<0?TEAL:GOLD,fade*(.38+.38*pulse));
+                    if(pulse>.01){Vec3 X=o.add(d.scale(Math.sin(a)*r)).add(n.scale(sideSign*(gap+.04))),Y=o.add(d.scale(Math.sin(b)*r)).add(n.scale(sideSign*(gap+.04)));quad(A,B,Y,X,j/22.,0,(j+1.)/22.,1,3,sideSign<0?TEAL:GOLD,fade*.68*pulse);}
+                    if(j%5==0){Vec3 point=A.add(0,2.4,0),target=o.add(n.scale(sideSign*(gap+.7))).add(d.scale(Math.sin(a)*r*.5)).add(0,2.5,0);ribbon(point,target,.75,TAU*1.5,3,TEAL,fade*(.35+.45*pulse),2);}
+                }
+            }
+        }
+        void titanfall(Vec3 o,Vec3 d,double r,double angle,double s,double fade,boolean second){
+            harvest(o,d,r,angle,s,fade,second);double half=Math.toRadians(angle);int N=34;
+            for(int j=0;j<N;j++){double a=-half+2*half*j/N,b=-half+2*half*(j+1.)/N;Vec3 A=radial(o,d,a,r),B=radial(o,d,b,r);
+                Vec3 C=B.add(0,(1.7+2*Math.sin(s*PI))*(.52+.48*Math.sin(j*PI/N)),0),D=A.add(0,(1.7+2*Math.sin(s*PI))*(.52+.48*Math.sin((j+1.)*PI/N)),0);
+                quad(A,B,C,D,j/(double)N,0,(j+1.)/N,1,9,second?RED:GOLD,fade*.78);
+                if(j%5==0)shard(C.add(0,.38,0),UP.add(d.scale(.26)),.26,.85,1,HOT,fade*.81);}
+        }
+        void nullMeridian(Vec3 o,Vec3 d,double length,double radius,double s,double fade){
+            Vec3 end=o.add(d.scale(length));
+            double swell=.92+.08*Math.sin(s*PI);tube(o,end,radius*.72*swell,6,BLUE,.82*fade,34,TAU*2);
+            tube(o,end,radius*.24,6,WHITE,.96*fade,34,TAU);
+            ribbon(o,end,radius*1.15,TAU*2.8,6,CYAN,.94*fade,3);
+            // A solid-looking luminous beam cross section, not a plain single line.
+            for(int j=1;j<=6;j++){Vec3 c=o.add(d.scale(length*j/7.));shard(c,d,radius*.30,.65,7,CYAN,.88*fade);}
+        }
+        void eventHorizon(Vec3 c,Vec3 d,double r,double influence,double s,double fade,double pulse,int tint){
+            double size=r*(.93+.07*Math.sin(s*TAU));
+            Vec3 axis=turn(d,age*.012+.43),w=side(axis).scale(.65).add(0,.76,0);
+            sphere(c,Math.min(3.2,size*.61),10,DARK,.94*fade,.04);
+            disk(c,axis,w,size,.48*size,age*.075,4,tint,.91*fade);
+            disk(c,turn(d,-age*.017-.53),UP,size*.78,.31*size,-age*.09,4,BLUE,.71*fade);
+            disk(c,axis,side(axis),size*1.1,.5,age*.036,4,CYAN,.68*fade);
+            // Winding matter streams converge from the true outer gravitational field.
+            int N=31;
+            for(int k=0;k<4;k++)for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N,a=k*TAU/4+age*.054+t*3.8,b=k*TAU/4+age*.054+T*3.8;
+                double radius=size*.55+(influence*.80-size*.55)*(1-t),R=size*.55+(influence*.80-size*.55)*(1-T);
+                Vec3 A=c.add(Math.cos(a)*radius,.38+1.25*Math.sin(t*PI),Math.sin(a)*radius),B=c.add(Math.cos(b)*R,.38+1.25*Math.sin(T*PI),Math.sin(b)*R);
+                double width=.14+.58*t;Vec3 up=p(0,width,0);quad(A.subtract(up),B.subtract(up),B.add(up),A.add(up),t,0,T,1,8,k%2==0?BLUE:tint,fade*.73*near(A,B,width));
+                if(j%9==0)shard(A,B.subtract(A),.18+.21*t,.42,7,WHITE,fade*.75);
+            }
+            Vec3 jet=axis.cross(w).normalize();
+            for(int k:new int[]{-1,1}){Vec3 a=c.add(jet.scale(k*size*.25)),b=c.add(jet.scale(k*size*(2.45+.50*pulse)));ribbon(a,b,.68,TAU*2,6,CYAN,fade*.96,3);}
+            if(pulse>0)annulus(c.add(0,-1.1,0),d,3,7,2.8*pulse+1,8,tint,fade*.63*pulse);
+        }
+        void binaryMatter(Vec3 c,Vec3 d,double off,double fade,double s){
+            Vec3 n=side(d);
+            // Bright counter-rotating fields remain on either side. The center
+            // safety lane is never covered by an artificial target highlight.
+            for(int k:new int[]{-1,1})for(int j=0;j<3;j++){Vec3 a=c.add(n.scale(k*(off+1.7))).add(d.scale(-9+j*9)).add(0,2,0),b=c.add(n.scale(k*off)).add(0,1.2,0);
+                ribbon(a,b,.66,TAU*2,8,k<0?CYAN:VIOLET,fade*.70,2);}
+        }
+        void astralLance(Vec3 c,Vec3 d,double r,double fade,double s,int k){
+            shard(c,d,r*.54,r*1.98,7,WHITE,fade*.95);
+            sphere(c,r*.56,7,k%2==0?CYAN:VIOLET,fade*.83,.12);
+            Vec3 tail=c.subtract(d.scale(6.2));ribbon(tail,c,r*.94,TAU*1.7,6,k%2==0?CYAN:VIOLET,fade*.90,3);
+        }
+        void constellation(Vec3 c,Vec3 d,double local,double radius,double fade,int k){
+            if(local<2){double progress=clamp((local+8)/10);Vec3 meteor=c.add(d.scale(-.8*(1-progress))).add(0,12.5*(1-progress)+1.5,0);
+                sphere(meteor,radius*.39,7,WHITE,fade*.98,.14);
+                shard(meteor,UP.scale(-1),radius*.25,radius*.58,7,GOLD,fade*.90);
+                ribbon(meteor.add(0,7.5,0),meteor,1.35,TAU*2,6,k==1?CYAN:VIOLET,fade*.94,3);
+            }
+            if(local>=0){double f=clamp(local/11),open=.18+.82*ease(f+.2);annulus(c,d,radius*.20*open,radius*open,.6+2.5*Math.sin(f*PI),8,k==1?CYAN:VIOLET,fade*(1-f*.80));
+                for(int j=0;j<9;j++){double a=j*TAU/9;Vec3 q=radial(c,d,a,radius*open*.75).add(0,.3+3.2*Math.sin(f*PI)*rnd(j,4),0);shard(q,turn(d,a).add(0,.65,0),.22,.65,7,WHITE,fade*(1-f));}}
+        }
+        void brokenOrbit(Vec3 o,Vec3 d,double len,int sign,double gap,double edge,double s,double fade){
+            Vec3 n=side(d);double center=(edge+gap)*.5*sign,half=(edge-gap)*.5;int N=26;
+            // One coherent lateral surge folds space through the actual active lane.
+            laneSurface(o,d,len,sign,gap,edge,8,BLUE,fade*.60);
+            for(int sheet=0;sheet<3;sheet++)for(int j=0;j<N;j++){
+                double t=j/(double)N,T=(j+1.)/N;double wave=Math.sin(t*PI*3+age*.09+sheet*.63),W=Math.sin(T*PI*3+age*.09+sheet*.63);
+                Vec3 A=o.add(d.scale(len*t)).add(n.scale(center+half*wave*.65)).add(0,.15+sheet*.75,0),
+                    B=o.add(d.scale(len*T)).add(n.scale(center+half*W*.65)).add(0,.15+sheet*.75,0);
+                Vec3 C=B.add(n.scale(sign*half*.66)).add(0,.9+Math.abs(W)*1.25,0),D=A.add(n.scale(sign*half*.66)).add(0,.9+Math.abs(wave)*1.25,0);
+                quad(A,B,C,D,t,0,T,1,8,sheet==1?CYAN:VIOLET,fade*(.77-sheet*.14)*near(A,C,.6));
+            }
+        }
+        void riftGuillotine(Vec3 c,Vec3 d,double len,double width,double s,double fade){
+            Vec3 o=c.subtract(d.scale(len*.5)),n=side(d);int N=48;
+            for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1.)/N;
+                Vec3 A=o.add(d.scale(len*t)),B=o.add(d.scale(len*T));double h=2.5+2.4*Math.sin(t*PI)+.7*rnd(j,3),H=2.5+2.4*Math.sin(T*PI)+.7*rnd(j+1,3);
+                Vec3 P=A.add(n.scale((rnd(j,7)-.5)*width)).add(0,h*(.75+.25*Math.sin(s*PI)),0),Q=B.add(n.scale((rnd(j+1,7)-.5)*width)).add(0,H*(.75+.25*Math.sin(s*PI)),0);
+                double vis=near(A.lerp(P,.5),B.lerp(Q,.5),width*.7);
+                quad(A,B,Q,P,t,0,T,1,5,VIOLET,fade*.85*vis);
+                quad(P,Q,Q.add(n.scale(.23)).add(0,.13,0),P.add(n.scale(.23)).add(0,.13,0),t,.15,T,.85,6,CYAN,fade*.98*vis);
+                quad(A.add(n.scale(width)),B.add(n.scale(width)),B.subtract(n.scale(width)),A.subtract(n.scale(width)),t,0,T,1,6,BLUE,fade*.58);
+                if(j%7==0)shard(P,UP.add(n.scale(.45)),.23,.62,11,WHITE,fade*.82);
+            }
+        }
+        void paradoxBloom(Vec3 c,Vec3 d,double r,double s,double fade,int k){
+            double open=.28+.72*ease(s*2),close=1-ease((s-.62)/.38);int N=12;
+            for(int j=0;j<N;j++){
+                double a=j*TAU/N,b=(j+1.)*TAU/N;Vec3 A=radial(c,d,a,r*open*.17).add(0,.3,0),B=radial(c,d,b,r*open*.17).add(0,.3,0),
+                    C=radial(c,d,b,r*open).add(0,1.25+2.7*open*(.56+.44*rnd(j,2)),0),
+                    D=radial(c,d,a,r*open).add(0,1.25+2.7*open*(.56+.44*rnd(j+1,2)),0);
+                quad(A,B,C,D,0,0,1,1,5,k==0?VIOLET:CYAN,fade*close*.84*near(A,C,1));
+                shard(D,UP.add(turn(d,a).scale(.6)),.22,.61,11,WHITE,fade*close*.85);
+            }
+            disk(c.add(0,.2,0),d,side(d),r*open,.22,age*.08,4,VIOLET,fade*close*.74);
+        }
+        void annulus(Vec3 c,Vec3 d,double inner,double outer,double height,int mat,int tint,double alpha){
+            int N=64;for(int j=0;j<N;j++){double t=j/(double)N,T=(j+1.)/N,a=t*TAU,b=T*TAU;
+                Vec3 A=radial(c,d,a,inner),B=radial(c,d,b,inner),C=radial(c,d,b,outer),D=radial(c,d,a,outer);
+                quad(A,B,C,D,t,0,T,1,mat,tint,alpha*.72);
+                double h=height*(.64+.36*Math.sin(a*5+age*.09)),H=height*(.64+.36*Math.sin(b*5+age*.09));
+                quad(D,C,C.add(0,H,0),D.add(0,h,0),t,0,T,1,mat,tint,alpha*.84*near(D,C,.4));
+                quad(D.add(0,h,0),C.add(0,H,0),C.add(0,H+.22,0),D.add(0,h+.22,0),t,.15,T,.85,6,WHITE,alpha*.81);
+            }
+        }
+        void voidCollapse(Vec3 c,Vec3 d,double inner,double outer,double s,double fade){
+            annulus(c,d,inner,outer,1.6+2.3*Math.sin(s*PI),8,VIOLET,fade*.93);
+            for(int j=0;j<16;j++){double a=j*TAU/16+age*.02;Vec3 P=radial(c,d,a,outer-.2).add(0,.7,0),Q=radial(c,d,a,inner+.2).add(0,1.6+Math.sin(s*PI)*1.25,0);
+                ribbon(P,Q,.45,TAU,6,CYAN,fade*.86,2);}
+        }
+        void cosmogenesis(Vec3 c,Vec3 d,double r1,double r2,double gap,double t,double fade){
+            Vec3 n=side(d);
+            // Volumetric interlocked galaxies in distinct tilted planes. Keep
+            // the central playable corridor clear at ground level, not outlined.
+            for(int k=0;k<3;k++){Vec3 axis=turn(d,k*1.82+age*.016),w=side(axis).scale(Math.cos(.58+.24*k)).add(0,Math.sin(.58+.24*k),0);
+                Vec3 at=c.add(n.scale((k-1)*7.2)).add(0,8.5+k*4.0,0);
+                disk(at,axis,w,7.1+k*.9,1.2+k*.31,age*(k%2==0?.027:-.035),k==1?5:4,k==1?CYAN:VIOLET,fade*.76);}
+            double radius=t<15?r1:r2;double inner=t<15?0:5;
+            if(t>=15&&t<34)return;
+            if(t>=49)return;
+            int N=60;
+            for(int sign:new int[]{-1,1})for(int j=0;j<N;j++){
+                double t0=j/(double)N,t1=(j+1.)/N,a=-PI/2+t0*PI,b=-PI/2+t1*PI;
+                double x=Math.sin(a)*radius,y=Math.sin(b)*radius,lat=Math.max(gap+.08,Math.cos(a)*radius),lat2=Math.max(gap+.08,Math.cos(b)*radius);
+                Vec3 A=c.add(d.scale(x)).add(n.scale(sign*lat)),B=c.add(d.scale(y)).add(n.scale(sign*lat2)),
+                    D=c.add(d.scale(Math.sin(a)*inner)).add(n.scale(sign*Math.max(gap+.08,Math.cos(a)*inner))),
+                    C=c.add(d.scale(Math.sin(b)*inner)).add(n.scale(sign*Math.max(gap+.08,Math.cos(b)*inner)));
+                quad(A,B,C,D,t0,0,t1,1,8,sign<0?BLUE:VIOLET,fade*.62);
+                Vec3 P=A.add(0,3.7+2.2*Math.sin(t0*PI),0),Q=B.add(0,3.7+2.2*Math.sin(t1*PI),0);
+                quad(A,B,Q,P,t0,0,t1,1,5,sign<0?CYAN:VIOLET,fade*.71*near(A,Q,.6));
+                if(j%9==0)shard(P,UP.add(n.scale(sign*.36)),.27,.94,11,WHITE,fade*.82);
+            }
+        }
+    }
+}
+

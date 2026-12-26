@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "everterra_next:nephrite_ore",
+    "everterra_next:deepslate_nephrite_ore",
+    "everterra_next:nephrite_block",
+    "everterra_next:stormvein_ore",
+    "everterra_next:cloudjade_ore",
+    "everterra_next:cloudjade_block",
+    "everterra_next:sanctuary_altar"
+  ]
+}

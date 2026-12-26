@@ -1,0 +1,24 @@
+EverTerra Next - Olympian statue source attribution (local noncommercial preview)
+
+Athena and Poseidon: MazaVili, official freely downloadable Minecraft schematics for free use on servers/maps/videos. The corresponding direct miniature render/collision geometry was resampled. Public redistribution rights are not asserted.
+https://www.planetminecraft.com/project/minecraft-poseidon-greek-god-of-the-sea-statue-free/
+https://www.planetminecraft.com/project/minecraft-athena-greek-goddess-statue-free-schematic/
+
+Apollo Belvedere, Royal Cast Collection KAS353, SMK National Gallery of Denmark, Wikimedia Commons, CC0 1.0. Voxelized with modest original cloth overlay.
+https://commons.wikimedia.org/wiki/File:Ubekendt,_Apollon_Belvedere,_,_KAS353,_Statens_Museum_for_Kunst,_3D_model.stl
+Aphrodite from Melos (Venus de Milo), KAS434, SMK National Gallery of Denmark, Wikimedia Commons, CC0 1.0. Voxelized with modest original cloth overlay; historic missing arms retained.
+https://commons.wikimedia.org/wiki/File:Ubekendt,_St%C3%A5ende_kvinde,_Afrodite_fra_Melos_Venus_fra_Milo,_,_KAS434,_Statens_Museum_for_Kunst,_3D_model.stl
+CC0 terms https://creativecommons.org/publicdomain/zero/1.0/
+
+The following adapted model geometries (voxelized 3D scans, with reduced pedestal for Artemis) are credited to Scan-the-World, shared by Zenodo under CC BY-NC-SA 4.0. These derivatives remain licensed CC BY-NC-SA 4.0; private, noncommercial use only in this local preview. If shared, retain attribution, identify modifications, and distribute the adapted model geometry under the same license. Do not use commercially.
+Hunting Diana / Artemis: https://zenodo.org/records/21173780
+Statue of a woman as Ceres / Demeter: https://zenodo.org/records/21247857
+Hermes Farnese at The British Museum: https://zenodo.org/records/21679952
+Dionysus and satyr: https://zenodo.org/records/21162273
+License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Raw archive and source mesh files are not included in the JAR. Locked/premium models were not acquired or reproduced. Other statues are original EverTerra sculpts; prior model and playable versions are preserved locally.
+
+Hades: Hades-Statue.schem supplied directly by Minh for local use. Original author and redistribution permission unspecified. Full supplied geometry was uniformly miniature-resampled, with a small mounting plate; no external locked/premium file was fetched. Existing Hades original local version retained in earlier playable JAR. No redistribution permission asserted.
+
+Chaos: user-supplied textured Meshy AI Chaos Voxel Statue Lite 20261225 mesh. Converted directly to colored 1/16 block native statue with a small mounting plate, full orb and original silhouette retained. Source ZIP and raw mesh not packaged. Redistribution rights not asserted.

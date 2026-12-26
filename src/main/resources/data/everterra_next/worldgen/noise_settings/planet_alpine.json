@@ -1,0 +1,21 @@
+{
+  "noise": { "min_y": -64, "height": 384 },
+  "sea_level": 63,
+  "default_block": "minecraft:stone",
+  "default_fluid": "minecraft:water",
+  "material_rule": "minecraft:overworld",
+  "disable_mob_generation": false,
+  "legacy_random_source": false,
+  "noise_router": {
+    "chunk_surface_level": { "type": "everterra_next:alpine_surface" },
+    "final_density": { "type": "everterra_next:alpine_depth" },
+    "continents": { "type": "everterra_next:alpine_continents" },
+    "depth": { "type": "everterra_next:alpine_depth" },
+    "erosion": "minecraft:overworld/erosion",
+    "temperature": "minecraft:overworld/temperature",
+    "vegetation": "minecraft:overworld/vegetation",
+    "ridges": "minecraft:overworld/ridges"
+  },
+  "spawn_target": [{ "minecraft:overworld/continents": [-0.08, 1.0] }]
+}
+

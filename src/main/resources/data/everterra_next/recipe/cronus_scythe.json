@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AHA",
+    "ANA",
+    "EBS"
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "H": "everterra_next:titan_heart",
+    "N": "minecraft:netherite_ingot",
+    "E": "minecraft:echo_shard",
+    "B": "minecraft:nether_star",
+    "S": "everterra_next:divine_ichor"
+  },
+  "result": {
+    "id": "everterra_next:cronus_scythe",
+    "count": 1
+  }
+}

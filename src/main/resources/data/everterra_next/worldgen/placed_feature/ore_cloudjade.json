@@ -1,0 +1,1 @@
+{"feature":"everterra_next:ore_cloudjade","placement":[{"type":"minecraft:count","count":3},{"type":"minecraft:in_square"},{"type":"minecraft:height_range","height":{"type":"minecraft:uniform","min_inclusive":{"absolute":78},"max_inclusive":{"absolute":200}}},{"type":"minecraft:biome"}]}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "ERE",
+    " D "
+  ],
+  "key": {
+    "I": "minecraft:netherite_ingot",
+    "E": "minecraft:blue_ice",
+    "R": "everterra_next:jade_ring",
+    "D": "minecraft:dragon_breath"
+  },
+  "result": {
+    "id": "everterra_next:frostcore_ring",
+    "count": 1
+  }
+}

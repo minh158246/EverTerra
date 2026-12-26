@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "entities": [
+    "player"
+  ],
+  "slots": [
+    "chest/necklace",
+    "hand/ring",
+    "offhand/ring",
+    "hand/bracelet",
+    "chest/cape",
+    "hand/glove",
+    "legs/belt",
+    "chest/charm"
+  ]
+}

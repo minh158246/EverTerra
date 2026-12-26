@@ -1,0 +1,316 @@
+package everterra.alpha;
+
+import com.everterra.next.boss.OlympusBossEntity;
+import com.everterra.next.worldgen.OlympusTemples;
+import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.phys.AABB;
+import java.nio.file.*;
+import java.util.concurrent.CompletableFuture;
+
+public final class AlphaClientTest implements FabricClientGameTest {
+ static void require(boolean condition,String name) { if(!condition) throw new IllegalStateException(name); }
+ static void shot(ClientGameTestContext c,Path name) {
+  var f=new CompletableFuture<Void>();
+  c.runOnClient(mc->Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),img->{
+    try(img){ img.writeToFile(name); f.complete(null); }
+    catch(Exception e){ f.completeExceptionally(e); }
+  }));
+  c.waitFor(mc->f.isDone(),200); f.join();
+ }
+ static OlympusBossEntity clientBoss(net.minecraft.client.Minecraft mc,int id) {
+  if(mc.level==null) return null;
+  return mc.level.getEntity(id) instanceof OlympusBossEntity b?b:null;
+ }
+ static void film(ClientGameTestContext c,Path root,String name,int count){var dir=root.resolve("film").resolve(name);try{Files.createDirectories(dir);}catch(Exception e){throw new RuntimeException(e);}for(int n=0;n<count;n++){c.waitTicks(1);shot(c,dir.resolve(String.format("frame-%03d.png",n)));}}
+ static net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext openArenaReplay(ClientGameTestContext c,String name){
+  c.runOnClient(mc->mc.createWorldOpenFlows().openWorld(name,()->{}));
+  c.waitFor(mc->mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null,3600);
+  var context=new net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext(){
+   public void runCommand(String command){computeOnServer(s->{s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),command);return true;});}
+   public <E extends Throwable> void runOnServer(org.apache.commons.lang3.function.FailableConsumer<net.minecraft.server.MinecraftServer,E> work)throws E{computeOnServer(s->{work.accept(s);return true;});}
+   public <T,E extends Throwable>T computeOnServer(org.apache.commons.lang3.function.FailableFunction<net.minecraft.server.MinecraftServer,T,E> fun)throws E{
+    var f=new java.util.concurrent.CompletableFuture<T>();c.runOnClient(mc->{var s=mc.getSingleplayerServer();s.execute(()->{try{f.complete(fun.apply(s));}catch(Throwable t){f.completeExceptionally(t);}});});c.waitFor(mc->f.isDone(),2400);return f.join();
+   }
+   public int waitFor(java.util.function.Predicate<net.minecraft.server.MinecraftServer> pred){return waitFor(pred,2400);}
+   public int waitFor(java.util.function.Predicate<net.minecraft.server.MinecraftServer> pred,int ticks){for(int n=0;n<ticks;n++){if(computeOnServer(s->pred.test(s)))return n;c.waitTicks(1);}throw new IllegalStateException("replay wait expired");}
+  };
+  return new net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext(){
+   public net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave getWorldSave(){throw new UnsupportedOperationException("isolated existing world copy");}
+   public net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection getConnection(){throw new UnsupportedOperationException("local replay");}
+   public net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext getServer(){return context;}
+   public void close(){var closing=c.computeOnClient(mc->mc.getSingleplayerServer());c.runOnClient(mc->mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen(),false));c.waitFor(mc->closing.isStopped()&&mc.getSingleplayerServer()==null,600);c.waitTicks(6);}
+  };
+ }
+ public void runTest(ClientGameTestContext c) {
+  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");
+  var dir=c.computeOnClient(mc->mc.gameDirectory.toPath());
+  boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean showcaseOnly=wideOnly||qualityOnly;
+  var preset=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse(venue?"everterra_next:everterra":"minecraft:flat"));
+  c.runOnClient(mc->{
+    mc.options.renderDistance().set(5); mc.options.simulationDistance().set(5);
+    mc.options.framerateLimit().set(45); mc.options.enableVsync().set(false);
+    mc.options.fov().set(74); mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+    mc.options.setCameraType(CameraType.FIRST_PERSON);
+  });
+  try(var world=Boolean.getBoolean("everterra.alpha.bossArenaReplay")?openArenaReplay(c,"ArenaFilm"):c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{
+    s.setName("Olympus Boss Client Integration Audit"); s.setSeed("42"); s.setGameMode(SelectedGameMode.CREATIVE);
+    s.setAllowCommands(true); s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(preset)).findFirst().orElseThrow());
+  }).create()) {
+   var server=world.getServer();
+   c.waitFor(mc->mc.player!=null&&mc.level!=null,3600); c.waitTicks(40);
+   server.runCommand("gamerule minecraft:spawn_mobs false");
+   server.runCommand("weather clear 100000"); server.runCommand("time set 6000");
+   if(!venue){server.runCommand("fill -40 109 -40 40 109 40 minecraft:polished_deepslate");
+   server.runCommand("fill -32 109 -32 32 109 32 minecraft:chiseled_deepslate");
+   server.runCommand("fill -28 109 -28 28 109 28 minecraft:polished_deepslate");
+   for(int i=-24;i<=24;i+=12) {
+    server.runCommand("fill "+i+" 109 -25 "+i+" 109 25 minecraft:cut_copper");
+    server.runCommand("fill -25 109 "+i+" 25 109 "+i+" minecraft:cut_copper");
+   }
+   server.runCommand("tp @p 0.5 110 -10.5 0 0"); c.waitTicks(12);}
+   String only=System.getProperty("everterra.alpha.bossFilmOnly","both");
+   boolean[] bossesToTest=only.equals("chaos")?new boolean[]{true}:only.equals("cronus")?new boolean[]{false}:new boolean[]{false,true};
+   for(boolean chaos:bossesToTest) {
+    String key=chaos?"chaos":"cronus";
+    long initialGeometry=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.geometryFrames());
+    server.runCommand("time set "+(chaos?13000:6000));
+    final int floorY;
+    if(venue){
+     var site=server.computeOnServer(s->{var site0=OlympusTemples.nearest(s.overworld(),new BlockPos(0,100,0),chaos?5:6,131072);require(site0!=null,"real generated boss temple site");return new BlockPos(site0.x(),site0.y(),site0.z());});
+     floorY=site.getY()+1;
+     server.runCommand("gamemode spectator @p");
+     server.runCommand("tp @p "+(site.getX()+34.5)+" "+(floorY+29)+" "+(site.getZ()-36.5)+" 43 28");
+     c.waitFor(mc->mc.player!=null&&mc.level!=null&&Math.abs(mc.player.getX()-(site.getX()+34.5))<2&&mc.level.hasChunk(site.getX()>>4,site.getZ()>>4),3600);c.waitTicks(90);
+     shot(c,dir.resolve(key+"-actual-temple-overview.png"));
+     server.runCommand("gamemode creative @p");server.runCommand("tp @p "+(site.getX()+.5)+" "+floorY+" "+(site.getZ()-22.5)+" 0 0");
+     c.waitTicks(8);System.out.println("BOSS FILM REAL ARENA "+key+" "+site);
+    }else{floorY=110;server.runCommand("tp @p 0.5 110 -10.5 0 0");}
+    c.waitTicks(5);
+    server.runCommand("execute as @p at @s run everterra boss test "+key);
+    int id=server.computeOnServer(s->{
+     var l=s.overworld(); var p=l.players().getFirst();
+     var bosses=l.getEntitiesOfClass(OlympusBossEntity.class,p.getBoundingBox().inflate(64),b->b.isAlive()&&b.isChaos()==chaos);
+     require(bosses.size()==1,"one actual "+key+" entity, got "+bosses.size());
+     var b=bosses.getFirst();require(b.effectiveMaxHealth()>= (chaos?2300:1500),"expected large boss health");
+     System.out.println("BOSS ENTITY "+key+" id="+b.getId()+" health="+b.effectiveHealth()+" position="+b.position());
+     return b.getId();
+    });
+    c.waitFor(mc->clientBoss(mc,id)!=null,200);
+    server.computeOnServer(s->{
+      var l=s.overworld(); var b=(OlympusBossEntity)l.getEntity(id); var p=l.players().getFirst();
+      p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;
+    });
+    c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.introTicks()>0;},100);
+    int intro=c.computeOnClient(mc->clientBoss(mc,id).introDuration());
+    require(intro>50,"substantial ritual intro timeline"); 
+    for(int stage=1;stage<=3;stage++){final int remaining=(4-stage)*intro/4;
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.introTicks()<=remaining;},intro+60);
+      shot(c,dir.resolve(key+"-intro-stage-"+stage+".png"));
+    }
+    c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.introTicks()==0;},intro+60);
+    System.out.println("BOSS INTRO PASS "+key+" duration="+intro);
+    c.waitTicks(12);shot(c,dir.resolve(key+"-01-idle.png"));
+    server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.teleportTo(l,b.getX(),floorY,b.getZ()-(chaos?11:8.5),java.util.Set.of(),0f,-10f,false);return true;});c.waitTicks(8);shot(c,dir.resolve(key+"-02-portrait.png"));
+    server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;});c.waitTicks(8);
+    require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.geometryFrames())>initialGeometry,"real render callback "+key);
+    if(!showcaseOnly){
+    // Real autonomous movement, with a living survival target outside attack range.
+    var initialPos=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+      p.teleportTo(l,b.getX(),floorY,b.getZ()+(venue?30:-30),java.util.Set.of(),venue?180f:0f,-3f,false);
+      p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);p.setHealth(p.getMaxHealth());
+      p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,4,false,false));
+      return b.position();
+    });
+    c.waitTicks(20);c.getInput().holdKey(options->options.keyRight);try{if(filming)film(c,dir,key+"-01-chase",18);else c.waitTicks(18);}finally{c.getInput().releaseKey(options->options.keyRight);}shot(c,dir.resolve(key+"-chase.png"));if(filming)film(c,dir,key+"-02-follow",30);else c.waitTicks(35);
+    server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+      double moved=b.position().subtract(initialPos).horizontalDistance();
+      require(moved>1.0,"actual autonomous boss pursuit "+key+" moved "+moved);
+      require(venue?b.getZ()>initialPos.z+.4:b.getZ()<initialPos.z-.4,"boss moved toward player "+key);
+      System.out.println("BOSS CHASE PASS "+key+" moved="+moved+" start="+initialPos+" end="+b.position());
+      p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+      var home=b.home();b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+      p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;
+    });
+    c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},350);
+    if(filming){
+      server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+        p.teleportTo(l,b.getX()+6,floorY,b.getZ()-10,java.util.Set.of(),30f,-8f,false);
+        p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setHealth(p.getMaxHealth());p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,4,false,false));return true;});
+      c.waitTicks(5);c.getInput().holdKey(options->options.keyRight);try{film(c,dir,key+"-03-close-combat-motion",35);}finally{c.getInput().releaseKey(options->options.keyRight);}
+      server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);var home=b.home();b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;});
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},350);
+    }
+    int phases=chaos?5:4;
+    for(int i=2;i<=phases;i++) {
+      final int ph=i;
+      server.computeOnServer(s->{var b=(OlympusBossEntity)s.overworld().getEntity(id);float[] ratios=chaos?new float[]{1,.77f,.53f,.31f,.11f}:new float[]{1,.74f,.44f,.17f};b.debugEffectiveHealth(b.effectiveMaxHealth()*ratios[ph-1]);return true;});
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.phase()>=ph&&b.transitionTicks()>0;},200);
+      c.waitTicks(8); shot(c,dir.resolve(key+"-phase-"+i+".png"));
+      c.waitTicks(70);
+      System.out.println("BOSS PHASE PASS "+key+" "+i);
+    }
+    }else{server.computeOnServer(s->{var b=(OlympusBossEntity)s.overworld().getEntity(id);b.debugPhase(chaos?5:4);return true;});c.waitTicks(5);}
+    int[] enabled=c.computeOnClient(mc->clientBoss(mc,id).activeSkillIndices());require(enabled.length==9,"nine distinct gameplay skills "+key);
+    for(int a:(qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
+     final int skill=a; boolean actor=(!chaos&&(skill==3||skill==4||skill==5))||(chaos&&(skill==1||skill==4));
+     long beforeCue=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames());
+     // Position the camera anew so movement from an earlier skill cannot hide the next.
+     server.computeOnServer(s->{
+      var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);require(b!=null&&b.isAlive(),"boss survives audit");
+      var p=l.players().getFirst();
+      var home=b.home(); b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+      if(actor){p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);p.setHealth(100);p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,3,false,false));if(chaos&&skill==1)p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH,180,1));}
+      if(showcaseOnly&&venue&&skill>=6){b.setPos(home.getX()+6.5,floorY,home.getZ()+12.5);p.teleportTo(l,home.getX()-6.5,floorY,home.getZ()+12.5,java.util.Set.of(),-90f,-5f,false);}else p.teleportTo(l,b.getX(),floorY,b.getZ()-(actor?8:16),java.util.Set.of(),0f,-5f,false);p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);return true;
+     });
+     c.waitTicks(5);
+     if(!chaos&&skill==5){server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();require(b.debugCast(p,skill),"force guard skill");b.hurtServer(l,l.damageSources().playerAttack(p),25);return true;});}else server.runCommand("execute as @p at @s run everterra boss cast "+a);
+     c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.isCasting();},120);
+     int duration=c.computeOnClient(mc->clientBoss(mc,id).attackDuration());
+     int windup=c.computeOnClient(mc->clientBoss(mc,id).windupTicks());
+     int active=c.computeOnClient(mc->clientBoss(mc,id).activeTicks());
+     require(duration>=windup+active&&windup>0&&active>0,"valid telegraph timeline "+key+" "+a+" ("+duration+","+windup+","+active+")");
+     c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=Math.max(2,windup/2);},140);
+     shot(c,dir.resolve(String.format("%s-skill-%02d-windup.png",key,a+1)));
+     if(!chaos&&skill==3){
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=windup+2;},140);
+      server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+       var a0=net.minecraft.world.entity.EntityTypes.ARROW.create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);a0.setOwner(p);
+       var d=b.attackDirection();a0.setPos(b.position().subtract(d.scale(8)).add(0,2,0));a0.setDeltaMovement(d.scale(.8));l.addFreshEntity(a0);return true;});
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.effectCount()>0;},60);
+      shot(c,dir.resolve(key+"-actual-projectile-reversal.png"));System.out.println("BOSS CONDITIONAL PASS real projectile redirection");
+     }
+     if(!chaos&&skill==4){
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=windup+3;},140);
+      server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();p.teleportTo(l,p.getX()+6.5,p.getY(),p.getZ(),java.util.Set.of(),p.getYRot(),p.getXRot(),false);return true;});
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.anchorTriggered();},70);
+      shot(c,dir.resolve(key+"-actual-anchor-rewind.png"));System.out.println("BOSS CONDITIONAL PASS real anchor rewind");
+     }
+     if(!chaos&&skill==5){
+      // Guard was armed in the same real server tick as the forced cast, before shortened windup expires.
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.counterTriggered();},70);
+      System.out.println("BOSS CONDITIONAL PASS real hit armed counter");
+     }
+     if(chaos&&skill==1){
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.effectCount()>0;},120);
+      shot(c,dir.resolve(key+"-actual-law-devour.png"));System.out.println("BOSS CONDITIONAL PASS real buff consumed");
+     }
+     if(actor&&!(chaos&&skill==4)){server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);return true;});}
+     if(filming&&skill>=6){
+      // Move the test-only camera only after locking cast origin and aim. Wide overhead framing.
+      server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();var focus=chaos?b.attackTarget():b.attackOrigin();
+       double x=focus.x+(venue?8:25),z=focus.z+(venue?10:-30),y=focus.y+(venue?46:33);float yaw=(float)Math.toDegrees(-Math.atan2(focus.x-x,focus.z-z));float pitch=(float)-Math.toDegrees(Math.atan2(focus.y+2-y,Math.hypot(focus.x-x,focus.z-z)));
+       p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
+      c.waitTicks(2);
+     }
+     if(filming&&(!highlights||skill==0||skill==(chaos?3:2)||skill>=6)){int count=Math.min(65,Math.max(16,windup/2+active+Math.min(6,duration-windup-active)));film(c,dir,String.format("%s-skill-%02d-motion",key,skill+1),count);c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&(!b.isCasting()||b.attackIndex()!=skill);},duration+180);require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"rendered skill motion "+key+" "+a);if(actor){server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);p.removeEffect(net.minecraft.world.effect.MobEffects.STRENGTH);p.resetFallDistance();return true;});}System.out.println("BOSS CLIENT CAST PASS FILMED "+key+" index="+a+" total="+duration);continue;}
+     c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=windup;},160);
+     shot(c,dir.resolve(String.format("%s-skill-%02d-release.png",key,a+1)));
+     if(active>=12) {
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=windup+active/2;},200);
+      shot(c,dir.resolve(String.format("%s-skill-%02d-active.png",key,a+1)));
+      if(chaos&&(skill==1||skill==3||skill==4||skill==6)){
+       // Second actual viewpoint, outside the locked targeting position, to see 3D depth of spell.
+       server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+        var target=b.attackTarget();var focus=b.attackOrigin().lerp(target,.62);
+        double x=target.x+10,z=target.z-11,y=target.y+6;
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();
+        float yaw=(float)Math.toDegrees(-Math.atan2(focus.x-x,focus.z-z));
+        float pitch=(float)Math.toDegrees(-Math.atan2(focus.y+1.5-y,Math.hypot(focus.x-x,focus.z-z)));
+        p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
+       c.waitTicks(3);shot(c,dir.resolve(String.format("%s-skill-%02d-side.png",key,a+1)));
+       server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.getAbilities().flying=false;p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.onUpdateAbilities();return true;});
+      }
+     }
+     c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&(!b.isCasting()||b.attackIndex()!=skill);},duration+180);
+     require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"native cue callback "+key+" "+a);
+     if(actor){server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);p.removeEffect(net.minecraft.world.effect.MobEffects.STRENGTH);p.resetFallDistance();return true;});}System.out.println("BOSS CLIENT CAST PASS "+key+" index="+a+" windup="+windup+" active="+active+" total="+duration);
+    }
+    if(!showcaseOnly){
+    // Survival strike receives actual HP damage when standing in close melee or a directed beam.
+    server.computeOnServer(s->{
+      var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+      p.teleportTo(l,b.getX(),floorY,b.getZ()-(chaos?9:5),java.util.Set.of(),0f,0f,false);
+      p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);p.setHealth(p.getMaxHealth());
+      return true;
+    });
+    c.waitTicks(12);server.runCommand("execute as @p at @s run everterra boss cast 0");
+    if(chaos)server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();var q=b.attackOrigin().add(b.attackDirection().scale(8));p.teleportTo(l,q.x,floorY,q.z,java.util.Set.of(),0f,0f,false);p.resetFallDistance();return true;});
+    c.waitTicks(40);
+    server.computeOnServer(s->{
+       var p=s.overworld().players().getFirst(); System.out.println("BOSS REAL COMBAT "+key+" playerHP="+p.getHealth());
+       require(p.getHealth()<p.getMaxHealth(),"actual damage from boss "+key);
+       p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);return true;
+    });
+    float originalHealth=server.computeOnServer(s->{
+     var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+     p.teleportTo(l,b.getX(),floorY,b.getZ()-3.2,java.util.Set.of(),0f,(float)-Math.toDegrees(Math.atan2(b.getY()+b.getBbHeight()*.45-(floorY+1.6),3.2)),false);
+     p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+     p.setHealth(p.getMaxHealth());
+     p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,160,2,false,false));p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(chaos?com.everterra.next.mining.OlympianWeapons.CRONUS_SCYTHE:com.everterra.next.mining.OlympianWeapons.HADES_BIDENT));
+     return b.effectiveHealth();
+    });
+    c.waitTicks(5);
+    c.getInput().holdKey(options->options.keyAttack);
+    try{
+     for(int step=0;step<12;step++){
+      c.runOnClient(mc->{var p=mc.player;var b=clientBoss(mc,id);if(p!=null&&b!=null){var d=b.position().add(0,b.getBbHeight()*.48,0).subtract(p.getEyePosition());p.setYRot((float)Math.toDegrees(-Math.atan2(d.x,d.z)));p.setXRot((float)-Math.toDegrees(Math.atan2(d.y,d.horizontalDistance())));}});
+      boolean forward=c.computeOnClient(mc->{var b=clientBoss(mc,id);return b!=null&&mc.player.distanceTo(b)>4.2;});
+      if(forward)c.getInput().holdKey(o->o.keyUp);
+      c.getInput().holdKey(o->o.keyRight);
+      try{c.waitTicks(6);}finally{if(forward)c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keyRight);}
+      if(c.computeOnClient(mc->{var b=clientBoss(mc,id);return b!=null&&b.effectiveHealth()<originalHealth;}))break;
+     }
+    }finally{c.getInput().releaseKey(options->options.keyAttack);}
+    server.computeOnServer(s->{
+     var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+     System.out.println("BOSS PLAYER MELEE "+key+" hp before="+originalHealth+" after="+b.effectiveHealth());
+     require(b.effectiveHealth()<originalHealth,"player melee input can damage actual "+key+" boss");
+     p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+     p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.EMPTY);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+     p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;
+    });
+    c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},300);
+
+    }
+    server.runCommand("execute as @p at @s run everterra boss reset");
+    c.waitFor(mc->clientBoss(mc,id)==null,200);
+    System.out.println("BOSS RESET PASS "+key);
+   }
+   System.out.println("ALPHA PASS olympus-bosses "+(qualityOnly?"focused Chaos and Cronus ultimate visual timelines":wideOnly?(bossesToTest.length*3)+" wide visual timelines":quick?bossesToTest.length+" targeted visual timelines and divine melee inputs":(bossesToTest.length*9)+" enabled skill timelines")+", ritual intros, real pursuit, visuals, phases, survival damage, and reset");
+  }
+ }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

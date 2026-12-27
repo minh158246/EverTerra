@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Run,[Parameter(Mandatory)][string]$EverTerraJar,[string]$Java25=$env:JAVA_HOME,[switch]$Reopen,[switch]$SkillOnly,[switch]$CentralOnly,[string]$SeedWorld)
+param([Parameter(Mandatory)][string]$Run,[Parameter(Mandatory)][string]$EverTerraJar,[string]$Java25=$env:JAVA_HOME,[switch]$Reopen,[switch]$SkillOnly,[switch]$ChronosTailOnly,[switch]$ChronosLawOnly,[switch]$CentralOnly,[string]$SeedWorld)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 Set-Location -LiteralPath $root
@@ -38,7 +38,7 @@ online-mode=true
 "@|Set-Content "$dir/server.properties" -Encoding Ascii
 }
 $deps=($launch.classpath.Split(';')|Where-Object {$_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"})-join ';'
-$args2=@($launch.jvm)+@('-Xmx1800M','-XX:ActiveProcessorCount=2',"-Deverterra.bossAudit.reopen=$($Reopen.ToString().ToLowerInvariant())","-Deverterra.bossAudit.centralOnly=$($CentralOnly.ToString().ToLowerInvariant())",'-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true',"-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer')
+$args2=@($launch.jvm)+@('-Xmx1800M','-XX:ActiveProcessorCount=2',"-Deverterra.bossAudit.reopen=$($Reopen.ToString().ToLowerInvariant())","-Deverterra.bossAudit.centralOnly=$($CentralOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosLawOnly=$($ChronosLawOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosTailOnly=$($ChronosTailOnly.ToString().ToLowerInvariant())",'-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true',"-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer')
 foreach($entry in $launch.props.PSObject.Properties){$args2+=" -D$($entry.Name)=$($entry.Value)"}
 $args2+=@('-cp',$deps,$launch.main)+@($launch.args)+@('nogui')
 $args2|ForEach-Object {& $quote $_}|Set-Content "$dir/server.args" -Encoding utf8NoBOM

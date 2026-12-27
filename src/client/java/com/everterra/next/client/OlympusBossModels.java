@@ -128,9 +128,14 @@ final class OlympusBossModels {
         return ease((a-start)/rise)*(1-ease((a-start-rise)/fall));
     }
     static BodyPose sampleBody(OlympusBossRenderer.Frame f){
-        int k=f.attack();double e=f.effort(),a=f.tick()-f.windup();
+        int k=!f.chaos()&&f.attack()==9?0:f.attack();double e=f.effort(),a=f.tick()-f.windup();
         if(!f.chaos()){
             double crouch=0,turn=0,lean=0,roll=0,head=0;
+            if(com.everterra.next.boss.ChronosLaw.enabled(f.attack())){
+                double peak=0;for(int hit:com.everterra.next.boss.ChronosLaw.impacts(f.attack()))peak=Math.max(peak,pulse(f.tick(),hit-4,4,9));
+                boolean broad=f.attack()==2||f.attack()==5||f.attack()==6||f.attack()==9;
+                return new BodyPose(.13*e+.28*peak,.12*e*Math.sin(f.tick()*.08),-(broad?.19:.04)*e+.32*peak,.025*Math.sin(f.tick()*.13)*e,-.16*e+.18*peak,1-.35*e,0,0,0,0,0,.041,0,0);
+            }
             // Follow-through torque peaks on the actual release and carries
             // through the hips; the next move can start from that weight.
             switch(k){
@@ -168,7 +173,19 @@ final class OlympusBossModels {
         if(f.intro()>0){ArmPose bound=new ArmPose(v(-1.13,2.89,.2),v(.79,2.75,.42),-.62,PI-.34,-.29);return bound.blend(idle,f.introProgress());}
         if(f.transition()>0){ArmPose raise=new ArmPose(v(-1.52,4.01,.22),v(1.59,4.13,.30),-.25,PI-.48,-.72);return idle.blend(raise,f.transitionPulse());}
         if(!f.casting())return idle;
-        ArmPose prep,hit,follow;int k=f.attack();
+        if(!f.chaos()&&com.everterra.next.boss.ChronosLaw.enabled(f.attack())){
+            int i=f.attack();double age=f.tick(),e=f.effort(),strike=0;
+            for(int hit:com.everterra.next.boss.ChronosLaw.impacts(i))strike=Math.max(strike,pulse(age,hit-4,4,9));
+            // Open palms summon physical time machinery; each hand leads at a different height.
+            double high=(i==1||i==2||i==5||i==6||i==9)?1:0,spread=(i==4||i==8||i==6)?.85:.35;
+            double leftY=3.75+1.35*high,rightY=3.72+.90*high;
+            ArmPose summon=new ArmPose(v(-1.3-spread,rightY,.72),v(1.32+spread,leftY,.88),-.42-high*.34,PI-.36,-.24);
+            ArmPose release=new ArmPose(v(-1.23,3.08,1.15),v(1.22,3.18,1.35),.83,PI-.25,-.24);
+            if(i==3)release=new ArmPose(v(-.95,4.20,-.22),v(1.10,4.52,-.25),-.53,PI-.36,.08);
+            if(i==7)summon=new ArmPose(v(-1.04,3.45,.48),v(1.05,4.02,1.35),-.12,PI-.36,-.38);
+            return idle.blend(summon,e).blend(release,strike*e);
+        }
+        ArmPose prep,hit,follow;int k=f.attack()==9?0:f.attack();
         switch(k){
             case 0 -> {
                 prep=new ArmPose(v(-1.36,3.91,-.56),v(.67,3.56,.72),-.24,PI+.83,-.52);

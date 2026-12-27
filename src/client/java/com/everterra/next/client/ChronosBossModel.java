@@ -103,6 +103,8 @@ final class ChronosBossModel {
         // the shoulder armor silhouette instead of following a T-pose.
         q[bone("pauldron_R")].set(new Quaternionf(q[bone("upper_arm_R")]).invert().slerp(new Quaternionf(),.35f));
         q[bone("pauldron_L")].set(new Quaternionf(q[bone("upper_arm_L")]).invert().slerp(new Quaternionf(),.35f));
+        if(!f.chaos()&&f.attack()==com.everterra.next.boss.TemporalCollapse.INDEX)
+            CollapsePose.apply(f.tick(),MESH.index,q);
         Matrix4f root=new Matrix4f().rotateY((float)Math.toRadians(-f.yaw()));
         if(f.intro()>0)root.translate(0,(float)(-8*(1-ease(f.introProgress()*1.25))),0);
         float death=(float)clamp(f.death()/20.);

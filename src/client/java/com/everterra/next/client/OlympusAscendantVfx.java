@@ -6,6 +6,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import com.everterra.next.boss.ChronosLaw;
+import com.everterra.next.boss.BossGeometry;
 import static com.everterra.next.client.OlympusBossRenderer.Frame.*;
 
 /** Ascendant combat effects. No preparatory floor diagrams or shield bubbles:
@@ -15,9 +17,32 @@ import static com.everterra.next.client.OlympusBossRenderer.Frame.*;
  * neon debug outlines or repeating the weapon spells. */
 final class OlympusAscendantVfx {
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/olympus_ascendant_atlas.png");
+    static final Identifier TIME_TEXTURE=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/chronos_time_atlas.png");
     private static final double PI=Math.PI,TAU=2*PI;
     private static final Vec3 UP=new Vec3(0,1,0);
     private static final int GOLD=0xffd174,HOT=0xff7745,RED=0xff5e47,WHITE=0xfff7e9,CYAN=0x75efff,BLUE=0x849dff,VIOLET=0xcd94ff,INDIGO=0x7c8cff,DARK=0x0d071a,TEAL=0x9cebe5;
+    // Individual time-law signatures. Temporal Collapse is intentionally NOT in this table.
+    // Primary metal / secondary energy / hot highlight / near-white core / shadow accent.
+    private static final int[][] TIME_PALETTES={
+        null,
+        {0xe8aa4f,0xffdc86,0xff7838,0xfff7d7,0xb96a26}, // clockwork bronze and sparks
+        {0x4785cd,0x61dcff,0x6f73fd,0xe9ffff,0x222941}, // blue spectral sand and black crystal
+        {0xffc454,0x70ddff,0x2c91df,0xe6fbff,0x225cb7}, // golden clock, blue reversed time
+        {0xe8c074,0x9070ff,0x5a98ff,0xf2eaff,0x3a285f}, // fractured timelines
+        {0x9c73ff,0x484cf3,0xfc83c8,0xf3edff,0x221048}, // cosmic violet
+        {0xffdc68,0x6fbbff,0xb276ff,0xffffef,0x5433a7}, // absolute time zero
+        {0xd1aa58,0xb09c83,0xfc9c45,0xffedcc,0x78614e}, // age erasure
+        {0xf3b644,0x73c9ff,0xd975ff,0xfff6db,0x544aa8}, // infinite loop
+        {0xffcb42,0xa06af7,0xff8651,0xfff3b9,0x3a1b5c}  // eclipse
+    };
+    private static int timeTint(int index,int original){
+        if(index<=0||index>=TIME_PALETTES.length)return original;
+        int[] c=TIME_PALETTES[index];
+        return switch(original){
+            case GOLD -> c[0];case TEAL,CYAN -> c[1];case HOT,RED -> c[2];
+            case WHITE -> c[3];case BLUE,VIOLET,INDIGO -> c[4];default -> original;
+        };
+    }
     private static Vec3 p(double x,double y,double z){return new Vec3(x,y,z);}
     private static Vec3 side(Vec3 d){return p(-d.z,0,d.x);}
     private static Vec3 turn(Vec3 d,double a){return p(d.x*Math.cos(a)-d.z*Math.sin(a),0,d.x*Math.sin(a)+d.z*Math.cos(a));}
@@ -28,35 +53,27 @@ final class OlympusAscendantVfx {
         return (.38+.62*ease((t-start)/Math.max(.25,in)))*(1-ease((t-end)/Math.max(.25,out)));
     }
     static void draw(PoseStack.Pose pose,VertexConsumer v,OlympusBossRenderer.Frame f,Vec3 eye){
-        if(!f.casting())return;M m=new M(pose,v,eye,f.age());
+        if(!f.casting())return;M m=new M(pose,v,eye,f.age(),f.chaos()?-1:f.attack());
         double t=f.tick()-f.windup(),a=Math.max(0,Math.min(f.active()-1,t)),s=clamp(a/f.active());
         Vec3 o=f.origin().subtract(f.pos()).add(0,.12,0),q=f.target().subtract(f.pos()).add(0,.12,0),d=f.direction(),n=side(d);
+        if(!f.chaos()&&ChronosLaw.enabled(f.attack())){m.timeLaw(f.attack(),o,q,d,f.tick(),f.gearTargets(),f.pos());return;}
         if(t<0){m.charge(f,d);return;}
         double fade=(.45+.55*ease(t/.85))*(t>=f.active()?1-ease((t-f.active())/Math.min(6.,Math.max(1,f.duration()-f.windup()-f.active()))):1);
         if(fade<=.015)return;
         if(!f.chaos()){
             switch(f.attack()){
-                case 0 -> m.causalSever(q,d,a,fade);
-                case 1 -> {
-                    double front=envelope(a,0,9,.75,4),rear=envelope(a,20,29,.75,4);
-                    if(front>.01)m.mortalPendulum(o,d,clamp(a/10.),fade*front,false);
-                    if(rear>.01)m.mortalPendulum(o,d.scale(-1),clamp((a-20)/10.),fade*rear,true);
+                case 9 -> {
+                    Vec3 old=f.swapOrigin().subtract(f.pos()).add(0,.12,0),dest=f.swapDestination().subtract(f.pos()).add(0,.12,0);
+                    m.timeSkip(old,dest,q,d,a,fade,f.effectCount()>0);
                 }
+                case 1 -> m.repeatingClock(o,d,a,fade);
                 case 2 -> m.hourglassDominion(o,d,s,fade);
-                case 3 -> {
-                    double rewind=1-ease((a-21)/6.0);
-                    if(rewind>.01)m.ruinsReversed(o,d,clamp(a/24.),f.effectCount(),fade*rewind);
-                    double slash=envelope(a,24,32,.8,4);
-                    if(slash>.01)m.reverseHarvest(o,d.scale(-1),clamp((a-24)/11.),fade*slash);
-                }
-                case 4 -> m.pastAnchor(q,o,d,s,f.anchorTriggered(),fade);
-                case 5 -> {
-                    double strike=envelope(a,8,18,.7,4);
-                    if(f.counterTriggered()&&strike>.01)m.phaseRiposte(o,d,clamp((a-8)/12.),fade*strike);
-                }
-                case 6 -> m.epochVerdict(o,d,a,fade);
-                case 7 -> m.marchLostAges(o,d,a,fade);
-                case 8 -> m.shatteredContinuum(o,d,a,fade);
+                case 3 -> m.reversedTime(o,d,a,fade,f.effectCount());
+                case 4 -> m.temporalAnchor(q,o,d,s,fade,f.anchorTriggered());
+                case 5 -> {double strike=envelope(a,8,19,.7,4);if(f.counterTriggered()&&strike>.01)m.counterClock(o,d,clamp((a-8)/12.),fade*strike);}
+                case 6 -> m.zeroHour(o,d,a,fade);
+                case 7 -> m.acceleratedTime(o,d,a,fade);
+                case 8 -> m.timeLoop(o,d,a,fade,f.effectCount());
             }
             return;
         }
@@ -75,14 +92,14 @@ final class OlympusAscendantVfx {
             case 8 -> m.worldInversion(q,d,a,fade);
         }
     }
-    private record M(PoseStack.Pose pose,VertexConsumer v,Vec3 eye,double age){
+    private record M(PoseStack.Pose pose,VertexConsumer v,Vec3 eye,double age,int timeIndex){
         double near(Vec3 a,Vec3 b,double width){
             if(eye==null)return 1;Vec3 ab=b.subtract(a);double f=ab.lengthSqr()<.00001?0:clamp(eye.subtract(a).dot(ab)/ab.lengthSqr());
             return ease((eye.distanceTo(a.add(ab.scale(f)))-width*.65-.40)/1.45);
         }
         void vert(Vec3 q,double u,double w,int mat,int tint,double alpha,Vec3 n){
             float U=(float)((mat%4*512+4.5+503*clamp(u))/2048),W=(float)((mat/4*512+4.5+503*clamp(w))/2048);
-            int color=(Math.round((float)clamp(alpha)*255)<<24)|(tint&0xffffff);
+            int color=(Math.round((float)clamp(alpha)*255)<<24)|(timeTint(timeIndex,tint)&0xffffff);
             v.addVertex(pose,(float)q.x,(float)q.y,(float)q.z).setColor(color).setUv(U,W).setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
         }
@@ -212,6 +229,317 @@ final class OlympusAscendantVfx {
                 tube(hip.add(n.scale(.14*k*scale)),feet.add(n.scale(.17*k*scale)).add(0,.08*scale,0),.12*scale,13,TEAL,alpha*.75,4,.08);
             }
         }
+        // CHRONOS: clocks are actual volumetric machines, not generic
+        // particles or flat rings. Front/back rim surfaces, engraved teeth,
+        // mechanical hands and crystal hubs are sampled in world space.
+        Vec3 dialPoint(Vec3 c,Vec3 u,Vec3 v,double a,double r,double z){
+            return c.add(u.scale(Math.sin(a)*r)).add(v.scale(Math.cos(a)*r)).add(u.cross(v).scale(z));
+        }
+        void timeClock(Vec3 c,Vec3 u,Vec3 v,double r,double hand,double fade,boolean reverse){
+            if(fade<.02||r<.12)return;
+            u=u.normalize();v=v.subtract(u.scale(u.dot(v))).normalize();Vec3 n=u.cross(v).normalize();
+            double thick=Math.clamp(r*.095,.09,.62),rim=r*.78;int N=48;
+            for(int j=0;j<N;j++){
+                double a=j*TAU/N,b=(j+1.)*TAU/N;double R=r*(j%4==1?1.045:1),Q=r*((j+1)%4==1?1.045:1);
+                Vec3 A=dialPoint(c,u,v,a,rim,thick),B=dialPoint(c,u,v,b,rim,thick),C=dialPoint(c,u,v,b,Q,thick),D=dialPoint(c,u,v,a,R,thick);
+                Vec3 a0=A.subtract(n.scale(2*thick)),b0=B.subtract(n.scale(2*thick)),c0=C.subtract(n.scale(2*thick)),d0=D.subtract(n.scale(2*thick));
+                quad(A,B,C,D,0,0,1,1,12,GOLD,fade*.96*near(A,C,.4));
+                quad(d0,c0,b0,a0,0,0,1,1,12,GOLD,fade*.82*near(a0,c0,.4));
+                quad(D,C,c0,d0,0,0,1,1,12,reverse?TEAL:GOLD,fade*.89*near(D,c0,.4));
+                quad(B,A,a0,b0,0,0,1,1,13,TEAL,fade*.82*near(A,b0,.4));
+                if(j%4==0){
+                    double width=r*.045;Vec3 P=dialPoint(c,u,v,a,r*.62,thick*1.2),Q0=dialPoint(c,u,v,a,r*.93,thick*1.2);
+                    tube(P,Q0,width,12,WHITE,fade*.96,2,0);
+                    if(j%12==0)shard(Q0,n,width*.95,width*1.6,13,TEAL,fade*.98);
+                }
+                if(j%2==0)chronoCrest(A,B,Math.min(.12,r*.022),reverse?TEAL:GOLD,fade*.88);
+            }
+            // A transparent time-glass interior and two distinct solid clock hands.
+            disk(c,u,v,rim*.99,.08,reverse?-hand:hand,13,TEAL,fade*.19);
+            for(int k=0;k<2;k++){
+                double a=(reverse?-1:1)*hand*(k==0?1:.22)+(k==0?0:1.3);double len=r*(k==0?.73:.49);
+                Vec3 start=c.add(n.scale(thick*1.6)),finish=dialPoint(c,u,v,a,len,thick*1.6),axis=finish.subtract(start).normalize();
+                tube(start,finish,r*(k==0?.050:.075),k==0?13:12,k==0?TEAL:GOLD,fade*.91,6,0);
+                shard(finish,axis,r*.075,r*.12,12,WHITE,fade*.99);chronoCrest(start,finish,r*.022,WHITE,fade*.96);
+            }
+            sphere(c,r*.12,2,WHITE,fade*.96,.08);
+        }
+        /** Damage-band sculpture and clear escape wedges. Tick marks have
+         * thickness and a distinct rise/fold; no full floor warning graph. */
+        void clockSector(Vec3 c,Vec3 d,double inner,double outer,double start,double end,double u,double fade,boolean reverse){
+            if(fade<.02||end-start<.01||outer-inner<.12)return;
+            double span=end-start,band=outer-inner,progress=.48+.52*ease(u*1.8),R=inner+band*progress;
+            int N=Math.max(8,Math.min(52,(int)Math.ceil(span*8)));
+            double h=.4+Math.min(4.8,outer*.15)*Math.sin(Math.PI*clamp(.12+.82*u));
+            for(int i=0;i<N;i++){
+                double a=start+span*i/N,b=start+span*(i+1.)/N;
+                double r=Math.max(inner,R-band*.18),topR=Math.min(outer,R);
+                Vec3 A=radial(c,d,a,inner).add(0,.16,0),B=radial(c,d,b,inner).add(0,.16,0),C=radial(c,d,b,outer).add(0,.18,0),D=radial(c,d,a,outer).add(0,.18,0);
+                quad(A,B,C,D,0,0,1,1,13,reverse?GOLD:TEAL,fade*.16*near(A,C,.4));
+                double rise=h*(i%4==0?1:.43);
+                Vec3 P=radial(c,d,a,r).add(0,.22,0),Q=radial(c,d,b,r).add(0,.22,0),E=radial(c,d,b,topR).add(0,rise,0),F=radial(c,d,a,topR).add(0,rise,0);
+                quad(P,Q,E,F,0,0,1,1,12,reverse?GOLD:WHITE,fade*.85*near(P,E,.6));
+                Vec3 G=E.add(0,-rise+.25,0),H=F.add(0,-rise+.25,0);
+                quad(F,E,G,H,0,0,1,1,13,TEAL,fade*.73*near(F,G,.42));
+                chronoCrest(F,E,.14,reverse?TEAL:GOLD,fade*.97);
+                if(i%4==0){
+                    double ang=(a+b)*.5;
+                    Vec3 point=radial(c,d,ang,Math.max(inner,R-band*.10)).add(0,rise*.56,0);
+                    shard(point,UP.add(turn(d,ang).scale(.22)),Math.max(.12,Math.min(.48,outer*.023)),Math.max(.28,rise*.72),12,GOLD,fade*.90);
+                }
+            }
+        }
+        void timeSkip(Vec3 old,Vec3 dest,Vec3 q,Vec3 d,double a,double fade,boolean moved){
+            if(a<2)return;double u=clamp((a-2)/14.),f=fade*(1-ease((a-10)/6.));
+            if(moved&&f>.025){
+                // Past and future are separately visible after the instant
+                // skip. No beam or continuous damaging line between them.
+                timeClock(old.add(0,4,0),side(d),UP,2.7*(1-.4*u),-age*.13,f,true);
+                timeClock(dest.add(0,4,0),side(d),UP,3.2*(.6+.4*ease(u)),age*.16,f,false);
+                for(int k=1;k<=3;k++){
+                    Vec3 ghost=old.lerp(dest,k/4.);humanEcho(ghost,d,2.3,f*(.60-k*.10));
+                }
+            }
+            clockSector(q,d,0,8,0,TAU,u,f,false);
+            timeClock(q.add(0,4.6,0),d,side(d).scale(.76).add(0,.65,0),3.4,-age*.16,f,true);
+        }
+        void timeLaw(int i,Vec3 o,Vec3 t,Vec3 d,double age,Vec3[] gearTargets,Vec3 bossPos){
+            double fade=ease(age/5.)*(1-ease((age-ChronosLaw.end(i)+12)/12.));if(fade<.012)return;
+            int[] impacts=ChronosLaw.impacts(i);
+            switch(i){
+                case 1 -> {
+                    for(int k=0;k<4;k++){
+                        if(gearTargets[k]==null)continue;Vec3 c=gearTargets[k].subtract(bossPos).add(0,.12,0);double hit=impacts[k],start=ChronosLaw.gearLockTick(k),u=clamp((age-start)/29.);
+                        if(age<start)continue;
+                        double a=fade*(1-ease((age-hit)/10.));if(a<.02)continue;
+                        marker(c,d,5.6,age*.10,k,a*(.6+.3*u));
+                        if(age<=hit){double y=17*(1-ease(u))+.9;gear(c.add(0,y,0),d,5.15,age*(.024+.008*k)*(k%2==0?1:-1),a);
+                            gear(c.add(0,y+1.1,0),d,3.25,-age*.05,a*.9);}
+                        else fragments(c,d,5.6,(age-hit)/10.,a,12,HOT,24,k+70);
+                    }
+                }
+                case 2 -> {
+                    double flip=ease((age-34)/12.),angle=flip*PI;
+                    Vec3 c=o.add(0,13,0);Vec3 axis=new Vec3(0,Math.cos(angle),0).add(d.scale(Math.sin(angle)));
+                    hourglass(c,d,axis,age,fade);
+                    if(age>=86&&age<116){annulus(o,d,0,29,.18,13,CYAN,fade*.22*(1-ease((age-101)/15.)));fragments(o,d,25,1-clamp((age-86)/30.),fade*.57,13,CYAN,48,28);}
+                }
+                case 3 -> {
+                    double u=ease(age/24.);marker(t,d,18, -age*.07,0,fade*.9);
+                    temporalDome(t,d,18,u,fade*.72,age<58?-age:age);
+                    for(int k=0;k<12;k++){
+                        double a=k*TAU/12-age*.04;Vec3 c=radial(t,d,a,14-10*ease((age-25)/33.));
+                        echoTitan(c,turn(d,a),u,fade*.19*(.55+.45*Math.sin(age*.23+k)));
+                        Vec3 high=c.add(0,6.8,0),low=radial(t,d,a+.28,Math.max(1,13-10*u)).add(0,.5,0);
+                        tube(low,high,.09,13,CYAN,fade*.55,6,age*.08);
+                    }
+                }
+                case 4 -> {
+                    for(int k=0;k<5;k++){
+                        Vec3 c=ChronosLaw.fractureCenter(o,d,k,age);double a=k*.9+age*.035;
+                        if(age<58){rift(c.add(0,5.4,0),turn(d,a),3.1,5.7,ease(age/28),fade,k+32);echoTitan(c.add(turn(d,a).scale(-.6)),turn(d,a),clamp(age/58),fade*.54);}
+                        if(age>=32)marker(ChronosLaw.fractureCenter(o,d,k,32),d,5.7,age*.025,k,fade*.84);
+                    }
+                }
+                case 5 -> {
+                    double u=ease(age/32);Vec3 c=t.add(0,16,0);
+                    if(age<=60){cosmicPortal(c,d,10.5,u,fade,age);for(int k=0;k<3;k++){Vec3 well=ChronosLaw.wellCenter(t,d,k);marker(well,d,11,-age*.09,k,fade*.75);eventHorizon(well.add(0,2,0),d,2.6,7,u,fade*.72,.4+u,VIOLET);}}
+                    else fragments(t,d,26,(age-60)/23.,fade,14,VIOLET,48,45);
+                }
+                case 6 -> {
+                    double u=ease(age/50.);double r=36*u;
+                    if(age<82){temporalDome(o,d,r,u,fade*.95,Math.min(age,52));for(int k=0;k<4;k++)gear(o.add(0,9+k*3,0),d,Math.max(2,8-k*1.3),Math.min(age,52)*(.035-k*.006),fade*.83);marker(o,d,36,Math.min(age,52)*.04,1,fade*.85);}
+                    else {for(int k=0;k<9;k++){double a=k*TAU/9;Vec3 at=radial(o,d,a,12+12*ease((age-82)/44.));rift(at.add(0,4+2*rnd(k,9),0),turn(d,a),1.8,4.8,1,fade*.66,k+56);}fragments(o,d,36,clamp((age-82)/85.),fade*.78,13,CYAN,64,77);}
+                }
+                case 7 -> {
+                    for(int k=0;k<3;k++){Vec3 c=ChronosLaw.ageCenter(o,t,d,k);marker(c,d,6,age*.035,k,fade*.88);double u=ease(age/60.);
+                        for(int j=0;j<8;j++){double ang=j*TAU/8;Vec3 at=radial(c,d,ang,2.7+1.8*rnd(j,k));double h=1.8+3*rnd(j,k+11);
+                            if(age<60){shard(at.add(0,h*.5,0),UP,.48*(1-.65*u),h*(1-.72*u),12,GOLD,fade*.76);timeClock(at.add(0,h+1,0),side(d),UP,.72,age*.04,fade*.48,false);}
+                            else {fragments(at,d,2.8,(age-60)/20.,fade*.75,12,HOT,10,k*8+j);}}
+                    }
+                }
+                case 8 -> {
+                    int k=age<32?0:age<52?1:2;Vec3 gap=BossGeometry.rotate(d,k*64);double a=Math.toRadians(38);
+                    angularWave(t,gap,19.35,20,a,TAU-a,2.4,12,GOLD,fade*.87);
+                    for(int j=0;j<8;j++){double ang=a+(TAU-2*a)*(j+.5)/8;Vec3 at=radial(t,gap,ang,14.6);echoTitan(at,turn(gap,ang),clamp((age%20)/20.),fade*.28);}
+                    marker(t,gap,new double[]{9,14,20}[k],age*.045,k,fade*.75);
+                }
+                case 9 -> {
+                    Vec3 c=o.add(0,13+3*ease(age/32.),0);double u=ease(age/26.);if(age<90){
+                        sphere(c,6.4*u,10,DARK,fade,.04);Vec3 up=UP;disk(c,side(d),up,9.7*u,1.5,age*.035,9,GOLD,fade*.85);
+                        timeClock(c,side(d),up,9.8*u,age*.026,fade*.75,false);timeClock(c,d,up,8.2*u,-age*.036,fade*.76,true);
+                        for(int j=0;j<12;j++){double a=j*TAU/12+age*.03;Vec3 at=radial(c,d,a,9.4).add(0,Math.sin(a)*1.8,0);shard(at,turn(d,a),.32,1.5,14,VIOLET,fade*.86);}
+                        annulus(o,d,0,26,.12,10,DARK,fade*.46);
+                    }else fragments(o,d,27,(age-90)/26.,fade,14,GOLD,48,100);
+                }
+            }
+            // Exact shared server zones. Waves are volumetric walls, with a gap where the server is safe.
+            for(int k=0;k<impacts.length;k++){
+                double e=age-impacts[k];if(e<0||e>15)continue;double u=ease(e/14.),alpha=fade*(1-ease(e/15.));
+                for(var z:i==1?ChronosLaw.gearZone(gearTargets[k]==null?null:gearTargets[k].subtract(bossPos).add(0,.12,0)):ChronosLaw.zones(i,k,o,t,d)){
+                    double r=z.inner()+(z.radius()-z.inner())*Math.max(.18,u);double min=Math.max(z.inner(),r-1.1),max=Math.max(min+.18,r);
+                    double gap=Math.toRadians(z.gapDegrees());Vec3 axis=z.gap();
+                    clockSector(z.center(),axis,min,max,gap,TAU-gap,u,alpha*.95,i==3);
+                    angularWave(z.center(),axis,min,max,gap,TAU-gap,2.6+2.3*Math.sin(u*PI),i==5||i==9?14:13,i==7?HOT:CYAN,alpha*.92);
+                    if(i==1||i==4||i==7)fragments(z.center(),axis,z.radius(),u,alpha,12,GOLD,24,k+80);
+                }
+            }
+        }
+        void marker(Vec3 c,Vec3 d,double r,double spin,int seed,double fade){
+            if(r<.5)return;annulus(c,d,r-.20,r+.16,.10,12,GOLD,fade*.94);
+            for(int k=0;k<40;k++){double a=k*TAU/40,b=(k+1.)*TAU/40;chronoCrest(radial(c,d,a,r).add(0,.18,0),radial(c,d,b,r).add(0,.18,0),.12,GOLD,fade*.95);}
+            for(int j=0;j<12;j++){double angle=j*TAU/12+spin;Vec3 A=radial(c,d,angle,r-.48).add(0,.19,0),B=radial(c,d,angle,r+.12).add(0,.19,0);tube(A,B,.08,12,WHITE,fade*.86,4,0);}
+        }
+        void gear(Vec3 c,Vec3 d,double r,double angle,double fade){
+            int N=96;double in=r*.58,thick=Math.max(.25,r*.14);
+            for(int j=0;j<N;j++){
+                double a=angle+j*TAU/N,b=angle+(j+1.)*TAU/N;double ra=r*(j%4==0||j%4==3?.82:1),rb=r*((j+1)%4==0||(j+1)%4==3?.82:1);
+                Vec3 A=radial(c,d,a,in),B=radial(c,d,b,in),C=radial(c,d,b,rb),D=radial(c,d,a,ra);
+                Vec3 a1=A.add(0,thick,0),b1=B.add(0,thick,0),c1=C.add(0,thick,0),d1=D.add(0,thick,0);
+                quad(A,B,C,D,0,0,1,1,12,GOLD,fade*.96);quad(a1,d1,c1,b1,0,0,1,1,12,GOLD,fade*.98);
+                quad(D,C,c1,d1,0,0,1,1,12,HOT,fade*.98);quad(B,A,a1,b1,0,0,1,1,12,GOLD,fade*.85);
+                if(j%4==1)chronoCrest(d1,c1,.06,WHITE,fade*.89);
+            }
+            for(int j=0;j<6;j++){double a=j*TAU/6+angle;Vec3 at=radial(c,d,a,r*.71).add(0,thick*.48,0);tube(c.add(0,thick*.48,0),at,r*.077,12,GOLD,fade*.98,6,0);}
+            sphere(c.add(0,thick*.55,0),r*.19,12,WHITE,fade,.04);
+        }
+        void hourglass(Vec3 c,Vec3 direction,Vec3 axis,double tick,double fade){
+            Vec3 u=side(direction),v=axis.cross(u).normalize();double h=5.7,r=3.8;
+            for(int sign:new int[]{-1,1}){
+                Vec3 cap=c.add(axis.scale(sign*h));disk(cap,u,v,r,.2,tick*.03,12,GOLD,fade*.95);int N=48;
+                for(int j=0;j<N;j++){double a=j*TAU/N,b=(j+1.)*TAU/N;Vec3 A=cap.add(u.scale(Math.cos(a)*r)).add(v.scale(Math.sin(a)*r)),B=cap.add(u.scale(Math.cos(b)*r)).add(v.scale(Math.sin(b)*r));Vec3 C=c.add(u.scale(Math.cos(b)*.45)).add(v.scale(Math.sin(b)*.45)),D=c.add(u.scale(Math.cos(a)*.45)).add(v.scale(Math.sin(a)*.45));quad(A,B,C,D,0,0,1,1,13,CYAN,fade*.36);if(j%8==0)tube(A,D,.11,12,GOLD,fade*.95,6,0);}
+                double flow=tick<40?clamp(tick/40.):1-clamp((tick-40)/46.);double fill=sign>0?1-flow:flow;Vec3 sand=c.add(axis.scale(sign*(.2+fill*(h-1))));disk(sand,u,v,Math.max(.2,r*fill*.85),.35,tick*.05,13,CYAN,fade*.95);
+            }
+            for(int j=0;j<22;j++){double f=((tick*(tick<40?.06:-.075)+j/22.)%1+1)%1;Vec3 at=c.add(axis.scale((f-.5)*h*1.8)).add(u.scale(Math.sin(j*2.4)*.28)).add(v.scale(Math.cos(j*2.4)*.28));shard(at,axis,.12,.7,13,CYAN,fade*.92);}
+        }
+        void temporalDome(Vec3 c,Vec3 d,double r,double u,double fade,double spin){
+            if(r<1)return;int N=48,M=9;
+            for(int i=0;i<N;i++)for(int j=0;j<M;j++){
+                double a=i*TAU/N+spin*.003,b=(i+1.)*TAU/N+spin*.003,p=j*PI/2/M,q=(j+1.)*PI/2/M;
+                double cap=r*.52;Vec3 A=radial(c,d,a,r*Math.cos(p)).add(0,cap*Math.sin(p),0),B=radial(c,d,b,r*Math.cos(p)).add(0,cap*Math.sin(p),0),C=radial(c,d,b,r*Math.cos(q)).add(0,cap*Math.sin(q),0),D=radial(c,d,a,r*Math.cos(q)).add(0,cap*Math.sin(q),0);
+                quad(A,B,C,D,0,0,1,1,13,CYAN,fade*(.10+.09*rnd(i,j)));if(i%8==0&&j%2==0)chronoCrest(A,D,.065,GOLD,fade*.70);
+            }
+            for(int k=0;k<3;k++)timeClock(c.add(0,1+k*1.4,0),d,side(d),Math.max(.1,r*(1-k*.14)),spin*.04*(k%2==0?1:-1),fade*.48,k%2==1);
+        }
+        void rift(Vec3 c,Vec3 d,double w,double h,double open,double fade,int seed){
+            Vec3 n=side(d);double W=w*Math.max(.08,open);int N=18;
+            for(int j=0;j<N;j++){double a=-1+2.*j/N,b=-1+2.*(j+1)/N;double x=W*Math.pow(Math.max(0,1-a*a),.52)*(.68+.32*rnd(seed,j)),y=W*Math.pow(Math.max(0,1-b*b),.52)*(.68+.32*rnd(seed,j+1));Vec3 A=c.add(n.scale(-x)).add(0,a*h,0),B=c.add(n.scale(-y)).add(0,b*h,0),C=c.add(n.scale(y)).add(0,b*h,0),D=c.add(n.scale(x)).add(0,a*h,0),back=d.scale(.65);
+                quad(A,B,C,D,0,j/(double)N,1,(j+1.)/N,14,VIOLET,fade*.95);quad(A.subtract(back),B.subtract(back),C.subtract(back),D.subtract(back),0,0,1,1,10,DARK,fade*.91);
+                quad(A,B,B.subtract(back),A.subtract(back),0,0,1,1,14,CYAN,fade*.86);quad(D,C,C.subtract(back),D.subtract(back),0,0,1,1,14,BLUE,fade*.90);
+                chronoCrest(A,B,.13,WHITE,fade*.97);chronoCrest(D,C,.13,GOLD,fade*.96);
+            }
+        }
+        void cosmicPortal(Vec3 c,Vec3 d,double r,double u,double fade,double tick){
+            double R=r*Math.max(.12,u);Vec3 n=side(d);sphere(c,R*.40,10,DARK,fade,.03);disk(c,d,n,R,2.1,tick*.04,4,VIOLET,fade*.83);
+            for(int j=0;j<3;j++){double a=tick*.015*(j%2==0?1:-1)+j;Vec3 axis=turn(d,a),up=side(axis).scale(.72).add(0,.68,0);timeClock(c,axis,up,R*(.71+j*.13),tick*.045,fade*.66,j==1);}
+            for(int k=0;k<18;k++){double a=k*TAU/18+tick*.045;Vec3 p=radial(c,d,a,R*(1+.12*rnd(k,4))).add(0,2*Math.sin(a*2),0);shard(p,turn(d,a),.35,.9+1.6*rnd(k,8),14,WHITE,fade*.82);}
+        }
+        void fragments(Vec3 c,Vec3 d,double r,double u,double fade,int mat,int tint,int count,int seed){
+            double q=clamp(u);for(int j=0;j<count;j++){double a=j*TAU/count+rnd(seed,j)*.12,dist=r*(.15+.85*q)*(.55+.45*rnd(seed+1,j));double y=.2+Math.sin(q*PI)*(1+4*rnd(j,seed));Vec3 at=radial(c,d,a,dist).add(0,y,0);shard(at,UP.add(turn(d,a).scale(.5)),.13+.22*rnd(j,seed+2),.4+1.15*rnd(j,seed+4),mat,tint,fade*(1-q*.55));}
+        }
+        void repeatingClock(Vec3 c,Vec3 d,double a,double fade){
+            for(int beat=0;beat<2;beat++){
+                double start=beat*20,alpha=envelope(a,start,start+9,.75,4);if(alpha<=.01)continue;
+                double u=clamp((a-start)/12.);Vec3 axis=beat==0?d:d.scale(-1);
+                clockSector(c,axis,.8,21,-PI/2,PI/2,u,fade*alpha,beat!=0);
+                // One great two-handed clock measures each of the opposed
+                // halves. Hands rotate reversed in the second beat.
+                Vec3 top=c.add(0,9.1,0);
+                timeClock(top,axis,side(axis).scale(.92).add(0,.40,0),5.7,age*.16+u*PI,fade*alpha,beat!=0);
+                for(int j=0;j<6;j++){
+                    double ang=-PI/2+PI*(j+.5)/6.;
+                    Vec3 at=radial(c,axis,ang,16.4).add(0,2.8+4*Math.sin(u*PI),0);
+                    timeClock(at,side(turn(axis,ang)),UP,1.12,u*TAU+j,fade*alpha*.85,beat!=0);
+                }
+            }
+        }
+        void reversedTime(Vec3 o,Vec3 d,double a,double fade,int count){
+            double u=clamp(a/24.),rewind=1-ease((a-21)/6.);
+            if(rewind>.01){
+                ruinsReversed(o,d,u,count,fade*rewind);
+                Vec3 at=o.add(0,8,0);timeClock(at,side(d),UP,3.5,age*.13+a*.2,fade*rewind,true);
+                timeClock(at.add(0,-1.7,0),d,side(d),2.3,age*.16,fade*rewind*.72,true);
+            }
+            double burst=envelope(a,24,35,.7,4);
+            if(burst>.01){double q=clamp((a-24)/14.);Vec3 axis=d.scale(-1);clockSector(o,axis,.8,21,-Math.toRadians(105),Math.toRadians(105),1-q,fade*burst,true);
+                for(int i=0;i<7;i++){
+                    double ang=Math.toRadians(-90+30*i);Vec3 p=radial(o,axis,ang,15.5*(1-.52*q)).add(0,2+3*Math.sin(q*PI),0);
+                    timeClock(p,side(turn(axis,ang)),UP,1.4,q*TAU+i,fade*burst*.82,true);
+                }}
+        }
+        void temporalAnchor(Vec3 q,Vec3 o,Vec3 d,double u,double fade,boolean trigger){
+            pastAnchor(q,o,d,u,trigger,fade);
+            Vec3 c=q.add(0,3.7,0);timeClock(c,side(d),UP,2.5,age*.05,fade*.86,trigger);
+            if(trigger){
+                timeClock(o.add(0,6.2,0),side(d),UP,2.4,age*.12,fade*.86,true);
+                ribbon(q.add(0,1.4,0),c,.48,TAU*1.3,13,WHITE,fade*.82,3);
+            }
+        }
+        void counterClock(Vec3 o,Vec3 d,double u,double fade){
+            clockSector(o,d,.8,18,-PI/2,PI/2,u,fade,false);
+            Vec3 c=o.add(d.scale(2.1)).add(0,6.4,0);
+            timeClock(c,side(d),UP,3.4+u,age*.19,fade*.97,true);
+            for(int k=0;k<8;k++){
+                double a=k*TAU/8+u*.4;Vec3 P=dialPoint(c,side(d),UP,a,3.8+2*u,0);
+                shard(P,P.subtract(c),.24,.84,12,WHITE,fade*.86);
+            }
+        }
+        void zeroHour(Vec3 c,Vec3 d,double a,double fade){
+            Vec3 top=c.add(0,14.8,0),n=side(d);
+            // A monument-sized astronomical clock with stacked working gears.
+            timeClock(top,d,n,8.6,age*.078+a*.19,fade*.98,false);
+            timeClock(top.add(0,-2.8,0),turn(d,.62),UP,5.5,age*.091-a*.18,fade*.75,true);
+            for(int sideSign:new int[]{-1,1}){
+                Vec3 p=top.add(n.scale(sideSign*8.7)).add(0,-2.0,0);
+                timeClock(p,d,UP,2.7,age*.13*sideSign,fade*.86,sideSign<0);
+            }
+            for(int beat=0;beat<3;beat++){
+                double start=3+20*beat,vis=envelope(a,start,start+5,.7,5.5);if(vis<=.01)continue;
+                double u=clamp((a-start)/10.),gap=Math.toRadians(30),alpha=fade*vis;Vec3 axis=turn(d,beat*Math.toRadians(35));
+                clockSector(c,axis,4.5,36,gap,PI-gap,u,alpha,beat==2);
+                clockSector(c,axis,4.5,36,PI+gap,TAU-gap,u,alpha,beat==2);
+                clockSector(c,axis,0,4.5,0,TAU,u,alpha,false);
+                for(int sideIndex=0;sideIndex<2;sideIndex++)for(int k=0;k<5;k++){
+                    double ang=sideIndex*PI+gap+(PI-2*gap)*(k+.5)/5.;
+                    Vec3 at=radial(c,axis,ang,20+(k%2)*9).add(0,4.8+2.6*Math.sin(u*PI),0);
+                    timeClock(at,side(turn(axis,ang)),UP,2.9,u*TAU+beat,alpha*.92,beat==2);
+                }
+            }
+        }
+        void acceleratedTime(Vec3 c,Vec3 d,double a,double fade){
+            double[] inner={.8,8,16},outer={12,24,34},angles={0,110,-110},width={90,100,100};
+            for(int beat=0;beat<3;beat++){
+                double start=beat*12,alpha=envelope(a,start,start+7,.7,4);if(alpha<=.01)continue;
+                double u=clamp((a-start)/11.),half=Math.toRadians(width[beat]);Vec3 axis=turn(d,Math.toRadians(angles[beat]));
+                clockSector(c,axis,inner[beat],outer[beat],-half,half,u,fade*alpha,false);
+                // Successively faster time-echoes and mechanical wheels rush
+                // through the actual damaging arc, not a straight slash.
+                for(int j=0;j<4;j++){
+                    double ang=-half*.82+half*1.64*clamp(u-j*.12);
+                    Vec3 at=radial(c,axis,ang,inner[beat]+(outer[beat]-inner[beat])*.70).add(0,2.3+j*.48,0);
+                    timeClock(at,side(turn(axis,ang)),UP,1.5+j*.22,age*.19*(1+beat)+j,fade*alpha*(.95-j*.15),false);
+                    if(j<3)humanEcho(at.add(0,-2.2,0),turn(axis,ang),1.9,fade*alpha*(.53-j*.12));
+                }
+            }
+        }
+        void timeLoop(Vec3 c,Vec3 d,double a,double fade,int rewound){
+            for(int beat=0;beat<2;beat++){
+                double start=beat==0?4:22,alpha=envelope(a,start,start+6,.75,5);if(alpha<=.01)continue;
+                double u=clamp((a-start)/11.);
+                for(int k=beat;k<8;k+=2){
+                    double A=k*PI/4,B=(k+1.)*PI/4;clockSector(c,d,4,25,A,B,u,fade*alpha,beat!=0);
+                    for(int j=0;j<2;j++){
+                        double ang=A+(B-A)*(j+.5)/2.;Vec3 at=radial(c,d,ang,14+j*5).add(0,4.4+j*1.7,0);
+                        timeClock(at,side(turn(d,ang)),UP,1.8+j*.45,age*.15+j,fade*alpha,beat!=0);
+                    }
+                }
+                clockSector(c,d,0,4,0,TAU,u,fade*alpha,beat!=0);
+                Vec3 top=c.add(0,9.25,0);
+                timeClock(top,turn(d,.32),side(turn(d,.32)).scale(.65).add(0,.76,0),4.4,age*.16,fade*alpha,beat!=0);
+                timeClock(top.add(0,2.6,0),turn(d,-.5),UP,3.3,age*.13,fade*alpha*.92,beat==0);
+                if(rewound>0)for(int j=0;j<Math.min(4,rewound);j++){Vec3 at=radial(c,d,j*TAU/Math.max(1,rewound),3).add(0,1,0);humanEcho(at,d,1.3,fade*alpha*.68);}
+            }
+        }
         void causalSever(Vec3 c,Vec3 d,double a,double fade){
             double u=clamp(a/16.),after=1-ease((a-7)/9.);
             // The past-position echo trails curve into the actual target disk.
@@ -281,9 +609,18 @@ final class OlympusAscendantVfx {
             // Two curved opposing danger fans. Both front/back 50-degree
             // escape wedges stay open outside the real r4.5 center disk.
             double gap=Math.toRadians(25),wave=.67+.16*Math.sin(age*.20);
-            curvedField(o,d,4.5,16,gap,PI-gap,s,fade*wave,true,2);
-            curvedField(o,d,4.5,16,PI+gap,TAU-gap,s,fade*wave,true,2);
-            curvedField(o,d,0,4.5,0,TAU,s,fade*wave,true,2);
+            clockSector(o,d,4.5,16,gap,PI-gap,s,fade*wave,false);
+            clockSector(o,d,4.5,16,PI+gap,TAU-gap,s,fade*wave,false);
+            clockSector(o,d,0,4.5,0,TAU,s,fade*wave,false);
+            timeClock(center.add(0,5.2,0),d,n,3.85,age*.03,fade*.85,false);
+            // Sand grains and clock shards suspended at different heights;
+            // time is locally arrested, not a billboard of particles.
+            for(int sideIndex=0;sideIndex<2;sideIndex++)for(int j=0;j<5;j++){
+                double ang=sideIndex*PI+gap+(PI-2*gap)*(j+.5)/5.;
+                Vec3 at=radial(o,d,ang,9.3+(j%2)*4.7).add(0,2.5+2.1*rnd(j,sideIndex),0);
+                timeClock(at,side(turn(d,ang)),UP,1.35,s*PI,fade*.78,true);
+                shard(at.add(0,.2,0),UP,.23,.64,13,TEAL,fade*.85);
+            }
         }
         void ruinsReversed(Vec3 o,Vec3 d,double s,int count,double fade){
             Vec3 center=o.add(0,3.2,0);

@@ -1,0 +1,42 @@
+{
+  "chronos.temporal_collapse.summon": {
+    "sounds": [
+      {
+        "name": "everterra_next:chronos/summon",
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "chronos.temporal_collapse.tick": {
+    "sounds": [
+      {
+        "name": "everterra_next:chronos/tick",
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "chronos.temporal_collapse.contract": {
+    "sounds": [
+      {
+        "name": "everterra_next:chronos/contract",
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "chronos.temporal_collapse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chronos/impact",
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "chronos.temporal_collapse.implode": {
+    "sounds": [
+      {
+        "name": "everterra_next:chronos/implode",
+        "attenuation_distance": 38
+      }
+    ]
+  }
+}

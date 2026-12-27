@@ -101,7 +101,7 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     @Override public State createRenderState(){return new State();}
     public static final class State extends EntityRenderState {Frame frame;PoseLayer layer;}
     static record Frame(boolean chaos,int phase,int attack,double tick,int duration,int windup,int active,
-                        double age,float yaw,float walk,float speed,float bank,float accel,int light,int hurt,int death,int transition,int intro,int introDuration,boolean guard,Vec3 pos,Vec3 origin,Vec3 target,Vec3 direction,Vec3 ritualAnchor,int effectCount,boolean counterTriggered,boolean anchorTriggered,Vec3 swapOrigin,Vec3 swapDestination){
+                        double age,float yaw,float walk,float speed,float bank,float accel,int light,int hurt,int death,int transition,int intro,int introDuration,boolean guard,Vec3 pos,Vec3 origin,Vec3 target,Vec3 direction,Vec3 ritualAnchor,int effectCount,boolean counterTriggered,boolean anchorTriggered,Vec3 swapOrigin,Vec3 swapDestination,Vec3[] gearTargets){
         boolean casting(){return attack>=0&&duration>0;}
         double warm(){return casting()?clamp(tick/Math.max(1,windup)):0;}
         double hit(){return casting()?clamp((tick-windup)/Math.max(1,active)):0;}
@@ -129,7 +129,7 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
         state.frame=new Frame(entity.isChaos(),entity.phase(),index,castTick,
                 entity.attackDuration(),entity.windupTicks(),entity.activeTicks(),state.ageInTicks,motion.yaw,
                 (float)motion.stride,(float)motion.speed,(float)motion.bank,(float)motion.accel,state.lightCoords,
-                entity.hurtTime,entity.deathTime,entity.transitionTicks(),entity.introTicks(),entity.introDuration(),entity.guardActive(),pos,origin,target,dir,entity.ritualAnchor(),entity.effectCount(),entity.counterTriggered(),entity.anchorTriggered(),entity.swapOrigin(),entity.swapDestination());
+                entity.hurtTime,entity.deathTime,entity.transitionTicks(),entity.introTicks(),entity.introDuration(),entity.guardActive(),pos,origin,target,dir,entity.ritualAnchor(),entity.effectCount(),entity.counterTriggered(),entity.anchorTriggered(),entity.swapOrigin(),entity.swapDestination(),entity.gearTargets());
         state.layer=motion.pose(state.frame);
     }
     @Override protected AABB getBoundingBoxForCulling(OlympusBossEntity e,float partial){
@@ -151,7 +151,10 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
             // No shield bubble or preparatory floor diagram. Natural charge
             // and active spell geometry are in-world, not an explicit warning HUD.
             if(f.intro()>0)nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(OlympusBossSpectralVisual.TEXTURE),(p,v)->OlympusBossSpectralVisual.draw(p,v,f,eye));
-            if(f.casting())nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(OlympusAscendantVfx.TEXTURE),(p,v)->{OlympusAscendantVfx.draw(p,v,f,eye);cueFrames++;});
+            if(f.casting()&&!f.chaos()&&f.attack()==com.everterra.next.boss.TemporalCollapse.INDEX){
+                final Vec3 relative=f.target().subtract(f.pos());
+                nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CollapseVisual.TEXTURE),(p,v)->{CollapseVisual.draw(p,v,relative,f.tick(),eye);cueFrames++;});
+            }else if(f.casting())nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(f.chaos()?OlympusAscendantVfx.TEXTURE:OlympusAscendantVfx.TIME_TEXTURE),(p,v)->{OlympusAscendantVfx.draw(p,v,f,eye);cueFrames++;});
             if(f.transition()>0||f.intro()>0)nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(p,v)->{OlympusBossCues.draw(p.pose(),v,f,eye);cueFrames++;});
         }
         super.submit(s,pose,nodes,camera);

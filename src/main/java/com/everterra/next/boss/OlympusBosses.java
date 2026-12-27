@@ -44,7 +44,14 @@ public final class OlympusBosses {
         Block b=Registry.register(BuiltInRegistries.BLOCK,key,new AltarBlock(chaos,BlockBehaviour.Properties.of().strength(-1f,3600000f).pushReaction(PushReaction.IMMOVEABLE).lightLevel(s->10).sound(SoundType.AMETHYST).setId(key)));
         Registry.register(BuiltInRegistries.ITEM,itemKey,new BlockItem(b,new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));return b;
     }
+    static Holder<net.minecraft.world.effect.MobEffect> AGE_ERASURE;
+    static final Map<String,SoundEvent> COLLAPSE_SOUNDS=new HashMap<>();
     public static void register(){
+        AGE_ERASURE=Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,id("age_erasure"),new net.minecraft.world.effect.MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL,0xc7a56b){});
+        for(String cue:List.of("summon","tick","contract","impact","implode")){
+            Identifier key=id("chronos.temporal_collapse."+cue);
+            COLLAPSE_SOUNDS.put(cue,Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createVariableRangeEvent(key)));
+        }
         CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",3.4f,3.6f);
         FabricDefaultAttributeRegistry.register(CHRONOS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(LEGACY_CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
         CRONUS_ALTAR=altar("altar_of_succession",false);CHAOS_ALTAR=altar("altar_of_the_first_gap",true);

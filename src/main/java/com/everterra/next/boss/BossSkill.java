@@ -6,15 +6,16 @@ public record BossSkill(String name,int phase,int windup,int active,int recovery
     public boolean activeNow(int age){return age>=windup&&age<windup+active;}
     // All non-ultimate signatures are accessible immediately; phase III unlocks the battlefield ultimate.
     public static final BossSkill[] CRONUS={
-        new BossSkill("Causal Sever",1,8,16,6,44,.8,26,9),
-        new BossSkill("Mortal Pendulum",1,11,34,8,70,.8,19,8),
-        new BossSkill("Hourglass Dominion",1,9,38,7,85,.8,18,7),
-        new BossSkill("Ruins Reversed",1,10,36,8,100,.8,19,7),
-        new BossSkill("Past Anchor",1,8,64,8,140,.8,24,7),
-        new BossSkill("Phase Riposte",1,10,22,7,70,.8,16,8),
-        new BossSkill("Epoch Verdict",3,15,48,12,178,.8,36,10),
-        new BossSkill("March of Lost Ages",1,10,34,8,82,.8,33,8),
-        new BossSkill("Shattered Continuum",1,12,32,9,96,.8,25,8)
+        new BossSkill("Temporal Collapse",2,TemporalCollapse.IMPACT,TemporalCollapse.END_FIELD-TemporalCollapse.IMPACT,TemporalCollapse.END-TemporalCollapse.END_FIELD,TemporalCollapse.COOLDOWN,1,28,10),
+        new BossSkill("Clockwork Judgment",1,24,64,16,155,.8,26,9),
+        new BossSkill("Hourglass Cataclysm",1,32,82,14,190,.8,29,9),
+        new BossSkill("Reversal Domain",1,36,30,16,160,.8,25,8),
+        new BossSkill("Broken Timeline",1,32,40,14,170,.8,29,8),
+        new BossSkill("Cosmic Time Rift",2,32,46,14,240,.8,30,8),
+        new BossSkill("Absolute Time Zero",3,64,80,30,420,.8,36,10),
+        new BossSkill("Age Erasure",1,28,48,15,150,.8,30,8),
+        new BossSkill("Infinite Loop",1,20,60,16,185,.8,28,8),
+        new BossSkill("Chrono Eclipse",2,18,86,12,260,.8,30,9)
     };
     public static final BossSkill[] CHAOS={
         new BossSkill("Indeterminate Rift",1,9,18,7,43,.8,34,9),

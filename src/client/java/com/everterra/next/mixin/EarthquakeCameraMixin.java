@@ -14,6 +14,8 @@ abstract class EarthquakeCameraMixin {
     @Inject(method="extractRenderState(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/DeltaTracker;)V",at=@At("TAIL"))
     private void everterra$earthquake(CameraRenderState camera,DeltaTracker delta,CallbackInfo ci){
         if(camera==null||camera.pos==null||camera.viewRotationMatrix==null)return;
+        com.everterra.next.client.CollapseVisual.shake(camera);
+        com.everterra.next.client.ChronosLawCamera.shake(camera);
         var shake=OlympianEarthquakeVisual.shake(camera.pos,camera.cameraEntityPartialTicks);
         if(shake.lengthSqr()<.0001)return;
         camera.viewRotationMatrix.rotateLocalX((float)Math.toRadians(shake.x)).rotateLocalZ((float)Math.toRadians(shake.z));

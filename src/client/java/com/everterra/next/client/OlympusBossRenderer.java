@@ -93,7 +93,8 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     public static long geometryFrames(){return geometryFrames;}
     public static long cueFrames(){return cueFrames;}
     public static void register(){
-        EntityRenderers.register(OlympusBosses.CRONUS,OlympusBossRenderer::new);
+        EntityRenderers.register(OlympusBosses.CHRONOS,OlympusBossRenderer::new);
+        EntityRenderers.register(OlympusBosses.LEGACY_CRONUS,OlympusBossRenderer::new);
         EntityRenderers.register(OlympusBosses.CHAOS,OlympusBossRenderer::new);
     }
     public OlympusBossRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=1.25f;shadowStrength=.65f;}
@@ -138,7 +139,13 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector nodes,CameraRenderState camera){
         final Frame f=s.frame;final PoseLayer layer=s.layer;
         if(f!=null&&!s.isInvisible){
-            nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ATLAS), (p,v)->{OlympusBossModels.draw(p,v,f,layer==null?null:layer.arms(),layer==null?f.effort():layer.effort(),layer==null?OlympusBossModels.sampleBody(f):layer.body(),layer==null?f.age()*.041:layer.orbit());geometryFrames++;});
+            if(f.chaos())nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ATLAS), (p,v)->{OlympusBossModels.draw(p,v,f,layer==null?null:layer.arms(),layer==null?f.effort():layer.effort(),layer==null?OlympusBossModels.sampleBody(f):layer.body(),layer==null?f.age()*.041:layer.orbit());geometryFrames++;});
+            else {
+                final var rig=ChronosBossModel.rig(f,layer==null?null:layer.arms(),layer==null?OlympusBossModels.sampleBody(f):layer.body());
+                nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ChronosBossModel.ATLAS),(p,v)->{ChronosBossModel.draw(p,v,f,rig,0);geometryFrames++;});
+                nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucent(ChronosBossModel.ATLAS),(p,v)->ChronosBossModel.draw(p,v,f,rig,1));
+                nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ChronosBossModel.GLOW),(p,v)->ChronosBossModel.draw(p,v,f,rig,2));
+            }
             if(f.chaos())nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(p,v)->OlympusBossCues.atmosphere(p.pose(),v,f));
             final Vec3 eye=camera.pos.subtract(f.pos());
             // No shield bubble or preparatory floor diagram. Natural charge
@@ -150,4 +157,3 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
         super.submit(s,pose,nodes,camera);
     }
 }
-

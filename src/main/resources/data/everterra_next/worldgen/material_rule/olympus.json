@@ -19,7 +19,7 @@
                   "type": "minecraft:condition",
                   "if_true": {
                     "type": "minecraft:biome",
-                    "biome_is": "everterra_next:olympus_cronus_citadel"
+                    "biome_is": "everterra_next:olympus_chronos_citadel"
                   },
                   "then_run": {
                     "type": "minecraft:sequence",
@@ -1157,7 +1157,7 @@
                   "type": "minecraft:condition",
                   "if_true": {
                     "type": "minecraft:biome",
-                    "biome_is": "everterra_next:olympus_cronus_citadel"
+                    "biome_is": "everterra_next:olympus_chronos_citadel"
                   },
                   "then_run": {
                     "type": "minecraft:sequence",

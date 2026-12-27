@@ -36,15 +36,15 @@ import java.util.function.Consumer;
  * invisible wall, block entity tick or fake display entities. */
 public final class OlympianStatues {
     public enum God {
-        ZEUS,POSEIDON,HADES,ATHENA,APOLLO,HERMES,HERA,HESTIA,ARES,ARTEMIS,HEPHAESTUS,APHRODITE,DEMETER,DIONYSUS,CHAOS,CRONUS,ANANKE;
+        ZEUS,POSEIDON,HADES,ATHENA,APOLLO,HERMES,HERA,HESTIA,ARES,ARTEMIS,HEPHAESTUS,APHRODITE,DEMETER,DIONYSUS,CHAOS,CRONUS,ANANKE,CHRONOS;
         public String id(){return "statue_"+name().toLowerCase(Locale.ROOT);}
     }
     public static final IntegerProperty PART=IntegerProperty.create("part",0,249);
     public static final IntegerProperty HADES_PART=IntegerProperty.create("part",0,769);
     public static final IntegerProperty CHAOS_PART=IntegerProperty.create("part",0,349);
-    public static int partCapacity(God god){return god==God.HADES?770:god==God.CHAOS?350:250;}
+    public static int partCapacity(God god){return god==God.HADES||god==God.CHRONOS?770:god==God.CHAOS?350:250;}
     public static int partId(BlockState state){return state.hasProperty(HADES_PART)?state.getValue(HADES_PART):state.hasProperty(CHAOS_PART)?state.getValue(CHAOS_PART):state.getValue(PART);}
-    private static IntegerProperty partProperty(God god){return god==God.HADES?HADES_PART:god==God.CHAOS?CHAOS_PART:PART;}
+    private static IntegerProperty partProperty(God god){return god==God.HADES||god==God.CHRONOS?HADES_PART:god==God.CHAOS?CHAOS_PART:PART;}
     private static final int[][] OUTER=outerOffsets();
     private static int[][] outerOffsets(){
         var result=new int[52][2];int i=0;
@@ -86,7 +86,7 @@ public final class OlympianStatues {
             case APHRODITE->{buff(p,MobEffects.REGENERATION,20,1);buff(p,MobEffects.LUCK,65,0);yield "Regeneration II (20s) + Luck I (65s)";}
             case DEMETER->{buff(p,MobEffects.SATURATION,3,0);buff(p,MobEffects.REGENERATION,28,0);yield "Saturation + Regeneration I (28s)";}
             case DIONYSUS->{buff(p,MobEffects.LUCK,60,1);buff(p,MobEffects.ABSORPTION,40,0);yield "Luck II (60s) + Absorption I (40s)";}
-            case CRONUS->{buff(p,MobEffects.RESISTANCE,45,1);buff(p,MobEffects.SLOW_FALLING,30,0);yield "Titan Endurance: Resistance II (45s) + Slow Falling (30s)";}
+            case CRONUS,CHRONOS->{buff(p,MobEffects.RESISTANCE,45,1);buff(p,MobEffects.SLOW_FALLING,30,0);yield "Eternal Moment: Resistance II (45s) + Slow Falling (30s)";}
             case ANANKE->{buff(p,MobEffects.LUCK,60,1);buff(p,MobEffects.RESISTANCE,35,0);yield "Fatebound: Luck II (60s) + Resistance I (35s)";}
             case CHAOS->{
                 int fate=l.getRandom().nextInt(3);
@@ -108,7 +108,7 @@ public final class OlympianStatues {
         times.put(god,now+PRAYER_GOD_TICKS);map.put(p.getUUID(),new PrayerState(now+PRAYER_GLOBAL_TICKS,times));
         if(!p.isCreative())offering.shrink(1);
         String effect=bless(level,p,god);
-        p.sendOverlayMessage(Component.literal(god.name()+" grants "+effect));
+        p.sendOverlayMessage(Component.literal((god==God.CRONUS?"CHRONOS":god.name())+" grants "+effect));
         level.sendParticles(god==God.CHAOS?ParticleTypes.PORTAL:ParticleTypes.ENCHANT,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,24,.55,.65,.55,.025);
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -121,13 +121,13 @@ public final class OlympianStatues {
             var id=Identifier.fromNamespaceAndPath(EverTerraNext.MOD_ID,god.id());
             var key=ResourceKey.create(Registries.BLOCK,id);
             var props=BlockBehaviour.Properties.of().strength(4.5f,1200f).sound(SoundType.STONE).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.IMMOVEABLE).setId(key);
-            var block=god==God.HADES?new HadesStatueBlock(props):god==God.CHAOS?new ChaosStatueBlock(props):new StatueBlock(god,props);
+            var block=god==God.HADES||god==God.CHRONOS?new HadesStatueBlock(god,props):god==God.CHAOS?new ChaosStatueBlock(props):new StatueBlock(god,props);
             Registry.register(BuiltInRegistries.BLOCK,key,block);BLOCKS.put(god,block);
             var ikey=ResourceKey.create(Registries.ITEM,id);
             var item=new StatueItem(block,new Item.Properties().setId(ikey).useBlockDescriptionPrefix().stacksTo(16).rarity(Rarity.RARE));
             Registry.register(BuiltInRegistries.ITEM,ikey,item);ITEMS.put(god,item);
         }
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(o->{for(God god:God.values())o.accept(item(god));});
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(o->{for(God god:God.values())if(god!=God.CRONUS)o.accept(item(god));});
     }
     private static int localX(int part){return part>=250?OUTER[(part-250)%52][0]:part%5-2;}
     private static int localZ(int part){return part>=250?OUTER[(part-250)%52][1]:part<150?part/5%3-1:((part-150)%10<5?-2:2);}
@@ -261,7 +261,7 @@ public final class OlympianStatues {
         }
     }
     private static final class HadesStatueBlock extends StatueBlock {
-        HadesStatueBlock(Properties props){super(God.HADES,props);}
+        HadesStatueBlock(God god,Properties props){super(god,props);}
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(HADES_PART,FACING);}
     }
     private static final class ChaosStatueBlock extends StatueBlock {
@@ -276,7 +276,7 @@ public final class OlympianStatues {
             if(player==null||!context.canPlace())return InteractionResult.FAIL;
             if(!(world instanceof ServerLevel level))return InteractionResult.SUCCESS;
             if(!OlympianStatues.place(level,context.getClickedPos(),statue.god,context.getHorizontalDirection().getOpposite(),player)){
-                if(player instanceof ServerPlayer sp)sp.sendOverlayMessage(Component.literal(statue.god==God.HADES?"Hades needs a solid floor and an empty 11 x 7 x 10 space.":statue.god==God.CHAOS?"Chaos needs a solid floor and an empty 7 x 5 x 10 space.":"A statue needs a solid floor and an empty 5 x 5 x 10 space."));
+                if(player instanceof ServerPlayer sp)sp.sendOverlayMessage(Component.literal(statue.god==God.CHRONOS?"Chronos needs a solid floor and an empty 11 x 7 x 10 space.":statue.god==God.HADES?"Hades needs a solid floor and an empty 11 x 7 x 10 space.":statue.god==God.CHAOS?"Chaos needs a solid floor and an empty 7 x 5 x 10 space.":"A statue needs a solid floor and an empty 5 x 5 x 10 space."));
                 return InteractionResult.FAIL;
             }
             context.getItemInHand().consume(1,player);

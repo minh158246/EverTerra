@@ -18,8 +18,8 @@ import java.util.*;
  * Every chunk writes its own columns, including the multiblock statues. Architecture and chest placements are deterministic. */
 public final class OlympusTemples {
     private OlympusTemples(){}
-    public static final String[] IDS={"pantheon","athena","poseidon","apollo","hera","chaos","cronus"};
-    public static final String[] NAMES={"Grand Olympian Pantheon","Citadel of Athena","Oracle of the Earthshaker","Theatre of Apollo and Hermes","Tholos of Hera and Hestia","Primordial Sanctum of Chaos","Citadel of the Titan King Cronus"};
+    public static final String[] IDS={"pantheon","athena","poseidon","apollo","hera","chaos","chronos"};
+    public static final String[] NAMES={"Grand Olympian Pantheon","Citadel of Athena","Oracle of the Earthshaker","Theatre of Apollo and Hermes","Tholos of Hera and Hestia","Primordial Sanctum of Chaos","Citadel of Primordial Time, Chronos"};
     private record Chest(int x,int y,int z,String loot){}
     public record Statue(int x,int y,int z,OlympianStatues.God god,Direction facing){}
     private record Hall(int cx,int cz,int rx,int rz,int shaft,int top,int roofRise,int base,int roofType){}
@@ -40,8 +40,8 @@ public final class OlympusTemples {
     public static void register(){
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{
             var locate=Commands.literal("locate");
-            for(int i=0;i<IDS.length;i++){final int kind=i;
-                locate.then(Commands.literal(IDS[kind]).executes(ctx->{
+            for(int i=0;i<IDS.length+1;i++){final int kind=Math.min(i,IDS.length-1);String command=i==IDS.length?"cronus":IDS[kind];
+                locate.then(Commands.literal(command).executes(ctx->{
                     var source=ctx.getSource();var s=nearest(source.getLevel(),BlockPos.containing(source.getPosition()),kind,131072);
                     if(s==null){source.sendFailure(Component.literal("No accessible "+NAMES[kind]+" in the search area."));return 0;}
                     int approach=s.z()+Math.max(8,s.rz()-3);
@@ -89,7 +89,7 @@ public final class OlympusTemples {
         var z=Direction.SOUTH;var e=Direction.EAST;var w=Direction.WEST;
         if(s.kind()==5)return List.of(new Statue(0,5,-42,OlympianStatues.God.CHAOS,z),new Statue(-28,1,-42,OlympianStatues.God.ANANKE,z),
             new Statue(-60,2,-12,OlympianStatues.God.ZEUS,e),new Statue(60,2,-12,OlympianStatues.God.POSEIDON,w),new Statue(20,2,43,OlympianStatues.God.HADES,Direction.NORTH));
-        if(s.kind()==6)return List.of(new Statue(0,5,-38,OlympianStatues.God.CRONUS,z));
+        if(s.kind()==6)return List.of(new Statue(0,5,-38,OlympianStatues.God.CHRONOS,z));
         if(s.kind()==0)return List.of(
             new Statue(-4,5,-14,OlympianStatues.God.ZEUS,z),new Statue(4,5,-14,OlympianStatues.God.HERA,z),
             new Statue(-14,5,-13,OlympianStatues.God.ATHENA,e),new Statue(14,5,-13,OlympianStatues.God.POSEIDON,w),
@@ -293,6 +293,13 @@ public final class OlympusTemples {
         // Rear shrine floor, with two courses of descending steps.
         if(y>=1&&y<=4&&ax<=13-y&&z>=-40&&z<=-35-(y-1)/2){
             boolean edge=ax==13-y||z==-35-(y-1)/2;return edge?Palette.COPPER:y==4?Palette.TUFF:Palette.DARK;
+        }
+        // Recessed Chronos shrine. Open the wall in front of the physical
+        // sculpture; the rear remains a dark bronze frame outside the duel floor.
+        if(ax<=8&&z>=-41&&z<=-35&&y>=1&&y<=19){
+            if(z==-41||ax>=7||y>=17)return y==17||ax==7?Palette.COPPER:Palette.DEEP;
+            if(y<=4&&z<=-36)return y==4?Palette.TUFF:Palette.DARK;
+            return Palette.AIR;
         }
         // Cyclopean outer walls, towering antique-bronze buttresses and crenellations.
         if(y>=1&&y<=19&&((ax>=57&&ax<=60&&az<=39)||(az>=36&&az<=39&&ax<=60))){
@@ -629,7 +636,7 @@ public final class OlympusTemples {
                     BlockState block=layout(s,halls,lx,dy,lz);
                     for(var st:statues){
                         int sx=Math.abs(lx-st.x),sz=Math.abs(lz-st.z);
-                        boolean monument=st.god==OlympianStatues.God.HADES, cosmic=st.god==OlympianStatues.God.CHAOS; int pedestalX=monument?6:cosmic?4:2,pedestalZ=monument||cosmic?3:2,stanchion=monument?6:cosmic?4:3; if(dy==st.y-1&&sx<=pedestalX&&sz<=pedestalZ)block=sx==pedestalX&&sz==pedestalZ?Palette.LIGHT:s.kind()==5?Palette.OBSIDIAN:s.kind()==6?Palette.TUFF:Palette.CHISEL;
+                        boolean monument=st.god==OlympianStatues.God.HADES||st.god==OlympianStatues.God.CHRONOS, cosmic=st.god==OlympianStatues.God.CHAOS; int pedestalX=monument?6:cosmic?4:2,pedestalZ=monument||cosmic?3:2,stanchion=monument?6:cosmic?4:3; if(dy==st.y-1&&sx<=pedestalX&&sz<=pedestalZ)block=sx==pedestalX&&sz==pedestalZ?Palette.LIGHT:s.kind()==5?Palette.OBSIDIAN:s.kind()==6?Palette.TUFF:Palette.CHISEL;
                         // Illuminated votive stanchions flank the pedestal and carry light up the sculpture.
                         if(dy>=st.y&&dy<=st.y+4){
                             boolean side=st.facing.getAxis()==Direction.Axis.Z?sx==stanchion&&sz==0:sz==stanchion&&sx==0;
@@ -646,7 +653,7 @@ public final class OlympusTemples {
             }
             // Each statue writes only the pieces owned by this generation chunk.
             for(var st:statues){
-                int reach=st.god==OlympianStatues.God.HADES?15:12; if(Math.abs(c.getMiddleBlockX()-(s.x()+st.x))>reach||Math.abs(c.getMiddleBlockZ()-(s.z()+st.z))>reach)continue;
+                int reach=st.god==OlympianStatues.God.HADES||st.god==OlympianStatues.God.CHRONOS?15:12; if(Math.abs(c.getMiddleBlockX()-(s.x()+st.x))>reach||Math.abs(c.getMiddleBlockZ()-(s.z()+st.z))>reach)continue;
                 changed|=OlympianStatues.place(world,new BlockPos(s.x()+st.x,s.y()+st.y,s.z()+st.z),st.god,st.facing);
             }
         }

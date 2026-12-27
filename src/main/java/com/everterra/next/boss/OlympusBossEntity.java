@@ -135,7 +135,7 @@ public final class OlympusBossEntity extends PathfinderMob {
     public int confirmedHits(){return confirmedHits;}
     public boolean debug(){return debug;}
     public BlockPos home(){return home;}
-    public String title(){return isChaos()?"Chaos, Primordial Void":"Cronus, Titan King";}
+    public String title(){return isChaos()?"Chaos, Primordial Void":"Chronos, Primordial Time";}
     @Override public boolean removeWhenFarAway(double d){return false;}
     @Override public void checkDespawn(){} // encounters manage their own reset (including peaceful).
     @Override public boolean canBeAffected(MobEffectInstance e){return !e.is(MobEffects.SLOWNESS)&&!e.is(MobEffects.WEAKNESS)&&super.canBeAffected(e);}

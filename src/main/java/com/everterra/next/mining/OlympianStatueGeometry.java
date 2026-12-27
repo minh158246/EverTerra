@@ -19,6 +19,7 @@ final class OlympianStatueGeometry {
   case DIONYSUS -> dionysus();
   case CHAOS -> chaos();
   case CRONUS -> cronus();
+  case CHRONOS -> ChronosStatueGeometry.boxes();
   case ANANKE -> ananke();
  };}
  private static int[][][] zeus(){var a=new int[250][][];zeus_0(a);zeus_1(a);zeus_2(a);zeus_3(a);zeus_4(a);zeus_5(a);zeus_6(a);zeus_7(a);zeus_8(a);zeus_9(a);return a;}

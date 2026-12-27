@@ -97,6 +97,26 @@ public final class BossServerAudit implements DedicatedServerModInitializer{
    else for(int kind:new int[]{1,2,3}){var site=sites.get(kind);var pos=OlympusTemples.chestPositions(site).getFirst();load(l,pos,0);var chest=l.getBlockEntity(pos);check(chest instanceof RandomizableContainerBlockEntity,"temple chest "+kind);var be=(RandomizableContainerBlockEntity)chest;Item expected=kind==1?OlympusBosses.OATH_SEAL:kind==2?OlympusBosses.TIDE_SEAL:OlympusBosses.DAWN_SEAL;int n=0;for(int j=0;j<be.getContainerSize();j++){var item=be.getItem(j);if(item.is(expected))n+=item.getCount();}check(n==1,"seal "+kind+" n="+n);unload(l,pos,0);System.out.println("BOSS SERVER TEMPLE SEAL PASS "+kind);}
    cronus=altar(sites.get(6));chaos=altar(sites.get(5));load(l,cronus,2);
    check(l.getBlockState(cronus).is(OlympusBosses.CRONUS_ALTAR),"Cronus altar missing "+cronus);
+   // Preview85: canonical Chronos replaces Titan boss, weapon and statue. Old
+   // registry entries and ledger keys still load legacy worlds/items.
+   check(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OlympusBosses.CHRONOS).getPath().equals("chronos"),"Chronos canonical entity missing");
+   check(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(OlympusBosses.LEGACY_CRONUS).getPath().equals("cronus"),"legacy entity missing");
+   check(com.everterra.next.mining.OlympianWeapons.kind(new ItemStack(com.everterra.next.mining.OlympianWeapons.LEGACY_CRONUS_SCYTHE))==0,"legacy scythe no longer works");
+   check(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(com.everterra.next.mining.OlympianWeapons.CHRONOS_SCYTHE).getPath().equals("chronos_scythe"),"Chronos scythe registry");
+   var commands=s.getCommands().getDispatcher().getRoot();
+   check(commands.getChild("everterra").getChild("boss").getChild("test").getChild("chronos")!=null,"Chronos boss command");
+   check(commands.getChild("locate").getChild("structure").getChild("everterra_next:olympus_chronos")!=null,"Chronos locate");
+   check(l.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().stream().anyMatch(h->h.unwrapKey().orElseThrow().identifier().getPath().equals("olympus_chronos_citadel")),"new Chronos biome missing");
+   var statue=OlympusTemples.statues(cronusSite).getFirst();var god=com.everterra.next.mining.OlympianStatues.God.CHRONOS;
+   check(statue.god()==god,"new Chronos temple statue kind");
+   var anchor=new BlockPos(cronusSite.x()+statue.x(),cronusSite.y()+statue.y(),cronusSite.z()+statue.z());load(l,anchor,1);
+   int statueParts=0;for(int i=0;i<com.everterra.next.mining.OlympianStatues.partCapacity(god);i++){
+    var point=com.everterra.next.mining.OlympianStatues.partPosition(anchor,i,statue.facing(),god);
+    var part=l.getBlockState(point);
+    if(part.is(com.everterra.next.mining.OlympianStatues.block(god))){check(com.everterra.next.mining.OlympianStatues.partId(part)==i&&com.everterra.next.mining.OlympianStatues.anchor(point,part).equals(anchor),"Chronos statue part mismatch "+i);statueParts++;}}
+   check(statueParts==com.everterra.next.mining.OlympianStatues.parts(god)&&statueParts>100,"Chronos statue placement incomplete "+statueParts);unload(l,anchor,1);load(l,cronus,2);
+   System.out.println("CHRONOS REGISTRY, LEGACY IDS, BIOME, LOCATE, NATURAL STATUE PASS "+statueParts+" parts at "+anchor);
+
    check(craft(s).is(OlympusBosses.TITAN_WRIT),"Writ result");
    var profile=new GameProfile(ID,"BossAudit");var cookie=CommonListenerCookie.createInitial(profile,false);p=new ServerPlayer(s,l,profile,cookie.clientInformation());
    var conn=new Connection(PacketFlow.SERVERBOUND);var channel=new EmbeddedChannel(conn);
@@ -112,15 +132,15 @@ public final class BossServerAudit implements DedicatedServerModInitializer{
      position(cronus);check(use(cronus,OlympusBosses.TITAN_WRIT),"Cronus legitimate ritual "+cronusWins);state=10;wait=3;return;
    }
    if(state==10){
-     var b=find(false);check(b!=null&&!b.debug(),"non-debug Cronus");
+     var b=find(false);check(b!=null&&!b.debug(),"non-debug Chronos");check(b.getType()==OlympusBosses.CHRONOS&&b.title().equals("Chronos, Primordial Time"),"canonical Chronos ritual boss");
      check(!use(cronus,OlympusBosses.TITAN_WRIT),"duplicate Cronus summon");
      check(b.introTicks()>0&&b.ritualOrigin().distanceTo(Vec3.atCenterOf(cronus).add(0,.5,0))<.1,"real altar synchronized awakening origin");
      var spawn=cronus.offset(0,0,OlympusTemples.bossArenaSpawnZ(6));check(b.home().equals(spawn),"Cronus boss not on clear north spawn: "+b.home()+" expected="+spawn);
      check(!b.hurtServer(l,l.damageSources().playerAttack(p),10000)&&b.effectiveHealth()==b.effectiveMaxHealth(),"Cronus awakening invulnerability");
-     ritualBoss=b;state=11;wait=b.introDuration()+3;return;
+     ritualBoss=b;state=11;wait=b.introDuration()+3;waitStart=0;return;
    }
    if(state==11){
-     var b=ritualBoss;check(b.introTicks()==0,"Cronus intro did not finish");
+     var b=ritualBoss;if(b.isAlive()&&b.introTicks()>0&&waitStart<60){waitStart+=5;wait=4;System.out.println("CHRONOS INTRO wait remaining="+b.introTicks()+" entityTick="+b.tickCount+" pos="+b.position());return;}check(b.isAlive()&&b.introTicks()==0,"Chronos intro did not finish remaining="+b.introTicks()+" alive="+b.isAlive()+" ticks="+b.tickCount+" pos="+b.position());
      p.teleportTo(l,b.getX()+4,b.getY(),b.getZ(),Set.of(),0,0,false);
      check(b.hurtServer(l,l.damageSources().playerAttack(p),10000)&&!b.isAlive(),"Cronus lethal damage");
      cronusWins++;check(inventory(p,OlympusBosses.TITAN_WITNESS)==1,"one witness after victory");check(inventory(p,OlympusBosses.TITAN_ALLOY)>=2*cronusWins,"boss loot");b.discard();

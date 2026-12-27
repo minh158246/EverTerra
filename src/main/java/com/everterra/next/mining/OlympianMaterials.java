@@ -57,7 +57,7 @@ public final class OlympianMaterials {
                 ResourceKey.create(Registries.BIOME,id("olympus_muses_plateau")),
                 ResourceKey.create(Registries.BIOME,id("olympus_mytikas_crown")),
                 ResourceKey.create(Registries.BIOME,id("olympus_stefani_throne")),
-                ResourceKey.create(Registries.BIOME,id("olympus_cronus_citadel")),
+                ResourceKey.create(Registries.BIOME,id("olympus_chronos_citadel")),
                 ResourceKey.create(Registries.BIOME,id("olympus_chaos_sanctum")));
         BiomeModifications.addFeature(eligible,GenerationStep.Decoration.UNDERGROUND_ORES,
                 ResourceKey.create(Registries.PLACED_FEATURE,id("ore_aether_crystal")));

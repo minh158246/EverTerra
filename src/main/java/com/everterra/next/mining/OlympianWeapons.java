@@ -21,13 +21,14 @@ import java.util.function.Consumer;
 
 /** Physical relics and provisional melee profiles. Special combat abilities intentionally remain separate. */
 public final class OlympianWeapons {
-    public static Item CRONUS_SCYTHE, CHAOS_ORB, ZEUS_THUNDERBOLT, POSEIDON_TRIDENT, HADES_BIDENT;
-    public static final String[] IDS={"cronus_scythe","chaos_orb","zeus_thunderbolt","poseidon_trident","hades_bident"};
+    public static Item CHRONOS_SCYTHE, CRONUS_SCYTHE, LEGACY_CRONUS_SCYTHE, CHAOS_ORB, ZEUS_THUNDERBOLT, POSEIDON_TRIDENT, HADES_BIDENT;
+    public static final String[] IDS={"chronos_scythe","chaos_orb","zeus_thunderbolt","poseidon_trident","hades_bident"};
     public static final Item[] ALL=new Item[5];
     private OlympianWeapons(){}
     private static Identifier id(String p){return Identifier.fromNamespaceAndPath(EverTerraNext.MOD_ID,p);}
-    private static Item weapon(int kind, float damage, float speed, int durability){
-        var key=ResourceKey.create(Registries.ITEM,id(IDS[kind]));
+    private static Item weapon(int kind, float damage, float speed, int durability){return weapon(kind,damage,speed,durability,IDS[kind]);}
+    private static Item weapon(int kind, float damage, float speed, int durability,String registryId){
+        var key=ResourceKey.create(Registries.ITEM,id(registryId));
         // Magic relics are ranged by design; no melee attack modifier for BC fallback detection.
         var attributes=ItemAttributeModifiers.builder();
         if(kind!=1&&kind!=2)attributes.add(Attributes.ATTACK_DAMAGE,new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,damage-1,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND);
@@ -38,7 +39,8 @@ public final class OlympianWeapons {
         return ALL[kind]=Registry.register(BuiltInRegistries.ITEM,key,new DivineWeapon(props,kind));
     }
     public static void register(){
-        CRONUS_SCYTHE=weapon(0,28,1.45f,3600);
+        LEGACY_CRONUS_SCYTHE=weapon(0,28,1.45f,3600,"cronus_scythe");
+        CHRONOS_SCYTHE=weapon(0,28,1.45f,3600);CRONUS_SCYTHE=CHRONOS_SCYTHE;
         CHAOS_ORB=weapon(1,32,1.55f,4000);
         ZEUS_THUNDERBOLT=weapon(2,20,1.65f,2200);
         POSEIDON_TRIDENT=weapon(3,22,1.50f,2400);
@@ -55,7 +57,7 @@ public final class OlympianWeapons {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out->{for(Item w:ALL)out.accept(w);});
     }
     /** Stable motif index; returns -1 for unrelated items, even when absent/EMPTY. */
-    public static int kind(ItemStack stack){if(stack.isEmpty())return -1;for(int i=0;i<ALL.length;i++)if(ALL[i]!=null&&stack.is(ALL[i]))return i;return -1;}
+    public static int kind(ItemStack stack){if(stack.isEmpty())return -1;if(LEGACY_CRONUS_SCYTHE!=null&&stack.is(LEGACY_CRONUS_SCYTHE))return 0;for(int i=0;i<ALL.length;i++)if(ALL[i]!=null&&stack.is(ALL[i]))return i;return -1;}
     public static int heldKind(LivingEntity owner){int k=kind(owner.getMainHandItem());return k>=0?k:kind(owner.getOffhandItem());}
     static final class DivineWeapon extends Item{
         private final int kind;
@@ -70,7 +72,7 @@ public final class OlympianWeapons {
             out.accept(Component.translatable("tooltip.everterra_next.olympian.cooldown_only").withStyle(ChatFormatting.AQUA));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".primary",Component.keybind("key.everterra_next.divine_primary"),OlympianAbilities.cooldown(kind,false)/20).withStyle(ChatFormatting.GOLD));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".alternate",Component.keybind("key.everterra_next.divine_alternate"),OlympianAbilities.cooldown(kind,true)/20).withStyle(ChatFormatting.LIGHT_PURPLE));
-            if(kind==0){out.accept(Component.translatable("tooltip.everterra_next.cronus_scythe.paradox",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.cronus_scythe.epoch",Component.keybind("key.everterra_next.divine_secondary")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.cronus_scythe.end",Component.keybind("key.everterra_next.divine_ultimate")).withStyle(ChatFormatting.RED));}
+            if(kind==0){out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.paradox",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.epoch",Component.keybind("key.everterra_next.divine_secondary")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.end",Component.keybind("key.everterra_next.divine_ultimate")).withStyle(ChatFormatting.RED));}
             if(kind==1){out.accept(Component.translatable("tooltip.everterra_next.chaos_orb.horizon",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chaos_orb.stellar",Component.keybind("key.everterra_next.divine_secondary")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chaos_orb.seam",Component.keybind("key.everterra_next.divine_ultimate")).withStyle(ChatFormatting.RED));}
             if(kind==4)out.accept(Component.translatable("tooltip.everterra_next.hades_bident.gate",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.RED));
             if(kind==3){out.accept(Component.translatable("tooltip.everterra_next.poseidon_trident.grasp",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.AQUA));out.accept(Component.translatable("tooltip.everterra_next.poseidon_trident.waves",Component.keybind("key.everterra_next.divine_secondary")).withStyle(ChatFormatting.AQUA));}

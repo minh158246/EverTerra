@@ -30,6 +30,8 @@ public final class MythicStructureLocate {
                 return site==null?null:new BlockPos(site.x(),site.y()+3,site.z()+Math.max(8,site.rz()-3));
             });
         }
+        // Preserve legacy locate commands without generating a second temple.
+        add("olympus_cronus",OlympusTemples.NAMES[6],FINDS.get("everterra_next:olympus_chronos"));
         String[] sanctuary={"penglai_palace","fangzhang_skywatch","yingzhou_moon_pavilion"};
         String[] ao={"penglai_great_ao","fangzhang_great_ao","yingzhou_great_ao"};
         for(int i=0;i<3;i++){
@@ -60,7 +62,7 @@ public final class MythicStructureLocate {
             });
         }
     }
-    public static List<String> ids(){return List.copyOf(FINDS.keySet());}
+    public static List<String> ids(){return FINDS.keySet().stream().filter(k->!k.equals("everterra_next:olympus_cronus")).toList();}
     public static void register(){
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{
             CommandNode<CommandSourceStack> locate=dispatcher.getRoot().getChild("locate");

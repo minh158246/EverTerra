@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "everterra_next:cronus_scythe"
+        "recipes": "everterra_next:chronos_scythe"
       }
     }
   },
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "everterra_next:cronus_scythe"
+      "everterra_next:chronos_scythe"
     ]
   }
 }

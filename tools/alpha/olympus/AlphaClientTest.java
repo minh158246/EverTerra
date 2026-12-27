@@ -108,7 +108,7 @@ public final class AlphaClientTest implements FabricClientGameTest{
      double yaw=st.facing()==Direction.SOUTH?180:st.facing()==Direction.NORTH?0:st.facing()==Direction.EAST?90:-90;
      boolean smallHades=st.god()==OlympianStatues.God.HADES; int far=smallHades?12:10,side=smallHades?5:5,camY=sy+(smallHades?4:5); int cx=sx+vx*far-vz*side,cz=sz+vz*far+vx*side; yaw+=smallHades?22.6:26.6;
      server.runCommand("tp @a "+cx+" "+camY+" "+cz+" "+yaw+" 0");waitLocation(c,cx,cz,25);shot(c,root.resolve("statue-"+st.god().name().toLowerCase(Locale.ROOT)+".png"));
-     if(st.god()==OlympianStatues.God.CHAOS||st.god()==OlympianStatues.God.CRONUS||st.god()==OlympianStatues.God.ANANKE||st.god()==OlympianStatues.God.HADES){
+     if(st.god()==OlympianStatues.God.CHAOS||st.god()==OlympianStatues.God.CHRONOS||st.god()==OlympianStatues.God.ANANKE||st.god()==OlympianStatues.God.HADES){
       int front=smallHades?13:12; int fx=sx+vx*front,fz=sz+vz*front;
       server.runCommand("tp @a "+fx+" "+camY+" "+fz+" "+(yaw-(smallHades?22.6:26.6))+" 0");
       waitLocation(c,fx,fz,28);shot(c,root.resolve("front-"+st.god().name().toLowerCase(Locale.ROOT)+".png"));
@@ -136,7 +136,7 @@ public final class AlphaClientTest implements FabricClientGameTest{
    server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();var anchor=new BlockPos(main.x()+39,main.y()+48,main.z()+25);
     for(int dx=-6;dx<=6;dx++)for(int dz=-6;dz<=6;dz++)l.setBlockAndUpdate(anchor.offset(dx,-1,dz),Blocks.STONE.defaultBlockState());
     int tested=0;
-    for(var god:OlympianStatues.God.values()){
+    for(var god:OlympianStatues.God.values()){if(god==OlympianStatues.God.CRONUS)continue;
      p.setYRot((tested%4)*90f);
      var statue=OlympianStatues.item(god);var stack=new ItemStack(statue);p.setItemInHand(InteractionHand.MAIN_HAND,stack);
      var place=((BlockItem)statue).place(new BlockPlaceContext(p,InteractionHand.MAIN_HAND,stack,new BlockHitResult(Vec3.atCenterOf(anchor.below()).add(0,.5,0),Direction.UP,anchor.below(),false)));
@@ -176,7 +176,7 @@ public final class AlphaClientTest implements FabricClientGameTest{
    server.runCommand("gamemode spectator @a");server.runCommand("time set 6000");
    server.runCommand("tp @a "+gx+" "+(gy+3)+" "+(gz+12)+" 180 0");waitLocation(c,gx,gz+12,50);
    server.computeOnServer(s->{var l=s.overworld();for(int dx=-7;dx<=7;dx++)for(int dz=-7;dz<=7;dz++)l.setBlockAndUpdate(galleryAnchor.offset(dx,-1,dz),Blocks.SMOOTH_QUARTZ.defaultBlockState());return true;});
-   for(var god:OlympianStatues.God.values()){
+   for(var god:OlympianStatues.God.values()){if(god==OlympianStatues.God.CRONUS)continue;
      for(var face:new Direction[]{Direction.NORTH,Direction.EAST,Direction.WEST,Direction.SOUTH}){
       server.computeOnServer(s->{var l=s.overworld();check(OlympianStatues.place(l,galleryAnchor,god,face,null),"gallery place failed "+god+" "+face);int count=0;
        for(int i=0;i<OlympianStatues.partCapacity(god);i++){var pos=OlympianStatues.partPosition(galleryAnchor,i,face,god);var part=l.getBlockState(pos);if(part.is(OlympianStatues.block(god))){check(OlympianStatues.partId(part)==i&&part.getValue(OlympianStatues.FACING)==face&&OlympianStatues.anchor(pos,part).equals(galleryAnchor),"gallery anchor/face mismatch "+god+" "+face+" "+i);count++;}}

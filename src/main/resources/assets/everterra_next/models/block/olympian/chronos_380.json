@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"particle":"everterra_next:block/olympian/chronos_tile_1","26":"everterra_next:block/olympian/chronos_tile_26"},"elements":[{"from":[0,14,8],"to":[6,16,12],"faces":{"north":{"texture":"#26"},"east":{"texture":"#26"},"south":{"texture":"#26"},"west":{"texture":"#26"},"up":{"texture":"#26"},"down":{"texture":"#26"}}}]}

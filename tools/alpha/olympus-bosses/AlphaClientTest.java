@@ -77,9 +77,10 @@ public final class AlphaClientTest implements FabricClientGameTest {
    }
    server.runCommand("tp @p 0.5 110 -10.5 0 0"); c.waitTicks(12);}
    String only=System.getProperty("everterra.alpha.bossFilmOnly","both");
-   boolean[] bossesToTest=only.equals("chaos")?new boolean[]{true}:only.equals("cronus")?new boolean[]{false}:new boolean[]{false,true};
+   boolean chronosAudit=Boolean.getBoolean("everterra.alpha.chronosAudit");
+   boolean[] bossesToTest=only.equals("chaos")?new boolean[]{true}:only.equals("cronus")||only.equals("chronos")?new boolean[]{false}:new boolean[]{false,true};
    for(boolean chaos:bossesToTest) {
-    String key=chaos?"chaos":"cronus";
+    String key=chaos?"chaos":chronosAudit?"chronos":"cronus";
     long initialGeometry=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.geometryFrames());
     server.runCommand("time set "+(chaos?13000:6000));
     final int floorY;
@@ -90,6 +91,31 @@ public final class AlphaClientTest implements FabricClientGameTest {
      server.runCommand("tp @p "+(site.getX()+34.5)+" "+(floorY+29)+" "+(site.getZ()-36.5)+" 43 28");
      c.waitFor(mc->mc.player!=null&&mc.level!=null&&Math.abs(mc.player.getX()-(site.getX()+34.5))<2&&mc.level.hasChunk(site.getX()>>4,site.getZ()>>4),3600);c.waitTicks(90);
      shot(c,dir.resolve(key+"-actual-temple-overview.png"));
+     if(chronosAudit&&!chaos){
+      // Test-only camera: view the new actual naturally generated statue, then
+      // the exact Mythic item in both first and third person.
+      server.runCommand("tp @p "+(site.getX()+.5)+" "+(site.getY()+9.0)+" "+(site.getZ()-20.5)+" 180 0");
+      c.waitTicks(35);
+      server.computeOnServer(s->{var l=s.overworld();var chestPos=new BlockPos(site.getX()-12,site.getY()+1,site.getZ()-35);
+       var chest=l.getBlockEntity(chestPos);require(chest instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity,"Chronos temple chest block");
+       var loot=(net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity)chest;
+       require(com.everterra.next.worldgen.PenglaiLoot.key("olympus_chronos").equals(loot.getLootTable()),"Chronos chest loot table");
+       int hearts=0;for(int i=0;i<loot.getContainerSize();i++){var item=loot.getItem(i);if(item.is(com.everterra.next.mining.OlympianMaterials.TITAN_HEART))hearts+=item.getCount();}
+       require(hearts==1,"Chronal Heart missing from generated chest "+hearts);
+       for(int dx=-5;dx<=5;dx++)for(int dy=5;dy<=14;dy++){
+        var at=new BlockPos(site.getX()+dx,site.getY()+dy,site.getZ()-35);var state=l.getBlockState(at);
+        require(state.isAir()||state.is(com.everterra.next.mining.OlympianStatues.block(com.everterra.next.mining.OlympianStatues.God.CHRONOS)),"Chronos statue blocked by shrine wall "+at);}
+       System.out.println("CHRONOS SHRINE AND LOOT PASS: 110 unobstructed front cells, Chronal Heart in natural chest");
+       return true;});
+      shot(c,dir.resolve("chronos-actual-statue.png"));
+      server.runCommand("gamemode creative @p");
+      server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.getAbilities().flying=true;p.onUpdateAbilities();p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(com.everterra.next.mining.OlympianWeapons.CHRONOS_SCYTHE));return true;});
+      c.waitTicks(12);shot(c,dir.resolve("chronos-scythe-first-person.png"));
+      c.runOnClient(mc->mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));c.waitTicks(10);shot(c,dir.resolve("chronos-scythe-third-person.png"));
+      c.runOnClient(mc->mc.options.setCameraType(CameraType.FIRST_PERSON));
+      server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.EMPTY);p.getAbilities().flying=false;p.onUpdateAbilities();return true;});
+     }
+
      server.runCommand("gamemode creative @p");server.runCommand("tp @p "+(site.getX()+.5)+" "+floorY+" "+(site.getZ()-22.5)+" 0 0");
      c.waitTicks(8);System.out.println("BOSS FILM REAL ARENA "+key+" "+site);
     }else{floorY=110;server.runCommand("tp @p 0.5 110 -10.5 0 0");}

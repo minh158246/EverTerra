@@ -29,7 +29,7 @@ import net.minecraft.world.phys.*;
 import java.util.*;
 
 public final class OlympusBosses {
-    public static EntityType<OlympusBossEntity> CRONUS,CHAOS;
+    public static EntityType<OlympusBossEntity> CHRONOS,CRONUS,LEGACY_CRONUS,CHAOS;
     public static Block CRONUS_ALTAR,CHAOS_ALTAR;
     public static Item OATH_SEAL,TIDE_SEAL,DAWN_SEAL,TITAN_WRIT,TITAN_WITNESS,VOID_GERM,ORIGIN_SIGIL,TITAN_ALLOY,CLOCKWORK_SHARD,ORIGIN_GLASS,COLLAPSED_STAR;
     private OlympusBosses(){}
@@ -45,8 +45,8 @@ public final class OlympusBosses {
         Registry.register(BuiltInRegistries.ITEM,itemKey,new BlockItem(b,new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));return b;
     }
     public static void register(){
-        CRONUS=type("cronus",2.6f,5.8f);CHAOS=type("chaos",3.4f,3.6f);
-        FabricDefaultAttributeRegistry.register(CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
+        CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",3.4f,3.6f);
+        FabricDefaultAttributeRegistry.register(CHRONOS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(LEGACY_CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
         CRONUS_ALTAR=altar("altar_of_succession",false);CHAOS_ALTAR=altar("altar_of_the_first_gap",true);
         OATH_SEAL=item("oath_seal",Rarity.RARE,16);TIDE_SEAL=item("tide_seal",Rarity.RARE,16);DAWN_SEAL=item("dawn_seal",Rarity.RARE,16);
         TITAN_WRIT=item("titan_writ",Rarity.EPIC,1);TITAN_WITNESS=item("titans_witness",Rarity.EPIC,1);
@@ -130,7 +130,7 @@ public final class OlympusBosses {
                     boolean canGerm=ledger.number("germ",uid)>0&&!has(p,VOID_GERM);
                     if(canRematch||canGerm)return invoke(l,p,pos,null,canRematch,true);
                 }
-                say(p,chaos?"Altar of the First Gap: offer Void Germ or Origin Sigil. Lost a bound token? Sneak-use with empty main hand.":"Altar of Succession: offer a Titan Writ forged from the Athena, Poseidon and Apollo temple seals.");
+                say(p,chaos?"Altar of the First Gap: offer Void Germ or Origin Sigil. Lost a bound token? Sneak-use with empty main hand.":"Altar of Eternity: offer a Chronal Writ forged from the Athena, Poseidon and Apollo temple seals.");
             }return InteractionResult.SUCCESS;
         }
         @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
@@ -143,7 +143,7 @@ public final class OlympusBosses {
             var site=exactSite(l,pos,chaos);if(site==null){say(p,"The altar is outside its original Olympus temple marker.");return InteractionResult.FAIL;}
             if(p.isSpectator()||p.isCreative()){say(p,"Use Survival mode for a legitimate encounter. Operators can use /everterra boss test.");return InteractionResult.FAIL;}
             var ledger=BossLedger.get(l);UUID uid=p.getUUID();
-            if(chaos&&(ledger.number("won_cronus",uid)==0||(!rematch&&ledger.number("germ",uid)==0)||(rematch&&ledger.number("won_chaos",uid)==0))){say(p,"This offering is not bound to a qualifying Cronus or Chaos victory.");return InteractionResult.FAIL;}
+            if(chaos&&(ledger.number("won_cronus",uid)==0||(!rematch&&ledger.number("germ",uid)==0)||(rematch&&ledger.number("won_chaos",uid)==0))){say(p,"This offering is not bound to a qualifying Chronos or Chaos victory.");return InteractionResult.FAIL;}
             if(ledger.number("active",uid)>0){say(p,"You already have an unresolved encounter. Return to that arena.");return InteractionResult.FAIL;}
             boolean legacy=pos.getX()==site.x()+25;
             boolean modern=pos.getX()==site.x()&&pos.getZ()==site.z()+OlympusTemples.bossArenaAltarZ(site.kind());
@@ -203,11 +203,11 @@ public final class OlympusBosses {
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{
             var root=Commands.literal("boss").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
             var test=Commands.literal("test");
-            for(boolean chaos:new boolean[]{false,true})test.then(Commands.literal(chaos?"chaos":"cronus").executes(ctx->{
+            for(String name:new String[]{"chronos","chaos","cronus"}){boolean chaos=name.equals("chaos");test.then(Commands.literal(name).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();Vec3 desired=p.position().add(BossGeometry.flat(p.getLookAngle()).scale(10));
                 var b=spawn(p.level(),p,chaos,desired,true,p.blockPosition());if(b==null){ctx.getSource().sendFailure(Component.literal("No safe loaded space for debug boss, or encounter already nearby."));return 0;}
                 ctx.getSource().sendSuccess(()->Component.literal("Debug "+b.title()+" id="+b.getId()+" at "+b.blockPosition()),false);return b.getId();
-            }));
+            }));}
             root.then(test);
             root.then(Commands.literal("cast").then(Commands.argument("index",IntegerArgumentType.integer(0,11)).executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);int i=IntegerArgumentType.getInteger(ctx,"index");return b!=null&&b.debugCast(p,i)?1:0;})));
             root.then(Commands.literal("phase").then(Commands.argument("phase",IntegerArgumentType.integer(1,5)).executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);if(b==null||!b.debug())return 0;b.debugPhase(IntegerArgumentType.getInteger(ctx,"phase"));return 1;})));

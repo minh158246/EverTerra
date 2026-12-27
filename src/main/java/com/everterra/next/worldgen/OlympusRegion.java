@@ -19,7 +19,7 @@ public final class OlympusRegion {
         MYTIKAS_CROWN("olympus_mytikas_crown"),
         STEFANI_THRONE("olympus_stefani_throne"),
         CHAOS_SANCTUM("olympus_chaos_sanctum"),
-        CRONUS_CITADEL("olympus_cronus_citadel");
+        CRONUS_CITADEL("olympus_chronos_citadel");
         public final String id; Zone(String id){this.id=id;}
     }
     /** Y is the floor block elevation, rx/rz are inclusive, axis-aligned half extents. */

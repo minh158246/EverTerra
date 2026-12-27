@@ -25,8 +25,9 @@ param(
     [switch]$BossMotionHighlights,
     [switch]$BossFilmWideOnly,
     [switch]$BossFilmQualityPass,
+    [switch]$BossChronosAudit,
     [ValidateRange(600,3600)][int]$BossTrialTicks = 3000,
-    [ValidateSet('both','cronus','chaos')][string]$BossFilmOnly = 'both',
+    [ValidateSet('both','cronus','chronos','chaos')][string]$BossFilmOnly = 'both',
     [switch]$BossArenaReplay,
     [string]$BossArenaSource = 'build/alpha-server-arena-preview84-c/world',
     [string]$Java25 = $env:JAVA_HOME,
@@ -140,6 +141,7 @@ if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossMotionFilm) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' }
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
+$arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
 $arguments += "-Deverterra.alpha.bossTrialTicks=$BossTrialTicks"
 if ($BossMotionHighlights) { $arguments += '-Deverterra.alpha.bossMotionHighlights=true' }
 if ($BossFilmWideOnly) { $arguments += '-Deverterra.alpha.bossFilmWideOnly=true' }

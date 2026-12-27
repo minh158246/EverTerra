@@ -1,4 +1,5 @@
-param([Parameter(Mandatory)][string]$Run,[Parameter(Mandatory)][string]$EverTerraJar,[string]$Java25=$env:JAVA_HOME,[switch]$Reopen,[switch]$SkillOnly,[switch]$ChronosTailOnly,[switch]$ChronosLawOnly,[switch]$CentralOnly,[string]$SeedWorld)
+param([Parameter(Mandatory)][string]$Run,[Parameter(Mandatory)][string]$EverTerraJar,[string]$Java25=$env:JAVA_HOME,[switch]$Reopen,[switch]$SkillOnly,[switch]$ChronosTailOnly,[switch]$ChronosLawOnly,[switch]$ChaosOriginOnly,[switch]$ChaosRitualOnly,[switch]$CentralOnly,[string]$SeedWorld)
+if($ChaosRitualOnly){$ChaosOriginOnly=$true}
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
 Set-Location -LiteralPath $root
@@ -16,14 +17,14 @@ if(!$Reopen){
    Copy-Item -LiteralPath $seed -Destination "$dir/world" -Recurse
  }
  Copy-Item -LiteralPath $EverTerraJar -Destination "$dir/mods/everterra-next.jar"
- @('-cp',$launch.classpath,'-d',"$dir/test-classes",$(if($SkillOnly){"$root/tools/alpha/olympus-boss-server/BossSkillServerAudit.java"}else{"$root/tools/alpha/olympus-boss-server/BossServerAudit.java"}))|ForEach-Object {& $quote $_}|Set-Content "$dir/compile.args" -Encoding utf8NoBOM
+ @('-cp',$launch.classpath,'-d',"$dir/test-classes",$(if($ChaosOriginOnly){"$root/tools/alpha/olympus-boss-server/ChaosOriginAudit.java"}elseif($SkillOnly){"$root/tools/alpha/olympus-boss-server/BossSkillServerAudit.java"}else{"$root/tools/alpha/olympus-boss-server/BossServerAudit.java"}))|ForEach-Object {& $quote $_}|Set-Content "$dir/compile.args" -Encoding utf8NoBOM
  & "$jdk/javac.exe" "@$dir/compile.args";if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
- $(if($SkillOnly){'{"schemaVersion":1,"id":"everterra_boss_server_audit","version":"1.0","environment":"server","entrypoints":{"server":["com.everterra.next.boss.BossSkillServerAudit"]},"depends":{"everterra_next":"*","fabric-api":"*"}}'}else{'{"schemaVersion":1,"id":"everterra_boss_server_audit","version":"1.0","environment":"server","entrypoints":{"server":["com.everterra.next.boss.BossServerAudit"]},"depends":{"everterra_next":"*","fabric-api":"*"}}'})|Set-Content "$dir/test-classes/fabric.mod.json" -Encoding utf8NoBOM
+ $(if($ChaosOriginOnly){'{"schemaVersion":1,"id":"everterra_boss_server_audit","version":"1.0","environment":"server","entrypoints":{"server":["com.everterra.next.boss.ChaosOriginAudit"]},"depends":{"everterra_next":"*","fabric-api":"*"}}'}elseif($SkillOnly){'{"schemaVersion":1,"id":"everterra_boss_server_audit","version":"1.0","environment":"server","entrypoints":{"server":["com.everterra.next.boss.BossSkillServerAudit"]},"depends":{"everterra_next":"*","fabric-api":"*"}}'}else{'{"schemaVersion":1,"id":"everterra_boss_server_audit","version":"1.0","environment":"server","entrypoints":{"server":["com.everterra.next.boss.BossServerAudit"]},"depends":{"everterra_next":"*","fabric-api":"*"}}'})|Set-Content "$dir/test-classes/fabric.mod.json" -Encoding utf8NoBOM
  & "$jdk/jar.exe" --create --file "$dir/mods/boss-audit.jar" -C "$dir/test-classes" .
  'eula=true'|Set-Content "$dir/eula.txt" -Encoding Ascii
  @"
 level-seed=42
-level-type=$(if($SkillOnly){'minecraft:flat'}else{'everterra_next:everterra'})
+level-type=$(if($SkillOnly -or $ChaosOriginOnly){'minecraft:flat'}else{'everterra_next:everterra'})
 level-name=world
 server-ip=127.0.0.1
 server-port=25781
@@ -38,7 +39,7 @@ online-mode=true
 "@|Set-Content "$dir/server.properties" -Encoding Ascii
 }
 $deps=($launch.classpath.Split(';')|Where-Object {$_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"})-join ';'
-$args2=@($launch.jvm)+@('-Xmx1800M','-XX:ActiveProcessorCount=2',"-Deverterra.bossAudit.reopen=$($Reopen.ToString().ToLowerInvariant())","-Deverterra.bossAudit.centralOnly=$($CentralOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosLawOnly=$($ChronosLawOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosTailOnly=$($ChronosTailOnly.ToString().ToLowerInvariant())",'-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true',"-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer')
+$args2=@($launch.jvm)+@('-Xmx1800M','-XX:ActiveProcessorCount=2',"-Deverterra.bossAudit.chaosRitualOnly=$($ChaosRitualOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.reopen=$($Reopen.ToString().ToLowerInvariant())","-Deverterra.bossAudit.centralOnly=$($CentralOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosLawOnly=$($ChronosLawOnly.ToString().ToLowerInvariant())","-Deverterra.bossAudit.chronosTailOnly=$($ChronosTailOnly.ToString().ToLowerInvariant())",'-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true',"-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer')
 foreach($entry in $launch.props.PSObject.Properties){$args2+=" -D$($entry.Name)=$($entry.Value)"}
 $args2+=@('-cp',$deps,$launch.main)+@($launch.args)+@('nogui')
 $args2|ForEach-Object {& $quote $_}|Set-Content "$dir/server.args" -Encoding utf8NoBOM
@@ -48,5 +49,5 @@ if(!$proc.WaitForExit(720000)){$proc.Kill();throw "Dedicated audit timeout"}
 Get-Content "$dir/$log-stdout.txt" -Tail 20
 Get-Content "$dir/$log-stderr.txt" -Tail 12
 if($Reopen){if(!(Select-String "$dir/$log-stdout.txt" -Pattern 'BOSS SERVER LEDGER REOPEN PASS' -Quiet)){throw 'Ledger reopen FAIL'}}
-elseif($SkillOnly){if(!(Select-String "$dir/$log-stdout.txt" -Pattern 'ALPHA PASS olympus-boss-mechanics' -Quiet)){throw 'Boss mechanics audit FAIL'}}else{if(!(Select-String "$dir/$log-stdout.txt" -Pattern 'ALPHA PASS olympus-boss-dedicated' -Quiet)){throw 'Boss audit FAIL'}}
+elseif($SkillOnly -or $ChaosOriginOnly){if(!(Select-String "$dir/$log-stdout.txt" -Pattern 'ALPHA PASS olympus-boss-mechanics' -Quiet)){throw 'Boss mechanics audit FAIL'}}else{if(!(Select-String "$dir/$log-stdout.txt" -Pattern 'ALPHA PASS olympus-boss-dedicated' -Quiet)){throw 'Boss audit FAIL'}}
 

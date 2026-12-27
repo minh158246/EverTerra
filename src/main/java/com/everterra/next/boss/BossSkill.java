@@ -17,15 +17,5 @@ public record BossSkill(String name,int phase,int windup,int active,int recovery
         new BossSkill("Infinite Loop",1,20,60,16,185,.8,28,8),
         new BossSkill("Chrono Eclipse",2,18,86,12,260,.8,30,9)
     };
-    public static final BossSkill[] CHAOS={
-        new BossSkill("Indeterminate Rift",1,9,18,7,43,.8,34,9),
-        new BossSkill("Law Devour",1,11,30,8,85,.8,30,8),
-        new BossSkill("State Swap",1,9,28,8,73,.8,28,8),
-        new BossSkill("Dissonant Pulse",1,10,46,8,102,.8,28,8),
-        new BossSkill("Acausal Fissure",1,8,30,7,84,.8,28,7),
-        new BossSkill("Limit Corrosion",1,9,38,8,108,.8,30,7),
-        new BossSkill("Void Collapse",3,20,48,13,182,.8,38,10),
-        new BossSkill("Hollow Constellation",1,10,34,8,86,.8,34,8),
-        new BossSkill("World Inversion",1,12,34,9,102,.8,30,8)
-    };
+    public static final BossSkill[] CHAOS=ChaosOriginLaw.skills();
 }

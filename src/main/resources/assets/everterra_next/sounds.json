@@ -38,5 +38,165 @@
         "attenuation_distance": 38
       }
     ]
+  },
+  "chaos.origin.0.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/genesis_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.0.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/genesis_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.1.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/annihilation_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.1.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/annihilation_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.2.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/void_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.2.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/void_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.3.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/space_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.3.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/space_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.4.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/reality_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.4.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/reality_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.5.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/entropy_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.5.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/entropy_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.6.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/sea_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.6.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/sea_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.7.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/absolute_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.7.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/absolute_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "chaos.origin.music.0": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/stem_1",
+        "stream": true
+      }
+    ]
+  },
+  "chaos.origin.music.1": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/stem_2",
+        "stream": true
+      }
+    ]
+  },
+  "chaos.origin.music.2": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/stem_3",
+        "stream": true
+      }
+    ]
+  },
+  "chaos.origin.music.3": {
+    "sounds": [
+      {
+        "name": "everterra_next:chaos_origin/stem_4",
+        "stream": true
+      }
+    ]
   }
 }

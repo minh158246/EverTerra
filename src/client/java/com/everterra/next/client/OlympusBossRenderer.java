@@ -20,6 +20,7 @@ import java.util.Map;
 /** Original native boss meshes and synchronized attack windows. The client pose
  * follows smoothly interpolated actual entity motion, not AI target teleport. */
 public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity, OlympusBossRenderer.State> {
+    private static final Identifier CHAOS_ATLAS=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/chaos_origin_atlas.png");
     private static final Identifier ATLAS=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/olympus_boss_atlas.png");
     private static volatile long geometryFrames,cueFrames;
     private static final Map<OlympusBossEntity,Motion> MOTION=new WeakHashMap<>();
@@ -101,14 +102,14 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     @Override public State createRenderState(){return new State();}
     public static final class State extends EntityRenderState {Frame frame;PoseLayer layer;}
     static record Frame(boolean chaos,int phase,int attack,double tick,int duration,int windup,int active,
-                        double age,float yaw,float walk,float speed,float bank,float accel,int light,int hurt,int death,int transition,int intro,int introDuration,boolean guard,Vec3 pos,Vec3 origin,Vec3 target,Vec3 direction,Vec3 ritualAnchor,int effectCount,boolean counterTriggered,boolean anchorTriggered,Vec3 swapOrigin,Vec3 swapDestination,Vec3[] gearTargets){
+                        double age,float yaw,float walk,float speed,float bank,float accel,int light,int hurt,int death,int transition,int intro,int introDuration,boolean guard,Vec3 pos,Vec3 origin,Vec3 target,Vec3 direction,Vec3 ritualAnchor,int effectCount,boolean counterTriggered,boolean anchorTriggered,Vec3 swapOrigin,Vec3 swapDestination,Vec3[] gearTargets,Vec3[] chaosTargets,int chaosSeed,int instability,int chaosShift){
         boolean casting(){return attack>=0&&duration>0;}
         double warm(){return casting()?clamp(tick/Math.max(1,windup)):0;}
         double hit(){return casting()?clamp((tick-windup)/Math.max(1,active)):0;}
         double recovery(){return casting()?clamp((tick-windup-active)/Math.max(1,duration-windup-active)):0;}
         boolean striking(){return casting()&&tick>=windup&&tick<windup+active;}
         double effort(){return casting()?ease(warm())*(1-ease(recovery())):0;}
-        double transitionProgress(){return transition>0?clamp(1-transition/(chaos?50.:42.)):0;}
+        double transitionProgress(){return transition>0?clamp(1-transition/(chaos?40.:42.)):0;}
         double transitionPulse(){return transition>0?Math.sin(Math.PI*transitionProgress()):0;}
         double introProgress(){return intro>0?clamp(1-intro/(double)Math.max(1,introDuration)):1;}
         static double clamp(double x){return Math.max(0,Math.min(1,x));}
@@ -129,32 +130,33 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
         state.frame=new Frame(entity.isChaos(),entity.phase(),index,castTick,
                 entity.attackDuration(),entity.windupTicks(),entity.activeTicks(),state.ageInTicks,motion.yaw,
                 (float)motion.stride,(float)motion.speed,(float)motion.bank,(float)motion.accel,state.lightCoords,
-                entity.hurtTime,entity.deathTime,entity.transitionTicks(),entity.introTicks(),entity.introDuration(),entity.guardActive(),pos,origin,target,dir,entity.ritualAnchor(),entity.effectCount(),entity.counterTriggered(),entity.anchorTriggered(),entity.swapOrigin(),entity.swapDestination(),entity.gearTargets());
+                entity.hurtTime,entity.deathTime,entity.transitionTicks(),entity.introTicks(),entity.introDuration(),entity.guardActive(),pos,origin,target,dir,entity.ritualAnchor(),entity.effectCount(),entity.counterTriggered(),entity.anchorTriggered(),entity.swapOrigin(),entity.swapDestination(),entity.gearTargets(),entity.chaosTargets(),entity.chaosSeed(),entity.instability(),entity.chaosShift());
         state.layer=motion.pose(state.frame);
     }
     @Override protected AABB getBoundingBoxForCulling(OlympusBossEntity e,float partial){
-        int index=e.attackIndex();double extent=e.isCasting()?(index==6?98:index>=7?64:49):e.introTicks()>0?35:10;
+        int index=e.attackIndex();double extent=e.isChaos()?e.isCasting()?100:22:e.isCasting()?(index==6?98:index>=7?64:49):e.introTicks()>0?35:10;
         return super.getBoundingBoxForCulling(e,partial).inflate(extent,20,extent);
     }
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector nodes,CameraRenderState camera){
         final Frame f=s.frame;final PoseLayer layer=s.layer;
         if(f!=null&&!s.isInvisible){
-            if(f.chaos())nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ATLAS), (p,v)->{OlympusBossModels.draw(p,v,f,layer==null?null:layer.arms(),layer==null?f.effort():layer.effort(),layer==null?OlympusBossModels.sampleBody(f):layer.body(),layer==null?f.age()*.041:layer.orbit());geometryFrames++;});
+            if(f.chaos())nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(CHAOS_ATLAS), (p,v)->{OlympusBossModels.drawChaosOrigin(p,v,f);geometryFrames++;});
             else {
                 final var rig=ChronosBossModel.rig(f,layer==null?null:layer.arms(),layer==null?OlympusBossModels.sampleBody(f):layer.body());
                 nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ChronosBossModel.ATLAS),(p,v)->{ChronosBossModel.draw(p,v,f,rig,0);geometryFrames++;});
                 nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucent(ChronosBossModel.ATLAS),(p,v)->ChronosBossModel.draw(p,v,f,rig,1));
                 nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ChronosBossModel.GLOW),(p,v)->ChronosBossModel.draw(p,v,f,rig,2));
             }
-            if(f.chaos())nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(p,v)->OlympusBossCues.atmosphere(p.pose(),v,f));
+
             final Vec3 eye=camera.pos.subtract(f.pos());
+            if(f.chaos()&&f.chaosShift()>0)nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(OlympusAscendantVfx.CHAOS_TEXTURE),(p,v)->OlympusAscendantVfx.drawChaosShift(p,v,f,eye));
             // No shield bubble or preparatory floor diagram. Natural charge
             // and active spell geometry are in-world, not an explicit warning HUD.
             if(f.intro()>0)nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(OlympusBossSpectralVisual.TEXTURE),(p,v)->OlympusBossSpectralVisual.draw(p,v,f,eye));
             if(f.casting()&&!f.chaos()&&f.attack()==com.everterra.next.boss.TemporalCollapse.INDEX){
                 final Vec3 relative=f.target().subtract(f.pos());
                 nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CollapseVisual.TEXTURE),(p,v)->{CollapseVisual.draw(p,v,relative,f.tick(),eye);cueFrames++;});
-            }else if(f.casting())nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(f.chaos()?OlympusAscendantVfx.TEXTURE:OlympusAscendantVfx.TIME_TEXTURE),(p,v)->{OlympusAscendantVfx.draw(p,v,f,eye);cueFrames++;});
+            }else if(f.casting())nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(f.chaos()?OlympusAscendantVfx.CHAOS_TEXTURE:OlympusAscendantVfx.TIME_TEXTURE),(p,v)->{OlympusAscendantVfx.draw(p,v,f,eye);cueFrames++;});
             if(f.transition()>0||f.intro()>0)nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(p,v)->{OlympusBossCues.draw(p.pose(),v,f,eye);cueFrames++;});
         }
         super.submit(s,pose,nodes,camera);

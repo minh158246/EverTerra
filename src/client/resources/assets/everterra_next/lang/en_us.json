@@ -196,5 +196,6 @@
   "tooltip.everterra_next.chronos_scythe.primary": "%s / Right-click: Moment of Decay (%ss cooldown)",
   "tooltip.everterra_next.chronos_scythe.alternate": "%s / Shift + right-click: Temporal Rewind (%ss cooldown)",
   "biome.everterra_next.olympus_chronos_citadel": "Citadel of Primordial Time",
-  "effect.everterra_next.age_erasure": "Age Erasure"
+  "effect.everterra_next.age_erasure": "Age Erasure",
+  "effect.everterra_next.chaos_entropy": "Primordial Entropy"
 }

@@ -47,6 +47,7 @@ public final class EverTerraNextClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         OlympusBossRenderer.register();
+        ChaosOriginScore.register();
         RelicVisuals.register();
         KunlunRelicVisuals.register();
         OlympianRangedInput.register();

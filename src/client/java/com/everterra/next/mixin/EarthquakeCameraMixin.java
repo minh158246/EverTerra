@@ -16,6 +16,7 @@ abstract class EarthquakeCameraMixin {
         if(camera==null||camera.pos==null||camera.viewRotationMatrix==null)return;
         com.everterra.next.client.CollapseVisual.shake(camera);
         com.everterra.next.client.ChronosLawCamera.shake(camera);
+        com.everterra.next.client.ChaosOriginCamera.shake(camera);
         var shake=OlympianEarthquakeVisual.shake(camera.pos,camera.cameraEntityPartialTicks);
         if(shake.lengthSqr()<.0001)return;
         camera.viewRotationMatrix.rotateLocalX((float)Math.toRadians(shake.x)).rotateLocalZ((float)Math.toRadians(shake.z));

@@ -44,15 +44,20 @@ public final class OlympusBosses {
         Block b=Registry.register(BuiltInRegistries.BLOCK,key,new AltarBlock(chaos,BlockBehaviour.Properties.of().strength(-1f,3600000f).pushReaction(PushReaction.IMMOVEABLE).lightLevel(s->10).sound(SoundType.AMETHYST).setId(key)));
         Registry.register(BuiltInRegistries.ITEM,itemKey,new BlockItem(b,new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));return b;
     }
-    static Holder<net.minecraft.world.effect.MobEffect> AGE_ERASURE;
+    static Holder<net.minecraft.world.effect.MobEffect> AGE_ERASURE,CHAOS_ENTROPY;
+    static final Map<String,SoundEvent> CHAOS_SOUNDS=new HashMap<>();
     static final Map<String,SoundEvent> COLLAPSE_SOUNDS=new HashMap<>();
     public static void register(){
         AGE_ERASURE=Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,id("age_erasure"),new net.minecraft.world.effect.MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL,0xc7a56b){});
+        CHAOS_ENTROPY=Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,id("chaos_entropy"),new net.minecraft.world.effect.MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL,0x7fbd74){}.addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR,id("chaos_entropy_armor"),-1.5,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         for(String cue:List.of("summon","tick","contract","impact","implode")){
             Identifier key=id("chronos.temporal_collapse."+cue);
             COLLAPSE_SOUNDS.put(cue,Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createVariableRangeEvent(key)));
         }
-        CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",3.4f,3.6f);
+        for(int i=0;i<8;i++)for(String cue:List.of("charge","impact")){
+            String name=i+"."+cue;Identifier key=id("chaos.origin."+name);CHAOS_SOUNDS.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createVariableRangeEvent(key)));
+        }
+        CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",4.2f,11.8f);
         FabricDefaultAttributeRegistry.register(CHRONOS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(LEGACY_CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
         CRONUS_ALTAR=altar("altar_of_succession",false);CHAOS_ALTAR=altar("altar_of_the_first_gap",true);
         OATH_SEAL=item("oath_seal",Rarity.RARE,16);TIDE_SEAL=item("tide_seal",Rarity.RARE,16);DAWN_SEAL=item("dawn_seal",Rarity.RARE,16);
@@ -216,7 +221,7 @@ public final class OlympusBosses {
                 ctx.getSource().sendSuccess(()->Component.literal("Debug "+b.title()+" id="+b.getId()+" at "+b.blockPosition()),false);return b.getId();
             }));}
             root.then(test);
-            root.then(Commands.literal("cast").then(Commands.argument("index",IntegerArgumentType.integer(0,11)).executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);int i=IntegerArgumentType.getInteger(ctx,"index");return b!=null&&b.debugCast(p,i)?1:0;})));
+            root.then(Commands.literal("cast").then(Commands.argument("index",IntegerArgumentType.integer(0,23)).executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);int i=IntegerArgumentType.getInteger(ctx,"index");return b!=null&&b.debugCast(p,i)?1:0;})));
             root.then(Commands.literal("phase").then(Commands.argument("phase",IntegerArgumentType.integer(1,5)).executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);if(b==null||!b.debug())return 0;b.debugPhase(IntegerArgumentType.getInteger(ctx,"phase"));return 1;})));
             root.then(Commands.literal("status").executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);if(b==null)return 0;ctx.getSource().sendSuccess(()->Component.literal(b.title()+" HP="+b.effectiveHealth()+"/"+b.effectiveMaxHealth()+" Phase="+b.phase()+" Attack="+b.attackIndex()+" Tick="+b.attackTick()+" ConfirmedHits="+b.confirmedHits()+" Debug="+b.debug()),false);return 1;}));
             root.then(Commands.literal("reset").executes(ctx->{var p=ctx.getSource().getPlayerOrException();var b=nearest(p.level(),p.position(),80);if(b==null||!b.debug())return 0;b.debugReset();return 1;}));

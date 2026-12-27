@@ -25,7 +25,12 @@
     "KunlunClimateSamplerMixin",
     "KunlunRandomStateMixin",
     "MoonhunterArrowMixin",
-    "OlympianCestusTargetingMixin"
+    "OlympianCestusTargetingMixin",
+    "OlympianArmor98IncomingMixin",
+    "OlympianArmor98OutgoingMixin",
+    "OlympianForgeDurabilityMixin",
+    "OlympianHermesEffectMixin",
+    "Artemis98CrescentArrowMixin"
   ],
   "client": [
     "CreateWorldPacksMixin",
@@ -44,7 +49,10 @@
     "SkybreakerLayerRenderMixin",
     "LightningRendererMixin",
     "LightningAuraRendererMixin",
-    "JadeBowVisualMixin"
+    "JadeBowVisualMixin",
+    "Artemis98MoonfallCameraMixin",
+    "MoonhunterArrowVisualMixin",
+    "MoonhunterArrowNearCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -59,6 +59,15 @@ public final class EverTerraNextClient implements ClientModInitializer {
         OlympianEarthquakeVisual.register();
         OlympianSpellVisuals.register();
         OlympianActive96Visual.register();
+        Moonhunter98Visual.register();
+        Artemis98Quality.register();
+        Artemis98Client.register();
+        Artemis98CrescentHuntVisual.setQuality(Artemis98Quality::get);
+        Artemis98CrescentHuntVisual.register();
+        Artemis98PhantomRenderer.register();
+        Artemis98MoonfallVisual.bindQuality(Artemis98Quality::get);
+        Artemis98MoonfallVisual.register();
+        OlympianArmor98Status.register();
         OlympianArmor96Client.register();
         OlympianSeaControlClient.register();
         PenglaiAuraVisuals.register();

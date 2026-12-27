@@ -1,0 +1,50 @@
+{
+  "artemis_moonfall.invoke": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/invoke",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_moonfall.moonrise": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/moonrise",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_moonfall.volley": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/volley",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_moonfall.arrow_impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/arrow_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_moonfall.judgment": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/judgment",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_moonfall.aftermath": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_moonfall/aftermath",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

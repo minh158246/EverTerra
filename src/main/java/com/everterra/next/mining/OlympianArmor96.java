@@ -48,7 +48,7 @@ public final class OlympianArmor96 {
         var asset=ResourceKey.create(EquipmentAssets.ROOT_ID,id(name));
         var repair=TagKey.create(Registries.ITEM,id("olympian_armor_repair"));
         var material=new ArmorMaterial(factor,Map.of(type,defense),enchant,SoundEvents.ARMOR_EQUIP_NETHERITE,toughness,kb,repair,asset);
-        return Registry.register(BuiltInRegistries.ITEM,key,new Piece(new Item.Properties().setId(key).humanoidArmor(material,type).rarity(Rarity.EPIC).fireResistant(),name));
+        return Registry.register(BuiltInRegistries.ITEM,key,new Piece(new Item.Properties().setId(key).humanoidArmor(material,type).rarity(Rarity.RARE).fireResistant(),name));
     }
     public static void register(){
         ArmorSounds96.register();
@@ -57,21 +57,7 @@ public final class OlympianArmor96 {
         DIVINE_FORGED_GREAVES=armor("divine_forged_greaves",ArmorType.LEGGINGS,48,6,4,.16f,14);
         TALARIA=armor("talaria",ArmorType.BOOTS,36,3,2,.02f,19);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out->{out.accept(OWLCREST_HELM);out.accept(WARBORN_PLATE);out.accept(DIVINE_FORGED_GREAVES);out.accept(TALARIA);});
-        ServerTickEvents.END_LEVEL_TICK.register(OlympianArmor96::tick);
-        ServerLivingEntityEvents.AFTER_DAMAGE.register((target,source,base,taken,blocked)->{
-            if(blocked||taken<=0||!source.is(DamageTypes.PLAYER_ATTACK)||!(source.getEntity() instanceof ServerPlayer p)||!OlympianAbilities.valid(p,target)||!wears(p,EquipmentSlot.CHEST,WARBORN_PLATE)||!p.isAlive()||p.isSpectator())return;
-            State s=STATES.computeIfAbsent(p,k->new State());long now=p.level().getGameTime();
-            if(now-s.lastGain<2)return; // coalesce same-tick multi-target/sweep hit
-            s.lastGain=now;
-            if(now>=s.momentumExpiry)s.momentum=0;
-            int old=s.momentum;s.momentum=Math.min(MAX_MOMENTUM,s.momentum+1);s.momentumExpiry=now+MOMENTUM_HOLD;
-            refreshMomentum(p,s);
-            if(s.momentum>old){
-                if(s.momentum==MAX_MOMENTUM||s.momentum==1)ArmorSounds96.play(p,1,.55f);
-                p.level().sendParticles(ParticleTypes.FLAME,p.getX(),p.getY()+1.1,p.getZ(),3,.32,.24,.32,.015);
-                p.sendOverlayMessage(Component.translatable("message.everterra_next.warborn_momentum",s.momentum,MAX_MOMENTUM));
-            }
-        });
+        OlympianArmor98System.register();
     }
     private static boolean wears(ServerPlayer p,EquipmentSlot slot,Item item){return item!=null&&p.getItemBySlot(slot).is(item);}
     private static void set(AttributeInstance a,Identifier id,double value,AttributeModifier.Operation op){
@@ -129,8 +115,8 @@ public final class OlympianArmor96 {
             if(s.glideRemaining%5==0)l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.1,p.getZ(),2,.28,.06,.28,.01);
         }
     }
-    public static int momentum(ServerPlayer p){var s=STATES.get(p);return s==null?0:s.momentum;}
-    public static int glideRemaining(ServerPlayer p){var s=STATES.get(p);return s==null?0:s.glideRemaining;}
+    public static int momentum(ServerPlayer p){return OlympianArmor98AthenaAres.fury(p);}
+    public static int glideRemaining(ServerPlayer p){return OlympianArmor98ForgeHermes.glideRemaining(p);}
     public static final class Piece extends Item{
         private final String key;
         Piece(Properties properties,String key){super(properties);this.key=key;}

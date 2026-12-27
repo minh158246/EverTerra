@@ -1,0 +1,42 @@
+{
+  "artemis.phantom.formation": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_phantom/formation",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "artemis.phantom.step": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_phantom/step",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "artemis.phantom.leap": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_phantom/leap",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "artemis.phantom.bite": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_phantom/bite",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "artemis.phantom.dissolve": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_phantom/dissolve",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

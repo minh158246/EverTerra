@@ -57,10 +57,11 @@ abstract class RelicFirstPersonMixin {
  private void everterra$before(PlayerRenderState player,FirstPersonHandsAndItemsRenderState state,float tick,float pitch,InteractionHand hand,float swing,ItemStack stack,float equip,PoseStack pose,SubmitNodeCollector nodes,int light,CallbackInfo ci){
   int mode=RelicVisuals.mode(stack,ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
   boolean casting=com.everterra.next.client.OlympianCastPoseClient.active(stack,hand);
-  if(mode!=0||casting){pose.pushPose();if(mode!=0&&(mode<10||swing<=0))RelicVisuals.transform(pose,mode);if(casting)com.everterra.next.client.OlympianCastPoseClient.firstPerson(pose,stack,hand,tick);}
+  boolean moon=com.everterra.next.client.Moonhunter98Visual.transforms(stack);
+  if(mode!=0||casting||moon){pose.pushPose();if(moon)com.everterra.next.client.Moonhunter98Visual.firstPerson(pose,stack,hand,tick);if(mode!=0&&(mode<10||swing<=0))RelicVisuals.transform(pose,mode);if(casting)com.everterra.next.client.OlympianCastPoseClient.firstPerson(pose,stack,hand,tick);}
  }
  @Inject(method="submitArmWithItem",at=@At(value="INVOKE",target=SUBMIT,shift=At.Shift.AFTER))
  private void everterra$after(PlayerRenderState player,FirstPersonHandsAndItemsRenderState state,float tick,float pitch,InteractionHand hand,float swing,ItemStack stack,float equip,PoseStack pose,SubmitNodeCollector nodes,int light,CallbackInfo ci){
-  if(RelicVisuals.mode(stack,ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)!=0||com.everterra.next.client.OlympianCastPoseClient.active(stack,hand))pose.popPose();
+  if(RelicVisuals.mode(stack,ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)!=0||com.everterra.next.client.OlympianCastPoseClient.active(stack,hand)||com.everterra.next.client.Moonhunter98Visual.transforms(stack))pose.popPose();
  }
 }

@@ -1,0 +1,42 @@
+{
+  "artemis.crescent.draw": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_crescent/draw",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "artemis.crescent.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_crescent/release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "artemis.crescent.split": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_crescent/split",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "artemis.crescent.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_crescent/impact",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "artemis.crescent.flight": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_crescent/flight",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

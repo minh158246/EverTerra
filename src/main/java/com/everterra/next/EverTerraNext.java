@@ -52,6 +52,16 @@ public class EverTerraNext implements ModInitializer {
         com.everterra.next.boss.OlympusBosses.register();
         com.everterra.next.mining.OlympianAuxiliaryMaterials96.register();
         com.everterra.next.mining.Moonhunter96.register();
+        com.everterra.next.mining.Artemis98Skills.register();
+        com.everterra.next.mining.Artemis98CrescentHunt.register();
+        com.everterra.next.mining.Artemis98CrescentHunt.setMarked(com.everterra.next.mining.Artemis98Passive::marked);
+        com.everterra.next.mining.Artemis98PhantomHunt.register();
+        com.everterra.next.mining.Artemis98PhantomHunt.setMarkedPredicate(com.everterra.next.mining.Artemis98Passive::marked);
+        com.everterra.next.mining.Artemis98Moonfall.register();
+        com.everterra.next.mining.Artemis98Moonfall.bindMarks(com.everterra.next.mining.Artemis98Passive::marked,com.everterra.next.mining.Artemis98Passive::mark);
+        com.everterra.next.mining.Artemis98Skills.bind(0,com.everterra.next.mining.Artemis98CrescentHunt::cast);
+        com.everterra.next.mining.Artemis98Skills.bind(1,com.everterra.next.mining.Artemis98PhantomHunt::cast);
+        com.everterra.next.mining.Artemis98Skills.bind(2,com.everterra.next.mining.Artemis98Moonfall::cast);
         com.everterra.next.mining.OlympianArmor96.register();
         com.everterra.next.mining.OlympianAccessories96.register();
         com.everterra.next.mining.OlympianActive96.register();

@@ -1,0 +1,596 @@
+{
+  "legendary.zeus.shot.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_shot_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.zeus.shot.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_shot_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.zeus.thunderbolt.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.zeus.thunderbolt.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.zeus.thunderbolt.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.zeus.celestial_storm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.zeus.celestial_storm.strike": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_strike",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.zeus.celestial_storm.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.zeus.steam": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_steam",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.aquifer_spear.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_aquifer_spear_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.aquifer_spear.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_aquifer_spear_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.thalassic_serpent.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_thalassic_serpent_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.thalassic_serpent.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_thalassic_serpent_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_breaker.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_breaker.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_breaker.backwash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_backwash",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.leviathans_maw.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_leviathans_maw_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.leviathans_maw.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_leviathans_maw_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.earth_shaker.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.earth_shaker.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.earth_shaker_wrath.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.earth_shaker_wrath.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.earth_shaker_wrath.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.brine_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_brine_pulse_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.brine_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_brine_pulse_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.current_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_current_pulse_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.current_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_current_pulse_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.tidal_grasp.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.tidal_grasp.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.tidal_grasp.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_return",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.tidal_grasp.splash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_splash",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.condensed_brine.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.condensed_brine.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.condensed_brine.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_return",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.condensed_brine.splash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_splash",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.call_the_waves.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.call_the_waves.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_crest",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.call_the_waves.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.river_current.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.river_current.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_crest",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.river_current.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_tail",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.poseidon.lake_current.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.lake_current.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_crest",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.lake_current.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_tail",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_dominion.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_dominion.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_crest",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_dominion.vortex": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_vortex",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.ocean_dominion.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.poseidon.trident_hit": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_trident_hit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.hades.bident_hit": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_bident_hit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.hades.soul_harvest.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_soul_harvest_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.hades.soul_harvest.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_soul_harvest_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.hades.tartarus_judgment.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.hades.tartarus_judgment.rift": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_rift",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.hades.tartarus_judgment.judgment": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_judgment",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "legendary.hades.underworld_gate.open": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_open",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.hades.underworld_gate.restore": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_restore",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.hades.underworld_gate.depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_depart",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.hades.underworld_gate.arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_arrive",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.hades.underworld_gate.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_return",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.skybreaker.thunder_decree.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_thunder_decree_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "legendary.skybreaker.thunder_decree.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_thunder_decree_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.skybreaker.arc_thread.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_arc_thread_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.skybreaker.arc_thread.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_arc_thread_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.skybreaker.storm_mark.apply": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_storm_mark_apply",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "legendary.skybreaker.storm_mark.discharge": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_storm_mark_discharge",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

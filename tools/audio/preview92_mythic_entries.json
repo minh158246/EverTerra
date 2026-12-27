@@ -1,0 +1,722 @@
+{
+  "aion.decay.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_decay_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.decay.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_decay_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.lock.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_lock_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.lock.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_lock_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.paradox.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_paradox_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.paradox.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_paradox_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.epoch.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_epoch_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.epoch.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_epoch_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.end_ages.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_end_ages_release",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.end_ages.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_end_ages_after",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.reversal.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_reversal_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.reversal.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_reversal_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.step.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_step_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.step.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_step_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.future.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_future_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.future.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_future_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.recurrence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_recurrence_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.recurrence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_recurrence_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "aion.zero.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_zero_release",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.zero.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_zero_after",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "apeiron.astral_rupture.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.astral_rupture.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.astral_rupture.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.astral_rupture.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.astral_rupture.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.primordial_disorder.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_disorder.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_disorder.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_disorder.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_disorder.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.event_horizon.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.event_horizon.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.event_horizon.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.event_horizon.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.cosmic_unmaking.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.cosmic_unmaking.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.cosmic_unmaking.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.cosmic_unmaking.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.world_seam.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.world_seam.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.world_seam.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.world_seam.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.world_seam.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.primordial_genesis.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_genesis.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_genesis.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_genesis.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.primordial_genesis.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.chaos_sea.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.chaos_sea.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.chaos_sea.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.chaos_sea.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.law_dissolution.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.law_dissolution.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.law_dissolution.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.law_dissolution.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.causality_break.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.causality_break.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.causality_break.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.causality_break.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.causality_break.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.probability_collapse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.probability_collapse.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.probability_collapse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.probability_collapse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "apeiron.probability_collapse.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "apeiron.primordial_convergence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.primordial_convergence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_release",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.primordial_convergence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.primordial_convergence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_after",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.before_existence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.before_existence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_release",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.before_existence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.before_existence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_after",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "apeiron.before_existence.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.cancel": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_cancel",
+        "stream": false,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "apeiron.cancel": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cancel",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "aion.basic.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_basic_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "apeiron.basic.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_basic_cast",
+        "stream": false,
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "apeiron.basic.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_basic_impact",
+        "stream": false,
+        "attenuation_distance": 30
+      }
+    ]
+  }
+}

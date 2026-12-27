@@ -46,8 +46,8 @@ public final class DivineAscendantSystem {
     private static final class Power {int[] meter={0,0},last={-1,-1}; long[] lastGain={0,0};}
     private static final class Cast {
         final ServerLevel level;final ItemStack item;final int slot,kind,mode; final long begin,expires,id;
-        final float power;final Vec3 origin;long lastImpactSound=-100000;final ArrayList<Runnable> cleanup=new ArrayList<>();
-        Cast(ServerPlayer p,int k,int m,long tick,float power){level=p.level();item=p.getMainHandItem();slot=p.getInventory().getSelectedSlot();kind=k;mode=m;begin=tick;expires=tick+DURATION[k][m];id=++serial;this.power=power;origin=p.position();}
+        final float power;final Vec3 origin;Vec3 soundCenter;boolean accepted;long lastImpactSound=-100000,lastLockSound=-100000;final ArrayList<Runnable> cleanup=new ArrayList<>();
+        Cast(ServerPlayer p,int k,int m,long tick,float power){level=p.level();item=p.getMainHandItem();slot=p.getInventory().getSelectedSlot();kind=k;mode=m;begin=tick;expires=tick+DURATION[k][m];id=++serial;this.power=power;origin=p.position();soundCenter=origin;}
     }
     public record Input(int mode) implements CustomPacketPayload{
         public static final Type<Input> TYPE=new Type<>(Identifier.fromNamespaceAndPath("everterra_next","ascendant_weapon_input_v1"));
@@ -87,7 +87,12 @@ public final class DivineAscendantSystem {
         try{accepted=kind==0?AionAbilities.cast(c.level,p,mode):ApeironAbilities.cast(c.level,p,mode);}
         catch(RuntimeException ex){finish(p,c);throw ex;}
         if(!accepted){finish(p,c);return false;}
+        c.accepted=true;
         if(kind==0)AionSounds.play(c.level,p.position(),mode,false,.85f);
+        else MythicSounds.phase(c.level,p.position(),kind,mode,"cast",mode>=10?1.12f:.94f);
+        // Actual manifestation release; the director's normal scheduling
+        // rejects stale, cancelled or equipment-switched casts.
+        schedule(c.level,p,kind,mode,RELEASE[kind][mode],()->MythicSounds.phase(c.level,kind==0&&mode==3?p.position():c.soundCenter,kind,mode,"release",kind==1&&mode>=10?1.05f:.90f));
         p.setAttached(timer,tick+COOLDOWN[kind][mode]);
         if(!p.isCreative())c.item.hurtAndBreak(1,p,InteractionHand.MAIN_HAND);
         p.awardStat(Stats.ITEM_USED.get(c.item.getItem()));
@@ -107,13 +112,31 @@ public final class DivineAscendantSystem {
     public static void onCleanup(ServerPlayer p,Runnable action){Cast c=CASTS.get(p);if(c!=null&&c.cleanup.size()<64)c.cleanup.add(action);}
     private static void finish(ServerPlayer p,Cast c){
         if(CASTS.get(p)!=c)return;CASTS.remove(p);
+        if(c.accepted&&p.isAlive()&&!p.isRemoved()&&p.level()==c.level){
+            if(now(p)>=c.expires)MythicSounds.phase(c.level,c.kind==0&&c.mode==3?p.position():c.soundCenter,c.kind,c.mode,"after",.72f);
+            else MythicSounds.cancel(c.level,p.position(),c.kind);
+        }
         for(Runnable action:c.cleanup)try{action.run();}catch(RuntimeException ignored){}
         OlympianSpellVisualPayload.send(c.level,p,c.kind,96,c.origin,new Vec3(0,0,1),.25f,1);
     }
     public static void visual(ServerLevel l,ServerPlayer p,int kind,int mode,int stage,Vec3 center,Vec3 direction,float radius,int duration){
         if(!active(p,kind,mode)||!l.hasChunkAt(BlockPos.containing(center)))return;
         int style=(kind==0?40:60)+mode+(stage==1?(kind==0?10:12):stage==2?(kind==0?0:24):0);
-        OlympianSpellVisualPayload.send(l,p,kind,style,center,direction,radius,duration);if(kind==0&&stage==1){Cast c=CASTS.get(p);long n=now(p);if(c!=null&&n-c.lastImpactSound>=12){c.lastImpactSound=n;AionSounds.play(l,center,mode,true,1.15f);}}
+        OlympianSpellVisualPayload.send(l,p,kind,style,center,direction,radius,duration);
+        var c=CASTS.get(p);if(c==null)return;
+        if(stage==0)c.soundCenter=center;
+        if(!c.accepted)return;
+        long n=now(p);
+        // One spatial sound at each genuine impact phase, never one per mob.
+        // Aion's two teleport visual endpoints share an impact, played at arrival.
+        if(stage==1&&n-c.lastImpactSound>=(kind==1&&mode==0?8:12)){
+            if(kind==0&&(mode==5||mode==6)&&center.distanceToSqr(p.position())>.8)return;
+            c.lastImpactSound=n;
+            if(kind==0){if(mode==5||mode==6)c.soundCenter=center;AionSounds.play(l,center,mode,true,1.15f);}
+            else MythicSounds.phase(l,center,kind,mode,"impact",mode>=10?1.30f:1.13f);
+        }else if(kind==1&&stage==2&&n-c.lastLockSound>=9){
+            c.lastLockSound=n;MythicSounds.phase(l,center,kind,mode,"lock",.78f);
+        }
     }
     public static List<LivingEntity> targets(ServerLevel l,ServerPlayer p,Vec3 at,double radius){
         double r=Math.clamp(radius,.2,38),rr=r*r;

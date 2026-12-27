@@ -20,13 +20,13 @@ public final class OlympianCastPoseClient {
     private record Cast(OlympianCastPosePayload p,long start){}
     private record Pose(float mainPitch,float mainYaw,float mainRoll,float offPitch,float offYaw,float offRoll,float bodyYaw,float bodyPitch,float lift,float turn,float roll){}
     private static final Map<Integer,Cast> CASTS=new HashMap<>();
-    private static ClientLevel world;
+    private static ClientLevel world;private static long gateFirstPersonFrames,gateThirdPersonFrames;
     private static final Pose NEUTRAL=new Pose(0,0,0,0,0,0,0,0,0,0,0);
     private OlympianCastPoseClient(){}
     public static void register(){
         ClientPlayNetworking.registerGlobalReceiver(OlympianCastPosePayload.TYPE,(msg,ctx)->{
             ClientLevel l=ctx.client().level;if(l==null||!msg.valid())return;
-            touch(l);CASTS.put(msg.entity(),new Cast(msg,l.getGameTime()));AionWeaponModel.cast(msg,l.getGameTime());ApeironWeaponModel.cast(msg,l.getGameTime());OlympianPalCastBridge.receive(msg,l);
+            touch(l);CASTS.put(msg.entity(),new Cast(msg,l.getGameTime()));AionWeaponModel.cast(msg,l.getGameTime());if(msg.kind()==1&&msg.mode()==SpatialGateGesture.MODE)ApeironWeaponModel.cancel(msg.entity());else ApeironWeaponModel.cast(msg,l.getGameTime());OlympianPalCastBridge.receive(msg,l);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc->{touch(mc.level);if(world!=null)CASTS.values().removeIf(c->world.getGameTime()-c.start>=c.p.duration());});
     }
@@ -62,12 +62,42 @@ public final class OlympianCastPoseClient {
         if(t<p.release()+5)return lerp(w,r,Math.clamp((t-p.release())/5,0,1));
         return lerp(r,NEUTRAL,Math.clamp((t-p.release()-5)/Math.max(1,p.duration()-p.release()-5),0,1));
     }
+    private static boolean gate(Cast c){return c!=null&&c.p.kind()==1&&c.p.mode()==SpatialGateGesture.MODE;}
+    private static SpatialGateGesture.Frame gateSample(Cast c,float partial){return SpatialGateGesture.sample(world.getGameTime()-c.start+Math.clamp(partial,0,1),c.p.duration(),c.p.release());}
+    public static SpatialGateGesture.Frame gateFirstPerson(ItemStack main,ItemStack off,float partial){
+        var mc=Minecraft.getInstance();if(mc.player==null||world==null||OlympianWeapons.kind(main)!=1||off==null||!off.isEmpty())return null;
+        var c=CASTS.get(mc.player.getId());if(!gate(c))return null;
+        var f=gateSample(c,partial);return f.weight()>.002f?f:null;
+    }
+    /** Actual held-item render uses the same sub-tick pose as the arms.
+     * Never move another weapon or an occupied support hand. */
+    public static SpatialGateGesture.Frame gateThirdPersonFrame(int id,ItemStack main,ItemStack off,float partial){
+        if(world==null||OlympianWeapons.kind(main)!=1||off==null||!off.isEmpty())return null;
+        var c=CASTS.get(id);if(!gate(c))return null;
+        var f=gateSample(c,partial);return f.weight()>.002f?f:null;
+    }
+    private static long gateCradleFrames;
+    public static long gateCradleFrames(){return gateCradleFrames;}
+    public static void noteGateCradle(){gateCradleFrames++;}
+    public static long gateFirstPersonFrames(){return gateFirstPersonFrames;}
+    public static long gateThirdPersonFrames(){return gateThirdPersonFrames;}
+    public static void noteGateFirstPerson(){gateFirstPersonFrames++;}
+    public static void noteGateThirdPerson(){gateThirdPersonFrames++;}
     public static void thirdPerson(HumanoidModel<?> model,HumanoidRenderState state,int id){
         if(OlympianPalCastBridge.handles(id))return;
         Cast a=CASTS.get(id);if(a==null||world==null||state.isFallFlying||state.isVisuallySwimming)return;
         HumanoidArm arm=state.mainArm;var stack=arm==HumanoidArm.RIGHT?state.rightHandItemStack:state.leftHandItemStack;
         if(stack==null||OlympianWeapons.kind(stack)!=a.p.kind())return;
-        Pose pose=sample(a,0);float mirror=arm==HumanoidArm.RIGHT?1:-1;
+        float mirror=arm==HumanoidArm.RIGHT?1:-1;
+        if(gate(a)){
+            var f=gateSample(a,Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            var main=model.getArm(arm);var support=model.getArm(arm.getOpposite());float w=f.weight();
+            main.xRot=mix(main.xRot,f.mainPitch(),w);main.yRot=mix(main.yRot,f.mainYaw()*mirror,w);main.zRot=mix(main.zRot,f.mainRoll()*mirror,w);
+            var other=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;
+            if(other==null||other.isEmpty()){support.xRot=mix(support.xRot,f.offPitch(),w);support.yRot=mix(support.yRot,f.offYaw()*mirror,w);support.zRot=mix(support.zRot,f.offRoll()*mirror,w);}
+            model.body.xRot+=f.torsoPitch()*w;model.body.yRot+=f.torsoYaw()*mirror*w;noteGateThirdPerson();return;
+        }
+        Pose pose=sample(a,0);
         var main=model.getArm(arm);var off=model.getArm(arm==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT);
         main.xRot=pose.mainPitch;main.yRot=pose.mainYaw*mirror;main.zRot=pose.mainRoll*mirror;
         var other=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;
@@ -79,7 +109,7 @@ public final class OlympianCastPoseClient {
         var a=CASTS.get(mc.player.getId());return a!=null&&OlympianWeapons.kind(stack)==a.p.kind();
     }
     public static void firstPerson(PoseStack matrix,ItemStack stack,InteractionHand hand,float tick){
-        if(!active(stack,hand))return;var mc=Minecraft.getInstance();var a=CASTS.get(mc.player.getId());Pose p=sample(a,tick);
+        if(!active(stack,hand))return;var mc=Minecraft.getInstance();var a=CASTS.get(mc.player.getId());if(gate(a)){var f=gateSample(a,tick);float side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;matrix.translate(-side*.22*f.weight(),f.orbLift()*f.weight(),f.orbAdvance()*f.weight());return;}Pose p=sample(a,tick);
         float mirror=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
         matrix.translate(.035*mirror,p.lift,-.08*Math.abs(p.mainPitch));matrix.rotateDegrees(Axis.YP,p.turn*mirror);matrix.rotateDegrees(Axis.ZP,p.roll*mirror);matrix.rotateDegrees(Axis.XP,p.mainPitch*17);
     }

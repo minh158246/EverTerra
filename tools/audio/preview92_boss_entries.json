@@ -1,0 +1,1106 @@
+{
+  "boss.encounter.chronos.clockwork_judgment.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.clockwork_judgment.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.clockwork_judgment.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.clockwork_judgment.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.reversal_domain.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.reversal_domain.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.reversal_domain.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.broken_timeline.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.broken_timeline.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.broken_timeline.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.cosmic_time_rift.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.cosmic_time_rift.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.cosmic_time_rift.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.absolute_time_zero.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.absolute_time_zero.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.absolute_time_zero.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.age_erasure.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.age_erasure.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.age_erasure.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.infinite_loop.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.infinite_loop.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.infinite_loop.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chronos.chrono_eclipse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chronos.chrono_eclipse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.chrono_eclipse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_genesis.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_genesis.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_genesis.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_genesis.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.celestial_ruin.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.celestial_ruin.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.celestial_ruin.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.celestial_ruin.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.unstable_creation.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.unstable_creation.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.unstable_creation.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.unstable_creation.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_pulse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.eightfold_chaos.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.eightfold_chaos.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.eightfold_chaos.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.genesis_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.genesis_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.genesis_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.genesis_cataclysm.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.reality_fracture.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.reality_fracture.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.reality_fracture.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.reality_fracture.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.abyssal_singularity.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.abyssal_singularity.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.abyssal_singularity.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.dimensional_inversion.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.dimensional_inversion.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.dimensional_inversion.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.dimensional_inversion.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.spatial_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.spatial_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.spatial_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.world_devourer.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.world_devourer.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.world_devourer.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.chaos_sea.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.chaos_sea.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.chaos_sea.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.law_dissolution.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.law_dissolution.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.law_dissolution.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.causality_break.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.causality_break.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.causality_break.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.causality_break.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.probability_collapse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.probability_collapse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.probability_collapse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.entropy_storm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.entropy_storm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.entropy_storm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.formless_incarnation.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.formless_incarnation.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.formless_incarnation.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.formless_incarnation.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.return_to_origin.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.return_to_origin.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.return_to_origin.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.void_bloom.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.void_bloom.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.void_bloom.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.void_bloom.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_convergence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_convergence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.primordial_convergence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.annihilation_of_laws.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.annihilation_of_laws.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.annihilation_of_laws.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.before_existence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_cast",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.encounter.chaos.before_existence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_impact",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.before_existence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_after",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.encounter.chaos.before_existence.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_lock",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "boss.encounter.chronos.offering": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/offering",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chronos.awakening_0": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_0",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chronos.awakening_1": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_1",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chronos.awakening_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_2",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chronos.awakening_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_3",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chronos.phase_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_2",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.phase_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_3",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.phase_4": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_4",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.stagger": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/stagger",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chronos.hurt": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hurt",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chronos.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/death",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chronos.movement": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/movement",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chronos.shift_depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/shift_depart",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "boss.encounter.chronos.shift_arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/shift_arrive",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "boss.encounter.chaos.offering": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/offering",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chaos.awakening_0": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_0",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chaos.awakening_1": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_1",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chaos.awakening_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_2",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chaos.awakening_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_3",
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "boss.encounter.chaos.phase_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_2",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.phase_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_3",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.phase_4": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_4",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.stagger": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/stagger",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chaos.hurt": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/hurt",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chaos.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/death",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "boss.encounter.chaos.movement": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/movement",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "boss.encounter.chaos.shift_depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/shift_depart",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "boss.encounter.chaos.shift_arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/shift_arrive",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

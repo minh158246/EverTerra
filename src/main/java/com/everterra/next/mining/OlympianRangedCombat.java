@@ -95,9 +95,9 @@ public final class OlympianRangedCombat {
         player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
         // A short, distinct cast cue; no generic cloud or screen-filling ring.
         if (kind == CHAOS) {
-            level.playSound(null, start.x, start.y, start.z, SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, .55f, .72f);
+            MythicSounds.basic(level,start,1,false,.8f);
         } else {
-            level.playSound(null, start.x, start.y, start.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, .70f, 1.45f);
+            LegendarySounds.play(level,start,"zeus.shot.cast",.72f);
         }
         return true;
     }
@@ -163,8 +163,8 @@ public final class OlympianRangedCombat {
         // Compact geometric impact, not a repeated spell circle or particle burst.
         OlympianSpellVisualPayload.send(level, owner, kind, 5, at, direction, .8f, 8);
         if (kind == CHAOS)
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, .65f, .68f);
+            MythicSounds.basic(level,at,1,true,.85f);
         else
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, .42f, 1.40f);
+            LegendarySounds.play(level,at,"zeus.shot.impact",.75f);
     }
 }

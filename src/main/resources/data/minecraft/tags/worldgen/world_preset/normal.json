@@ -1,3 +1,7 @@
 {
-  "values": ["everterra_next:everterra", "everterra_next:terrain_survey"]
+  "values": [
+    "everterra_next:everterra",
+    "everterra_next:terrain_survey",
+    "everterra_next:nine_heavens"
+  ]
 }

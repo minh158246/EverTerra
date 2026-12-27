@@ -31,6 +31,7 @@ public record PenglaiSpiritPayload(String dimension,int kind,int owner,Vec3 cent
         if(!finite(center)||!finite(bearing))return;
         var p=new PenglaiSpiritPayload(l.dimension().identifier().toString(),kind,kind==ALTAR?-1:caster.getId(),center,bearing.normalize(),island,duration);
         if(!p.valid())return;
+        com.everterra.next.worldgen.WorldSounds.spirit(l,kind,center);
         for(ServerPlayer viewer:l.players())if((viewer==caster||viewer.position().distanceToSqr(center)<48*48)&&ServerPlayNetworking.canSend(viewer,TYPE))ServerPlayNetworking.send(viewer,p);
     }
 }

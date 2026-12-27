@@ -1,6 +1,7 @@
 package com.everterra.next.client;
 
 import com.everterra.next.boss.OlympusBossEntity;
+import com.everterra.next.boss.ChaosFlightDynamics;
 import com.everterra.next.boss.OlympusBosses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -27,7 +28,7 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     /** Continuous client pose integrator from rendered position. Weak keys
      * invalidate automatically on entity removal/world unload. */
     private static final class Motion {
-        Vec3 position; double stamp=-1,stride,speed,bank,accel; float yaw;
+        Vec3 position; double stamp=-1,stride,speed,bank,accel; float yaw; final ChaosFlightDynamics.Pose flight=new ChaosFlightDynamics.Pose();
         int layerKey=Integer.MIN_VALUE,clockKey=-2,lastRaw=-1; double swap,lastEffort,fromEffort;
         double castClock,clockStamp=-1,orbit,poseStamp=-1;
         boolean restarted;
@@ -100,7 +101,7 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     }
     public OlympusBossRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=1.25f;shadowStrength=.65f;}
     @Override public State createRenderState(){return new State();}
-    public static final class State extends EntityRenderState {Frame frame;PoseLayer layer;}
+    public static final class State extends EntityRenderState {Frame frame;PoseLayer layer;ChaosFlightDynamics.Cue flight;}
     static record Frame(boolean chaos,int phase,int attack,double tick,int duration,int windup,int active,
                         double age,float yaw,float walk,float speed,float bank,float accel,int light,int hurt,int death,int transition,int intro,int introDuration,boolean guard,Vec3 pos,Vec3 origin,Vec3 target,Vec3 direction,Vec3 ritualAnchor,int effectCount,boolean counterTriggered,boolean anchorTriggered,Vec3 swapOrigin,Vec3 swapDestination,Vec3[] gearTargets,Vec3[] chaosTargets,int chaosSeed,int instability,int chaosShift){
         boolean casting(){return attack>=0&&duration>0;}
@@ -124,23 +125,23 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
         else dir=new Vec3(dir.x,0,dir.z).normalize();
         int index=entity.attackIndex();
         float yaw=Mth.rotLerp(partial,entity.yBodyRotO,entity.yBodyRot);
-        if(index>=0)yaw=(float)Math.toDegrees(-Math.atan2(dir.x,dir.z));
+        if(index>=0&&!entity.isChaos())yaw=(float)Math.toDegrees(-Math.atan2(dir.x,dir.z));
         Motion motion=MOTION.computeIfAbsent(entity,key->new Motion());motion.sample(pos,state.ageInTicks,yaw);
         double castTick=motion.attackClock(index,entity.attackTick(),entity.windupTicks(),partial,state.ageInTicks);
         state.frame=new Frame(entity.isChaos(),entity.phase(),index,castTick,
                 entity.attackDuration(),entity.windupTicks(),entity.activeTicks(),state.ageInTicks,motion.yaw,
                 (float)motion.stride,(float)motion.speed,(float)motion.bank,(float)motion.accel,state.lightCoords,
                 entity.hurtTime,entity.deathTime,entity.transitionTicks(),entity.introTicks(),entity.introDuration(),entity.guardActive(),pos,origin,target,dir,entity.ritualAnchor(),entity.effectCount(),entity.counterTriggered(),entity.anchorTriggered(),entity.swapOrigin(),entity.swapDestination(),entity.gearTargets(),entity.chaosTargets(),entity.chaosSeed(),entity.instability(),entity.chaosShift());
-        state.layer=motion.pose(state.frame);
+        state.layer=motion.pose(state.frame);state.flight=entity.isChaos()?motion.flight.sample(pos.x,pos.y,pos.z,state.ageInTicks,motion.yaw):ChaosFlightDynamics.Cue.REST;
     }
     @Override protected AABB getBoundingBoxForCulling(OlympusBossEntity e,float partial){
         int index=e.attackIndex();double extent=e.isChaos()?e.isCasting()?100:22:e.isCasting()?(index==6?98:index>=7?64:49):e.introTicks()>0?35:10;
         return super.getBoundingBoxForCulling(e,partial).inflate(extent,20,extent);
     }
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector nodes,CameraRenderState camera){
-        final Frame f=s.frame;final PoseLayer layer=s.layer;
+        final Frame f=s.frame;final PoseLayer layer=s.layer;final ChaosFlightDynamics.Cue flight=s.flight;
         if(f!=null&&!s.isInvisible){
-            if(f.chaos()){final boolean highDetail=camera.pos==null||camera.pos.distanceToSqr(f.pos())<32*32;final Vec3 modelEye=camera.pos==null?new Vec3(0,6,18):camera.pos.subtract(f.pos());nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(CHAOS_ATLAS), (p,v)->{OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,1,modelEye);geometryFrames++;});nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CHAOS_ATLAS),(p,v)->OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,2,modelEye));}
+            if(f.chaos()){final boolean highDetail=camera.pos==null||camera.pos.distanceToSqr(f.pos())<32*32;final Vec3 modelEye=camera.pos==null?new Vec3(0,6,18):camera.pos.subtract(f.pos());nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(CHAOS_ATLAS), (p,v)->{OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,1,modelEye,flight);geometryFrames++;});nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CHAOS_ATLAS),(p,v)->OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,2,modelEye,flight));}
             else {
                 final var rig=ChronosBossModel.rig(f,layer==null?null:layer.arms(),layer==null?OlympusBossModels.sampleBody(f):layer.body());
                 nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ChronosBossModel.ATLAS),(p,v)->{ChronosBossModel.draw(p,v,f,rig,0);geometryFrames++;});

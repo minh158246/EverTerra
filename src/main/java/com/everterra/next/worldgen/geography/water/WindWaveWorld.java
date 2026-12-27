@@ -93,6 +93,8 @@ public final class WindWaveWorld {
                 var data = sheet(level, sample, surfaceShift, true);
                 if (data != null) sendLegacyWave(player, data);
             }
+            if (Math.abs(center.getY()-sample.water().getY())<12 && center.distSqr(sample.water())<24*24)
+                com.everterra.next.worldgen.WorldSounds.wave(level,sample.water(),wave.amplitude(),wave.breaking());
             if (wave.breaking() && Math.cos(SurfaceWaves.phase(x, z, tick, travel.dx(), travel.dz(),
                     wave.wavelength(), wave.speed())) > 0.84) {
                 level.sendParticles(player, ParticleTypes.SPLASH, false, false,

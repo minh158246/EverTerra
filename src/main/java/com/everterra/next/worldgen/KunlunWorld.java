@@ -283,6 +283,7 @@ public final class KunlunWorld {
             if(spawned>=2)bolt.setSilent(true);
             if(level.addFreshEntity(bolt)){struck.add(target);spawned++;}
         }
+        if(spawned>0)WorldSounds.thunder(level,center,mode==2);
         return spawned;
     }}
 

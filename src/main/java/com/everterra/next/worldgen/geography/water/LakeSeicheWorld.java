@@ -86,6 +86,8 @@ public final class LakeSeicheWorld {
         for (var direction : Direction.Plane.HORIZONTAL) {
             var bank = water.relative(direction);
             if (openAt(level, bank) == Cell.DRY && level.getBlockState(bank).isCollisionShapeFullBlock(level, bank)) {
+                if(player.blockPosition().distSqr(water)<22*22)
+                    com.everterra.next.worldgen.WorldSounds.seiche(level,water,flow.height());
                 level.sendParticles(player, ParticleTypes.SPLASH, false, false,
                         water.getX() + 0.5 + direction.getStepX() * 0.32,
                         water.getY() + 0.88 + flow.height(),

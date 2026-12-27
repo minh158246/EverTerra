@@ -81,6 +81,14 @@ public final class ApeironWeaponModel {
         pose.popPose();
         return true;
     }
+    /** Used only by the H-cast third-person held-item layer. The caller
+     * places the actual model at the midpoint of the two posed palms.
+     * The ordinary third-person hand offset must NOT be applied twice. */
+    public static boolean submitGateCradle(PoseStack pose,SubmitNodeCollector nodes,State state){
+        if(state==null||state.context.firstPerson()||state.context==ItemDisplayContext.GUI)return false;
+        nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(MATERIAL),(p,v)->draw(new Mesh(p,v,1),state));
+        return true;
+    }
     public static Form form(int mode){
         return switch(mode){case 0,5->Form.GENESIS;case 3->Form.ANNIHILATION;case 2->Form.VOID;
             case 4,8->Form.FRACTURE;case 1,7,9->Form.REALITY;case 6,10,11->Form.ABSOLUTE;default->Form.CORE;};

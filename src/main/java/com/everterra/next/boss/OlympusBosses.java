@@ -57,6 +57,7 @@ public final class OlympusBosses {
         for(int i=0;i<8;i++)for(String cue:List.of("charge","impact")){
             String name=i+"."+cue;Identifier key=id("chaos.origin."+name);CHAOS_SOUNDS.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createVariableRangeEvent(key)));
         }
+        BossEncounterSounds.register();
         CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",4.2f,11.8f);
         FabricDefaultAttributeRegistry.register(CHRONOS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(LEGACY_CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
         CRONUS_ALTAR=altar("altar_of_succession",false);CHAOS_ALTAR=altar("altar_of_the_first_gap",true);
@@ -110,22 +111,22 @@ public final class OlympusBosses {
         var p=BlockPos.containing(at);if(!l.getWorldBorder().isWithinBounds(p)||l.getBlockState(p.below()).isAir()||!l.getFluidState(p).isEmpty())return false;
         b.setPos(at);return l.noCollision(b,b.getBoundingBox());
     }
-    private static OlympusBossEntity spawn(ServerLevel l,ServerPlayer p,boolean chaos,Vec3 desired,boolean debug,BlockPos ritual){
+    private static OlympusBossEntity spawn(ServerLevel l,ServerPlayer p,boolean chaos,Vec3 desired,boolean debug,boolean creativePreview,BlockPos ritual){
         if(nearest(l,desired,54)!=null)return null;
         // A pursued boss can now be far from the altar. Its home is still site-bound;
         // never allow a second real encounter in the same loaded temple.
-        if(!debug&&!l.getEntitiesOfClass(OlympusBossEntity.class,new AABB(desired,desired).inflate(260),b->b.isAlive()&&!b.debug()&&BossGeometry.distance(Vec3.atCenterOf(b.home()),desired)<54).isEmpty())return null;
+        if((!debug||creativePreview)&&!l.getEntitiesOfClass(OlympusBossEntity.class,new AABB(desired,desired).inflate(260),b->b.isAlive()&&(!b.debug()||b.creativePreview())&&BossGeometry.distance(Vec3.atCenterOf(b.home()),desired)<54).isEmpty())return null;
         var boss=(chaos?CHAOS:CRONUS).create(l,EntitySpawnReason.TRIGGERED);if(boss==null)return null;
         Vec3 result=null;outer:for(int r:new int[]{0,3,5,8})for(int j=0;j<(r==0?1:8);j++)for(int dy:new int[]{0,1,-1,2,-2,3,-3,4,-4,5,-5}){
             double a=j*Math.PI/4;var at=new Vec3(Math.floor(desired.x+r*Math.cos(a))+.5,Math.floor(desired.y+dy),Math.floor(desired.z+r*Math.sin(a))+.5);
             if(safeSpawn(l,boss,at)){result=at;break outer;}
         }
         if(result==null)return null;
-        boss.configure(BlockPos.containing(result),p.getUUID(),debug);boss.configureRitual(ritual);
+        boss.configure(BlockPos.containing(result),p.getUUID(),debug);boss.configureRitual(ritual);if(creativePreview)boss.markCreativePreview();
         Vec3 toward=BossGeometry.flat(p.position().subtract(result));float yaw=(float)Math.toDegrees(Math.atan2(-toward.x,toward.z));
         boss.setYRot(yaw);boss.setYHeadRot(yaw);boss.setYBodyRot(yaw);
         if(!l.addFreshEntity(boss))return null;
-        l.playSound(null,result.x,result.y,result.z,chaos?SoundEvents.WARDEN_EMERGE:SoundEvents.RAVAGER_ROAR,SoundSource.HOSTILE,1.6f,.6f);
+        BossEncounterSounds.life(l,Vec3.atCenterOf(ritual),chaos,"offering",.82f);
         return boss;
     }
     private static final class AltarBlock extends Block {
@@ -136,6 +137,13 @@ public final class OlympusBosses {
             if(level instanceof ServerLevel l&&player instanceof ServerPlayer p){
                 if(exactSite(l,pos,chaos)==null){say(p,"This altar must occupy its original Olympus temple ritual marker.");return InteractionResult.FAIL;}
                 deliver(l,p);
+                if(p.isCreative()){
+                    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()){
+                        var preview=l.getEntitiesOfClass(OlympusBossEntity.class,new AABB(Vec3.atCenterOf(pos),Vec3.atCenterOf(pos)).inflate(260),b->b.isAlive()&&b.previewOwnedBy(p.getUUID())&&b.isChaos()==chaos&&b.ritualOrigin().distanceTo(Vec3.atBottomCenterOf(pos))<1.2).stream().findFirst().orElse(null);
+                        if(preview!=null&&preview.dismissCreativePreview(p.getUUID())){say(p,"Creative practice encounter dismissed.");return InteractionResult.SUCCESS_SERVER;}
+                    }
+                    say(p,(chaos?"Offer Void Germ or Origin Sigil":"Offer Chronal Writ")+" to summon for practice in Creative. Sneak-use with an empty hand to dismiss your practice boss.");return InteractionResult.SUCCESS_SERVER;
+                }
                 if(chaos&&p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()){
                     var ledger=BossLedger.get(l);UUID uid=p.getUUID();
                     boolean canRematch=ledger.number("won_chaos",uid)>0&&!has(p,ORIGIN_SIGIL);
@@ -153,16 +161,20 @@ public final class OlympusBosses {
         private InteractionResult invoke(ServerLevel l,ServerPlayer p,BlockPos pos,ItemStack stack,boolean rematch,boolean boundOnly){
             if(p.position().distanceToSqr(Vec3.atCenterOf(pos))>49){say(p,"Stand near the altar.");return InteractionResult.FAIL;}
             var site=exactSite(l,pos,chaos);if(site==null){say(p,"The altar is outside its original Olympus temple marker.");return InteractionResult.FAIL;}
-            if(p.isSpectator()||p.isCreative()){say(p,"Use Survival mode for a legitimate encounter. Operators can use /everterra boss test.");return InteractionResult.FAIL;}
+            if(p.isSpectator()){say(p,"Spectators cannot invoke this altar.");return InteractionResult.FAIL;}
+            boolean practice=p.isCreative();
             var ledger=BossLedger.get(l);UUID uid=p.getUUID();
-            if(chaos&&(ledger.number("won_cronus",uid)==0||(!rematch&&ledger.number("germ",uid)==0)||(rematch&&ledger.number("won_chaos",uid)==0))){say(p,"This offering is not bound to a qualifying Chronos or Chaos victory.");return InteractionResult.FAIL;}
+            if(!practice&&chaos&&(ledger.number("won_cronus",uid)==0||(!rematch&&ledger.number("germ",uid)==0)||(rematch&&ledger.number("won_chaos",uid)==0))){say(p,"This offering is not bound to a qualifying Chronos or Chaos victory.");return InteractionResult.FAIL;}
             if(ledger.number("active",uid)>0){say(p,"You already have an unresolved encounter. Return to that arena.");return InteractionResult.FAIL;}
             boolean legacy=pos.getX()==site.x()+25;
             boolean modern=pos.getX()==site.x()&&pos.getZ()==site.z()+OlympusTemples.bossArenaAltarZ(site.kind());
             Vec3 desired=legacy
                 ?new Vec3(site.x()+(chaos?25:15)+.5,site.y()+1,site.z()+(chaos?13:25)+.5)
                 :new Vec3(site.x()+.5,site.y()+1,site.z()+(modern?OlympusTemples.bossArenaSpawnZ(site.kind()):0)+.5);
-            var boss=spawn(l,p,chaos,desired,false,pos);if(boss==null){say(p,"Arena occupied, unloaded, or obstructed. No offering consumed.");return InteractionResult.FAIL;}
+            var boss=spawn(l,p,chaos,desired,practice,practice,pos);if(boss==null){say(p,"Arena occupied, unloaded, or obstructed. No offering consumed.");return InteractionResult.FAIL;}
+            // Creative items are obtainable from their normal creative tab. No legitimate encounter
+            // record, escrow or drops are earned; switching to Survival allows testing the AI.
+            if(practice){say(p,boss.title()+" awakens. Creative practice (no rewards; offering retained).");return InteractionResult.SUCCESS_SERVER;}
             if(!ledger.open(uid,boss.getUUID(),clock(l))){boss.discard();return InteractionResult.FAIL;}
             if(chaos&&!rematch){
                 ledger.write("germ",uid,0);ledger.write("pending_germ",uid,0);
@@ -217,7 +229,7 @@ public final class OlympusBosses {
             var test=Commands.literal("test");
             for(String name:new String[]{"chronos","chaos","cronus"}){boolean chaos=name.equals("chaos");test.then(Commands.literal(name).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();Vec3 desired=p.position().add(BossGeometry.flat(p.getLookAngle()).scale(10));
-                var b=spawn(p.level(),p,chaos,desired,true,p.blockPosition());if(b==null){ctx.getSource().sendFailure(Component.literal("No safe loaded space for debug boss, or encounter already nearby."));return 0;}
+                var b=spawn(p.level(),p,chaos,desired,true,false,p.blockPosition());if(b==null){ctx.getSource().sendFailure(Component.literal("No safe loaded space for debug boss, or encounter already nearby."));return 0;}
                 ctx.getSource().sendSuccess(()->Component.literal("Debug "+b.title()+" id="+b.getId()+" at "+b.blockPosition()),false);return b.getId();
             }));}
             root.then(test);

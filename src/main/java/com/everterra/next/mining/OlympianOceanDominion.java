@@ -91,7 +91,7 @@ public final class OlympianOceanDominion {
         p.sendOverlayMessage(Component.literal((alternate?"Ocean Dominion":"Tide Command")+" â€” "+
             switch(waters){case SEA->"open sea";case RIVER->"river";case LAKE->"lake";}+
             " â€¢ "+radius+" blocks â€¢ "+(duration/20)+"s"+(alternate?" â€¢ surge, then whirlpool":" â€¢ look to steer")));
-        cue(level,f.center(),SoundEvents.CONDUIT_ACTIVATE,alternate?1.5f:1.0f,alternate?.60f:.90f);
+        LegendarySounds.play(level,f.center(),"poseidon."+soundName(f)+".cast",alternate?1.18f:1.03f);
         pulse(level,p,f);
         return true;
     }
@@ -266,18 +266,28 @@ public final class OlympianOceanDominion {
             new Column(0,63,0),Map.of(),new Vec3(1,0,0));
         return sample(f,x+.5,z+.5,tick);
     }
+    private static String soundName(Field f){
+        if(f.charged)return "ocean_dominion";
+        return switch(f.waters){case SEA->"call_the_waves";case RIVER->"river_current";case LAKE->"lake_current";};
+    }
     private static void pulse(ServerLevel l,ServerPlayer p,Field f){
         var fields=FIELDS.get(l);
         long now=l.getGameTime();
         if(fields==null||fields.get(f.owner)!=f)return;
         if(!f.active(now)||!p.isAlive()||p.isRemoved()||p.level()!=l||p.position().distanceToSqr(f.center())>112*112){
-            fields.remove(f.owner,f);sync(l,f,true);return;
+            fields.remove(f.owner,f);sync(l,f,true);
+            if(now>=f.start+f.duration)LegendarySounds.play(l,f.center(),"poseidon."+soundName(f)+".tail",.9f);
+            return;
         }
         if(!f.charged){
             Vec3 desired=flat(p.getLookAngle());
             f.heading=flat(f.heading.scale(.62).add(desired.scale(.38)));
         }
         int age=(int)(now-f.start);
+        if(age>=24&&age<24+STEP)LegendarySounds.play(l,f.center(),"poseidon."+soundName(f)+".crest",1.04f);
+        int vortexStart=(int)Math.ceil(f.duration*.28);
+        if(f.charged&&age>=vortexStart&&age<vortexStart+STEP)
+            LegendarySounds.play(l,f.center(),"poseidon.ocean_dominion.vortex",1.12f);
         if(age%8<STEP)sync(l,f,false);
         if(age%40<STEP)show(l,p,f,age);
         AABB box=new AABB(f.center(),f.center()).inflate(f.radius+1,Math.min(48,Math.max(8,f.depth+3)),f.radius+1);
@@ -361,7 +371,7 @@ public final class OlympianOceanDominion {
                     visual(l,p,2,c.center(),tangent,Math.min(16,f.radius*.43f),28);
                 }
             }
-            cue(l,center,SoundEvents.CONDUIT_ATTACK_TARGET,.8f,.62f);
+
         }else{
             Vec3 d=f.charged&&age>=f.duration*.83?f.heading.scale(-1):f.heading;
             Vec3 side=new Vec3(-d.z,0,d.x);
@@ -372,7 +382,7 @@ public final class OlympianOceanDominion {
                 if(c!=null)visual(l,p,2,c.center(),d,Math.min(40,f.radius),34);
             }
             if(age==0)visual(l,p,0,center,d,Math.min(16,f.radius),23);
-            cue(l,center,SoundEvents.PLAYER_SPLASH_HIGH_SPEED,.8f,.72f);
+
         }
     }
     private static void visual(ServerLevel l,ServerPlayer p,int style,Vec3 at,Vec3 direction,float radius,int duration){

@@ -50,6 +50,7 @@ public record KunlunRelicVisualPayload(String dimension,int kind,int entityId,Ve
         var packet=new KunlunRelicVisualPayload(level.dimension().identifier().toString(),kind,entityId,center,d,
                 Math.clamp(radius,.1f,28f),Math.clamp(layers,0,10),Math.clamp(variant,0,3),Math.clamp(duration,1,120));
         if(!packet.valid())return;
+        com.everterra.next.worldgen.WorldSounds.relic(level,kind,center,layers,variant);
         for(ServerPlayer p:level.players()){
             if(p.position().distanceToSqr(center)<=80*80&&ServerPlayNetworking.canSend(p,TYPE))
                 ServerPlayNetworking.send(p,packet);

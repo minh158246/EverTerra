@@ -34,6 +34,7 @@
     "BoatSwellRenderMixin",
     "MarineWeatherRenderMixin",
     "RelicFirstPersonMixin",
+    "SpatialGateCradleMixin",
     "RelicModelResolverMixin",
     "RelicRenderStateMixin",
     "OlympianPlayerCombatMixin",

@@ -42,6 +42,8 @@ public class EverTerraNext implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        com.everterra.next.worldgen.WorldSounds.register();
+        com.everterra.next.mining.LegendarySounds.register();
         MinecraftIntegration.register();
         PlanetTerrainDensity.register();
         com.everterra.next.worldgen.KunlunBiomeSource.register();

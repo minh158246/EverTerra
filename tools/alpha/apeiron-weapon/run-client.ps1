@@ -1,8 +1,8 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','olympus','olympian-weapons','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
+    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','height-lab','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','olympus','olympian-weapons','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run,
     [ValidateSet('default','vulkan','opengl')][string]$Backend = 'default',
-    [switch]$LimitStartup, [switch]$WeaponQuick, [int]$WeaponStart=0, [int]$WeaponEnd=12,
+    [switch]$LimitStartup, [switch]$SpatialGateAudit, [switch]$SpatialGateFilm, [switch]$Preview92AudioAudit, [switch]$Preview92WeaponAudioAudit, [switch]$WeaponQuick, [int]$WeaponStart=0, [int]$WeaponEnd=12,
     [switch]$FilmWhirlpool,
     [switch]$FilmOlympians,
     [switch]$OlympianOceanAudit,
@@ -84,6 +84,7 @@ if ($Profile -eq 'trinket-slots') {
 }
 $quote = { param($value) '"' + $value.Replace('\', '\\').Replace('"', '\"') + '"' }
 $testSource = if ($Profile -eq 'whirlpool') { "$PSScriptRoot/whirlpool/AlphaClientTest.java" } else { "$PSScriptRoot/AlphaClientTest.java" }
+if ($Profile -eq 'height-lab') { $testSource = "$root/tools/alpha/height-lab/AlphaClientTest.java" }
 if ($Profile -eq 'whirlpool-deep') { $testSource = "$PSScriptRoot/whirlpool-deep/AlphaClientTest.java" }
 if ($Profile -eq 'swell') { $testSource = "$PSScriptRoot/swell/AlphaClientTest.java" }
 if ($Profile -eq 'swell-boat') { $testSource = "$PSScriptRoot/swell-boat/AlphaClientTest.java" }
@@ -114,6 +115,8 @@ if ($Profile -eq 'showcase-items') { $testSource = "$PSScriptRoot/showcase-items
 if ($Profile -eq 'relic-models') { $testSource = "$PSScriptRoot/relic-models/AlphaClientTest.java" }
 if ($Profile -eq 'relic-motion') { $testSource = "$PSScriptRoot/relic-motion/AlphaClientTest.java" }
 if ($Profile -like 'basin*') { $testSource = "$PSScriptRoot/basin/AlphaClientTest.java" }
+if ($SpatialGateAudit -or $SpatialGateFilm) { $testSource = "$PSScriptRoot/../spatial-gate/AlphaClientTest.java" }
+if ($Preview92AudioAudit -or $Preview92WeaponAudioAudit) { $testSource = "$PSScriptRoot/../preview92-audio/AlphaClientTest.java" }
 $compileClasspath = (($launch.classpath.Split(';') | Where-Object { $_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*" }) -join ';') + ';' + (Resolve-Path -LiteralPath $EverTerraJar).Path
 if ($Profile -in @('jade-crafting','stormvein','stormvein-density','showcase-items','lightning','relic-buffs','trinket-slots','regional-relics')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 @('-cp', $compileClasspath, '-d', "$dir/test-classes", $testSource) |
@@ -124,6 +127,13 @@ $testMod = Get-Content -Raw -LiteralPath "$PSScriptRoot/fabric.mod.json" | Conve
 if ($Profile -eq 'renderer-control') { $testMod.depends.Remove('everterra_next') }
 $testMod | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$dir/test-classes/fabric.mod.json" -Encoding utf8NoBOM
 if ($Profile -eq 'trinket-slots') { Copy-Item -LiteralPath "$PSScriptRoot/trinket-slots/resources/data" -Destination "$dir/test-classes" -Recurse }
+if ($Preview92AudioAudit -or $Preview92WeaponAudioAudit) {
+    $soundManifest = foreach ($group in @('boss','mythic','legendary','gate','world')) {
+        $entries=Get-Content -LiteralPath "$root/tools/audio/preview92_${group}_entries.json" -Raw | ConvertFrom-Json -AsHashtable
+        foreach ($id in $entries.Keys) { $group+[char]9+$id }
+    }
+    $soundManifest | Set-Content -LiteralPath "$dir/test-classes/preview92_expected_sounds.tsv" -Encoding utf8NoBOM
+}
 & "$jdk/jar.exe" --create --file "$dir/mods/alpha-client-test.jar" -C "$dir/test-classes" .
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -141,6 +151,8 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 }
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true' }
+if ($SpatialGateFilm) { $arguments += "-Deverterra.spatialGateFilm=true" }
+if ($Preview92WeaponAudioAudit) { $arguments += "-Deverterra.preview92.weaponAudioAudit=true" }
 $arguments += "-Deverterra.apeiron.quick=$($WeaponQuick.ToString().ToLowerInvariant())","-Deverterra.apeiron.start=$WeaponStart","-Deverterra.apeiron.end=$WeaponEnd"
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossMotionFilm) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' }
@@ -184,6 +196,7 @@ if (-not (Select-String -LiteralPath "$dir/logs/latest.log" -Pattern 'ALPHA PASS
 if ($Profile -eq 'both' -and -not (Select-String -LiteralPath "$dir/logs/latest.log" -Pattern 'ALPHA PASS packs' -Quiet)) {
     throw "Missing success marker for the pack profile in $dir"
 }
+
 
 
 

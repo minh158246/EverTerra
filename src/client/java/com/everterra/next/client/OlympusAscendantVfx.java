@@ -172,22 +172,24 @@ final class OlympusAscendantVfx {
         void primordialOrb(Vec3 c,Vec3 d,double r,double spin,double alpha,int[] colors,int seed,boolean major){
             if(r<.10||alpha<.025||eye!=null&&eye.distanceTo(c)<r+.32)return;
             boolean near=eye==null||eye.distanceTo(c)<28;boolean tiny=r<1.8;int N=near?(major?36:tiny?16:22):(major?20:14),M=near?(major?18:tiny?9:12):9;
-            int shadow=0x110b22,deep=0x37265b,accent=colors[1],edge=colors[0];
+            int shadow=0x1d132e,deep=0x574371,accent=colors[1],edge=colors[0];
             // Closed irregular dark celestial matter; subtly illuminated faceted ridges.
             for(int j=0;j<M;j++)for(int k=0;k<N;k++){
                 double a=-PI/2+j*PI/M,b=-PI/2+(j+1)*PI/M,x=k*TAU/N+spin,y=(k+1)*TAU/N+spin;
                 Vec3 A=orbPoint(c,r,a,x,seed),B=orbPoint(c,r,a,y,seed),C=orbPoint(c,r,b,y,seed),D=orbPoint(c,r,b,x,seed);
                 double lum=.37+.46*Math.pow(.5+.5*Math.sin(j*1.8+k*.9+seed),2);
-                int tint=mixColor(shadow,deep,lum);if((j*7+k*31+seed)%23==0)tint=mixColor(deep,edge,.28);
+                double nebula=.5+.5*Math.sin(x*3+rnd(seed,4)*6+a*5);
+                int tint=mixColor(shadow,deep,lum);tint=mixColor(tint,edge,.055+.17*Math.pow(nebula,4));
+                if((j*7+k*31+seed)%23==0)tint=mixColor(deep,edge,.39);
                 quad(A,B,C,D,k/(double)N,j/(double)M,(k+1.)/N,(j+1.)/M,10,tint,alpha*.99);
                 // Asymmetric discontinuous crack network clinging to surface, not a ring.
-                if((j*13+k*7+seed)%17==0){Vec3 U=A.lerp(C,.23),V=B.lerp(D,.6);crest(U,V,Math.max(.017,r*.031),accent,alpha*.94);if(major)crest(U,U.lerp(D,.7),Math.max(.01,r*.018),WHITE,alpha*.72);}
+                if((j*13+k*7+seed)%17==0){Vec3 U=A.lerp(C,.23),V=B.lerp(D,.6);crest(U,V,Math.max(.017,r*.037),mixColor(accent,WHITE,.30),alpha*.96);if(major)crest(U,U.lerp(D,.7),Math.max(.014,r*.020),WHITE,alpha*.85);}
             }
             // Visible torn energy channels across the dark mass, not a glowing solid sphere.
             int cracks=major?(near?10:5):(near&&!tiny?5:3);
             for(int j=0;j<cracks;j++){double lon=j*TAU/cracks+spin+.27*rnd(seed,j),lat=-1.1+2.2*rnd(j,seed);Vec3 prev=orbPoint(c,r*1.015,lat,lon,seed);
                 for(int k=1;k<=7;k++){double u=k/7.;Vec3 next=orbPoint(c,r*1.017,lat+.65*u*Math.sin(j*1.9+seed),lon+u*.7+.08*Math.sin(k*2+seed),seed);
-                    crest(prev,next,r*(.013+.012*Math.sin(u*PI)),accent,alpha*.90);if(k%3==0)crest(prev,next,r*.009,WHITE,alpha*.80);prev=next;}
+                    crest(prev,next,r*(.017+.014*Math.sin(u*PI)),mixColor(accent,WHITE,.24),alpha*.95);if(k%3==0)crest(prev,next,r*.010,WHITE,alpha*.91);prev=next;}
             }
             int layers=major?3:2;
             for(int axis=0;axis<layers;axis++){
@@ -206,7 +208,7 @@ final class OlympusAscendantVfx {
                 shard(at,axis,size,size*2.6,10,0x151027,alpha*.96);crest(at.subtract(axis.scale(size*.60)),at.add(axis.scale(size*.60)),size*.16,k%3==0?WHITE:accent,alpha*.82);
             }
         }
-        Vec3 orbPoint(Vec3 c,double r,double a,double b,int seed){double h=.075*Math.sin(a*7+b*9+seed)+.048*Math.sin(b*17-a*11)+.025*Math.sin(a*29+b*23+seed);double q=r*(1+h);return c.add(Math.cos(a)*q*Math.cos(b),Math.sin(a)*q,Math.cos(a)*q*Math.sin(b));}
+        Vec3 orbPoint(Vec3 c,double r,double a,double b,int seed){double h=.052*Math.sin(a*7+b*7+seed)+.028*Math.sin(b*13-a*8)+.014*Math.sin(a*23+b*19+seed);double q=r*(1+h);return c.add(Math.cos(a)*q*Math.cos(b),Math.sin(a)*q,Math.cos(a)*q*Math.sin(b));}
         int mixColor(int a,int b,double t){int R=(int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t),G=(int)(((a>>8)&255)*(1-t)+((b>>8)&255)*t),B=(int)((a&255)*(1-t)+(b&255)*t);return R<<16|G<<8|B;}
         void planetaryBody(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors){primordialOrb(c,d,r*1.18,spin,fade,colors,(int)(c.x*97+c.z*43),false);}
         void planetSystem(Vec3 c,Vec3 d,double r,int count,double spin,double fade,int[] color,boolean huge){if(r<.2)return;primordialOrb(c,d,huge?3.3:1.7,spin,fade,color,31,true);for(int k=0;k<count;k++){double a=k*TAU/count+spin*(k%2==0?1:-1),rr=r*(.68+.32*(k%3)/2.);Vec3 at=radial(c,d,a,rr).add(0,Math.sin(a*(1+k%3))*(1.3+r*.23),0);planetaryBody(at,turn(d,a),.62+(huge?.27:.13)*(k%4),spin,fade,color);}}
@@ -214,12 +216,37 @@ final class OlympusAscendantVfx {
         void shatteredOrb(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors){for(int k=0;k<15;k++){double ang=k*TAU/15+spin;Vec3 at=radial(c,d,ang,r).add(0,Math.sin(k*2.3)*r*.65,0);shard(at,UP.add(turn(d,ang)),.55+.25*rnd(k,13),1.7+1.4*rnd(k,9),12,colors[k%4],fade*.94);}}
         void mutableSeed(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color){primordialOrb(c,d,r*.9,tick*.04,fade,color,(int)tick,false);for(int k=0;k<7;k++){double a=k*TAU/7+tick*.04;Vec3 p=radial(c,d,a,r*(.8+.4*Math.sin(tick*.08+k))).add(0,Math.sin(tick*.10+k)*r*.7,0);tube(c,p,.15,12,color[k%4],fade*.85,5,0);shard(p,UP.add(turn(d,a)),.28,.9,12,color[k%4],fade*.95);}}
         void curvedTendril(Vec3 from,Vec3 to,Vec3 d,double bend,double fade,int color,int seed){Vec3 last=from;for(int k=1;k<=18;k++){double u=k/18.;Vec3 next=from.lerp(to,u).add(side(d).scale(Math.sin(u*PI*2+seed*.2)*bend*Math.sin(u*PI))).add(0,Math.sin(u*PI)*bend,0);tube(last,next,.15+.13*Math.sin(u*PI),11,color,fade*.83,5,0);crest(last,next,.10,WHITE,fade*.8);last=next;}}
-        void waveShell(Vec3 c,Vec3 d,double r,double start,double end,double spin,double fade,int color){if(r<.20||fade<.025)return;int N=eye.distanceTo(c)<38?Math.max(28,(int)((end-start)*12)):Math.max(12,(int)((end-start)*5));int M=eye.distanceTo(c)<30?8:5;
-            for(int j=0;j<N;j++)for(int k=0;k<M;k++){double a=start+(end-start)*j/N,b=start+(end-start)*(j+1.)/N,u=k*PI/2/M,v=(k+1.)*PI/2/M;double h=r*.45;
-                Vec3 A=radial(c,d,a,r*Math.cos(u)).add(0,h*Math.sin(u),0),B=radial(c,d,b,r*Math.cos(u)).add(0,h*Math.sin(u),0),C=radial(c,d,b,r*Math.cos(v)).add(0,h*Math.sin(v),0),D=radial(c,d,a,r*Math.cos(v)).add(0,h*Math.sin(v),0);quad(A,B,C,D,0,0,1,1,13,color,fade*(.25+.24*Math.sin(j*2.1+k+spin)));if(j%5==0&&k%2==0)crest(A,D,.11,color,fade*.8);}}
-        void cosmicSea(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color,int seed){if(r<1)return;int N=36,M=6;for(int j=0;j<N;j++)for(int k=0;k<M;k++){double a=j*TAU/N,b=(j+1)*TAU/N,r1=r*k/M,r2=r*(k+1.)/M;
-            Vec3 A=seaP(c,d,a,r1,tick),B=seaP(c,d,b,r1,tick),C=seaP(c,d,b,r2,tick),D=seaP(c,d,a,r2,tick);quad(A,B,C,D,0,0,1,1,8,color[(j+k)%2],fade*.34);if(j%4==0&&k%2==0)crest(A,D,.10,color[1],fade*.72);}}
-        Vec3 seaP(Vec3 c,Vec3 d,double a,double r,double tick){return radial(c,d,a,r).add(0,.46+.52*Math.sin(r*.6-tick*.11+a*3)+.32*Math.cos(a*6+tick*.07),0);}
+        void waveShell(Vec3 c,Vec3 d,double r,double start,double end,double spin,double fade,int color){
+            if(r<.20||fade<.025)return;
+            int N=eye.distanceTo(c)<38?Math.max(28,(int)((end-start)*12)):Math.max(12,(int)((end-start)*5));int M=eye.distanceTo(c)<30?8:5;
+            double height=r*.45;
+            for(int j=0;j<N;j++)for(int k=0;k<M;k++){
+                double a=start+(end-start)*j/N,b=start+(end-start)*(j+1.)/N,u=k*PI/2/M,v=(k+1.)*PI/2/M;
+                double h=height*(.94+.06*Math.sin(a*5+spin)),H=height*(.94+.06*Math.sin(b*5+spin));
+                Vec3 A=radial(c,d,a,r*Math.cos(u)).add(0,h*Math.sin(u),0),B=radial(c,d,b,r*Math.cos(u)).add(0,H*Math.sin(u),0),
+                     C=radial(c,d,b,r*Math.cos(v)).add(0,H*Math.sin(v),0),D=radial(c,d,a,r*Math.cos(v)).add(0,h*Math.sin(v),0);
+                double f=j/(double)N,F=(j+1.)/N,q=k/(double)M,Q=(k+1.)/M;
+                double sw=.5+.5*Math.sin(a*8-spin+u*5),density=(.20+.25*sw)*Math.sin(PI*(.12+.83*q));
+                double local=near(A,C,1.1);
+                int tint=mixColor(color,WHITE,.12+.28*sw);
+                // Continuous shell-space UV instead of repeated rectangular
+                // panels. Dark transparent material reveals the boss behind it.
+                quad(A,B,C,D,f,q,F,Q,13,tint,fade*density*local);
+                if(j%6==0&&k%2==0)crest(A,D,.075,mixColor(color,WHITE,.34),fade*.62);
+                if(k==0&&j%4!=3)crest(A,B,.065+.04*sw,mixColor(color,WHITE,.55),fade*.78);
+            }
+        }
+        void cosmicSea(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color,int seed){
+            if(r<1)return;int N=48,M=8;
+            for(int j=0;j<N;j++)for(int k=0;k<M;k++){
+                double a=j*TAU/N,b=(j+1)*TAU/N,r1=r*k/M,r2=r*(k+1.)/M;
+                Vec3 A=seaP(c,d,a,r1,tick),B=seaP(c,d,b,r1,tick),C=seaP(c,d,b,r2,tick),D=seaP(c,d,a,r2,tick);
+                double f=j/(double)N,F=(j+1.)/N,q=k/(double)M,Q=(k+1.)/M,sw=.5+.5*Math.sin(a*4+q*19-tick*.07);
+                quad(A,B,C,D,f,q,F,Q,8,mixColor(color[0],color[1],sw),fade*(.26+.18*sw)*near(A,C,.48));
+                if(k%2==0&&j%5!=4)crest(D,C,.085,mixColor(color[1],WHITE,.47),fade*(.38+.36*sw));
+            }
+        }
+        Vec3 seaP(Vec3 c,Vec3 d,double a,double r,double tick){return radial(c,d,a,r).add(0,.72+.72*Math.sin(r*.6-tick*.11+a*3)+.43*Math.cos(a*6+tick*.07),0);}
         void lawGlyph(Vec3 at,Vec3 d,double r,double spin,double fade,int[] c,int seed){for(int j=0;j<3;j++){Vec3 axis=turn(d,spin*(j%2==0?1:-1)+j*1.5),u=side(axis).scale(.7).add(0,.72,0).normalize();double rr=r*(1+j*.16);for(int k=0;k<6;k++){double a=k*TAU/6+spin,b=(k+1)*TAU/6+spin;Vec3 A=at.add(axis.scale(rr*Math.cos(a))).add(u.scale(rr*Math.sin(a))),B=at.add(axis.scale(rr*Math.cos(b))).add(u.scale(rr*Math.sin(b)));tube(A,B,.13,12,c[j%4],fade*.9,5,0);}}sphere(at,r*.27,2,c[2],fade*.85,.1);}
         void ghostAvatar(Vec3 p,Vec3 d,double fade,int[] c){Vec3 body=p.add(0,5.0,0);shard(body,UP,.96,3.4,13,c[0],fade*.65);sphere(body.add(0,2.4,0),.78,10,c[2],fade*.74,.1);for(int i=0;i<2;i++){int sign=i==0?-1:1;Vec3 hand=body.add(side(d).scale(sign*2.8)).add(0,-.7,0);tube(body,hand,.23,13,c[1],fade*.74,6,0);shard(hand,UP,.42,1.2,13,c[2],fade*.82);}}
         void spectralHand(Vec3 c,Vec3 d,double r,double fade,int[] colors){sphere(c,r*.43,13,colors[0],fade*.72,.17);for(int k=0;k<5;k++){Vec3 A=c.add(side(d).scale((k-2)*r*.28)),B=A.add(UP.scale(r*.82)),C=B.add(d.scale(r*.62));tube(A,B,r*.13,13,colors[k%4],fade*.84,6,0);tube(B,C,r*.095,13,colors[2],fade*.88,6,0);shard(C,d,r*.09,r*.26,11,WHITE,fade*.9);}}
@@ -345,6 +372,12 @@ final class OlympusAscendantVfx {
                 g=(int)Math.clamp(lum+(g-lum)*sat+(255-g)*sheen,0,255);
                 b=(int)Math.clamp(lum+(b-lum)*sat+(255-b)*sheen,0,255);
                 rgb=(r<<16)|(g<<8)|b;
+            }
+            if(timeIndex<0&&eye!=null){
+                // Large spectral surfaces must not turn into opaque camera-facing walls.
+                // Fade only inside the local near-camera volume; unchanged at range.
+                double local=.10+.90*ease((eye.distanceTo(q)-.85)/2.8);
+                alpha*=local;
             }
             int color=(Math.round((float)clamp(alpha)*255)<<24)|rgb;
             v.addVertex(pose,(float)q.x,(float)q.y,(float)q.z).setColor(color).setUv(U,W).setOverlay(OverlayTexture.NO_OVERLAY)
@@ -810,11 +843,43 @@ final class OlympusAscendantVfx {
             for(int k=0;k<3;k++)timeClock(c.add(0,1+k*1.4,0),d,side(d),Math.max(.1,r*(1-k*.14)),spin*.04*(k%2==0?1:-1),fade*.48,k%2==1);
         }
         void rift(Vec3 c,Vec3 d,double w,double h,double open,double fade,int seed){
+            if(timeIndex<0){chaosRift(c,d,w,h,open,fade,seed);return;}
             Vec3 n=side(d);double W=w*Math.max(.08,open);int N=18;
             for(int j=0;j<N;j++){double a=-1+2.*j/N,b=-1+2.*(j+1)/N;double x=W*Math.pow(Math.max(0,1-a*a),.52)*(.68+.32*rnd(seed,j)),y=W*Math.pow(Math.max(0,1-b*b),.52)*(.68+.32*rnd(seed,j+1));Vec3 A=c.add(n.scale(-x)).add(0,a*h,0),B=c.add(n.scale(-y)).add(0,b*h,0),C=c.add(n.scale(y)).add(0,b*h,0),D=c.add(n.scale(x)).add(0,a*h,0),back=d.scale(.65);
                 quad(A,B,C,D,0,j/(double)N,1,(j+1.)/N,14,VIOLET,fade*.95);quad(A.subtract(back),B.subtract(back),C.subtract(back),D.subtract(back),0,0,1,1,10,DARK,fade*.91);
                 quad(A,B,B.subtract(back),A.subtract(back),0,0,1,1,14,CYAN,fade*.86);quad(D,C,C.subtract(back),D.subtract(back),0,0,1,1,14,BLUE,fade*.90);
                 chronoCrest(A,B,.13,WHITE,fade*.97);chronoCrest(D,C,.13,GOLD,fade*.96);
+            }
+        }
+        /** Raised luminous irregular lip with a recessed parallax nebula.
+         * Shares no animation or color branch with Chronos' time rift. */
+        void chaosRift(Vec3 c,Vec3 d,double w,double h,double open,double fade,int seed){
+            if(open<.01||fade<.02||w<.02||h<.02)return;
+            Vec3 axis=d.lengthSqr()<.001?p(0,0,1):d.normalize(),n=axis.cross(UP).normalize();
+            if(n.lengthSqr()<.001)n=p(1,0,0);
+            int N=eye!=null&&eye.distanceTo(c)<38?32:20;
+            Vec3 prevL=null,prevR=null,prevBackL=null,prevBackR=null;
+            for(int j=0;j<=N;j++){
+                double f=j/(double)N,t=2*f-1,e=Math.pow(Math.max(0,1-t*t),.55);
+                double r=w*Math.sqrt(open)*e*(.92+.13*Math.sin(t*7+seed)+.09*Math.sin(t*19+age*.07));
+                Vec3 mid=c.add(0,t*h*(.45+.55*Math.sqrt(open)),0).add(n.scale(w*e*(.19*Math.sin(t*5+seed)+.10*Math.sin(t*14)))).add(axis.scale(w*.12*e*Math.sin(t*9+age*.035)));
+                Vec3 L=mid.subtract(n.scale(r)),R=mid.add(n.scale(r)),LB=L.subtract(axis.scale(r*.26)),RB=R.subtract(axis.scale(r*.26));
+                if(j>0){
+                    double u=(j-1.)/N;
+                    quad(prevBackL,LB,RB,prevBackR,0,u,1,f,14,0xc3c5ff,fade*.94);
+                    quad(prevL,L,LB,prevBackL,0,u,1,f,14,0x6474c2,fade*.51);
+                    quad(prevR,R,RB,prevBackR,0,u,1,f,14,0x9070d8,fade*.51);
+                    // Cyan-violet energetic bank with a thin moving white glint.
+                    double pulse=.5+.5*Math.sin(age*.13+j*.47+seed);
+                    crest(prevL,L,Math.max(.07,w*.029),mixColor(CYAN,WHITE,.35+.28*pulse),fade*.98);
+                    crest(prevR,R,Math.max(.07,w*.029),mixColor(VIOLET,WHITE,.35+.26*pulse),fade*.98);
+                    if(j%6==2&&r>.18){
+                        Vec3 star=LB.lerp(RB,.19+.62*rnd(seed,j)).add(axis.scale(r*.06));
+                        double q=.025+.018*w;crest(star.add(UP.scale(-q)),star.add(UP.scale(q)),q*.38,WHITE,fade*.90);
+                        crest(star.subtract(n.scale(q)),star.add(n.scale(q)),q*.38,WHITE,fade*.90);
+                    }
+                }
+                prevL=L;prevR=R;prevBackL=LB;prevBackR=RB;
             }
         }
         void cosmicPortal(Vec3 c,Vec3 d,double r,double u,double fade,double tick){
@@ -1766,6 +1831,12 @@ final class OlympusAscendantVfx {
             disk(c,axis,w,size,.48*size,age*.075,4,tint,.91*fade);
             disk(c,turn(d,-age*.017-.53),UP,size*.78,.31*size,-age*.09,4,BLUE,.71*fade);
             disk(c,axis,side(axis),size*1.1,.5,age*.036,4,CYAN,.68*fade);
+            if(timeIndex<0){
+                double inner=Math.min(3.2,size*.61);
+                accretionTorus(c,axis,w,inner*1.11,Math.max(.045,size*.032),age*.055,mixColor(tint,WHITE,.48),fade*.95);
+                Vec3 tilted=turn(axis,.65),upper=side(tilted).scale(.42).add(0,.88,0);
+                accretionTorus(c,tilted,upper,inner*1.39,Math.max(.03,size*.018),-age*.045,VIOLET,fade*.47);
+            }
             // Winding matter streams converge from the true outer gravitational field.
             int N=31;
             for(int k=0;k<4;k++)for(int j=0;j<N;j++){

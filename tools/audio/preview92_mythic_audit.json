@@ -1,0 +1,642 @@
+{
+  "aion.decay.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_decay_release.ogg",
+    "duration": 0.426,
+    "peak": 0.7542,
+    "rms": 0.1668,
+    "sha256": "0631105439ca49dfa0baed41278dc30172b0d64c2c739a02d90509da3fb8ff26",
+    "bytes": 8106
+  },
+  "aion.decay.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_decay_after.ogg",
+    "duration": 0.716,
+    "peak": 0.7602,
+    "rms": 0.1466,
+    "sha256": "08afc25f9fc1d7b9242ad63d01c87d2ba33db29a683830cae8b752c49b00944a",
+    "bytes": 10412
+  },
+  "aion.lock.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_lock_release.ogg",
+    "duration": 0.506,
+    "peak": 0.7727,
+    "rms": 0.1799,
+    "sha256": "ee2993b39f72eb1c584de036d7d0bc0fcb7bf408d9d22451afc38eafac0245cf",
+    "bytes": 9109
+  },
+  "aion.lock.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_lock_after.ogg",
+    "duration": 0.826,
+    "peak": 0.7679,
+    "rms": 0.1445,
+    "sha256": "e64220048c2c739c1da0a22890cdeb7239cdad66ea7e08d6d4543cbf6aef5640",
+    "bytes": 12235
+  },
+  "aion.paradox.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_paradox_release.ogg",
+    "duration": 0.586,
+    "peak": 0.7575,
+    "rms": 0.1586,
+    "sha256": "511105ef87dd48d47b3a788aab12f05ef006e09f03f7b874842d803e8e794193",
+    "bytes": 9568
+  },
+  "aion.paradox.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_paradox_after.ogg",
+    "duration": 0.936,
+    "peak": 0.7648,
+    "rms": 0.1062,
+    "sha256": "0dcfa8dd235480c600d0269c9aa8a02c228312b2816e6dfee2fa662f943b9d2f",
+    "bytes": 12555
+  },
+  "aion.epoch.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_epoch_release.ogg",
+    "duration": 0.666,
+    "peak": 0.737,
+    "rms": 0.1598,
+    "sha256": "b823f601521d481b3f6e56ea19fdf641103991802a67cfeaec61c1364ccbff63",
+    "bytes": 10560
+  },
+  "aion.epoch.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_epoch_after.ogg",
+    "duration": 1.05,
+    "peak": 0.7779,
+    "rms": 0.143,
+    "sha256": "d80b0d9caec4d60892c361101092135d8b4534ea06dcc930e47adea331d23d21",
+    "bytes": 14459
+  },
+  "aion.end_ages.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_end_ages_release.ogg",
+    "duration": 0.426,
+    "peak": 0.7354,
+    "rms": 0.1856,
+    "sha256": "e59fe4d053981ea4aed0307190e4ded4c75720a6e6c0f8e21e322e003d19c687",
+    "bytes": 8001
+  },
+  "aion.end_ages.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_end_ages_after.ogg",
+    "duration": 1.16,
+    "peak": 0.7427,
+    "rms": 0.1255,
+    "sha256": "dfccd5b9fe09c8dbf3c7e237756902830d075fcc43a94f577e1380eced1ef217",
+    "bytes": 14260
+  },
+  "aion.reversal.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_reversal_release.ogg",
+    "duration": 0.506,
+    "peak": 0.7813,
+    "rms": 0.1852,
+    "sha256": "01ed920efa0dc5c54154cdad66f9da3b28597b6eb46d2da2ee592770facf0f63",
+    "bytes": 8753
+  },
+  "aion.reversal.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_reversal_after.ogg",
+    "duration": 0.716,
+    "peak": 0.7614,
+    "rms": 0.1832,
+    "sha256": "e4b22875a21178dc5ed9039c0c5a06ea5d36d2f7b942d73f7032273899926e75",
+    "bytes": 10506
+  },
+  "aion.step.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_step_release.ogg",
+    "duration": 0.586,
+    "peak": 0.7722,
+    "rms": 0.1911,
+    "sha256": "1bfa37dd6cd1d7cf08ca63d74dc48a0e543dfcda50f69a68ef1015b20fecc30c",
+    "bytes": 9713
+  },
+  "aion.step.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_step_after.ogg",
+    "duration": 0.826,
+    "peak": 0.7655,
+    "rms": 0.2159,
+    "sha256": "da5af3f881e3396768d9185f0cd5dfa8f798b4b9aa974e32fa1c8b6fe29c4f42",
+    "bytes": 11864
+  },
+  "aion.future.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_future_release.ogg",
+    "duration": 0.666,
+    "peak": 0.7343,
+    "rms": 0.1593,
+    "sha256": "5d38cdd65fd2934345074304f842a44abb7843a1fdf0fb314c64b324d5608f11",
+    "bytes": 10331
+  },
+  "aion.future.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_future_after.ogg",
+    "duration": 0.936,
+    "peak": 0.7325,
+    "rms": 0.1964,
+    "sha256": "58581bb2f115c0cac5ff80c77fcc7008af75907d18ddc462fc96e46407b24fb5",
+    "bytes": 12989
+  },
+  "aion.recurrence.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_recurrence_release.ogg",
+    "duration": 0.426,
+    "peak": 0.7215,
+    "rms": 0.1793,
+    "sha256": "1710db82034aaa20fa960bc433caba8cc80aaf8eebcbd0dba4535f776978b246",
+    "bytes": 8168
+  },
+  "aion.recurrence.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_recurrence_after.ogg",
+    "duration": 1.05,
+    "peak": 0.7241,
+    "rms": 0.0922,
+    "sha256": "aa564fcdbda75c70e23c97aa22f575bbbd663e74206db3214ff3d31736eda671",
+    "bytes": 13696
+  },
+  "aion.zero.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_zero_release.ogg",
+    "duration": 0.506,
+    "peak": 0.7442,
+    "rms": 0.1726,
+    "sha256": "26fdd638594b101e2020c97eb193426b3df2b15e6d7c2356788e006b773cf58a",
+    "bytes": 8707
+  },
+  "aion.zero.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_zero_after.ogg",
+    "duration": 1.16,
+    "peak": 0.7559,
+    "rms": 0.156,
+    "sha256": "6c8a802df9690d14d0b9ff3e9f63ec6c3fd4a5499fcfb48ce77039948900efcd",
+    "bytes": 14075
+  },
+  "apeiron.astral_rupture.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_astral_rupture_cast.ogg",
+    "duration": 0.716,
+    "peak": 0.7572,
+    "rms": 0.1737,
+    "sha256": "100f62c96e9be2719f3dd1d864d538d373287de6fdb0fa84657697f812c591d3",
+    "bytes": 11158
+  },
+  "apeiron.astral_rupture.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_astral_rupture_release.ogg",
+    "duration": 0.516,
+    "peak": 0.7609,
+    "rms": 0.1838,
+    "sha256": "9d09689948303b54911f0487f2a297fc3203d44a8af249894e5f92ad1f69feeb",
+    "bytes": 9036
+  },
+  "apeiron.astral_rupture.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_astral_rupture_impact.ogg",
+    "duration": 0.626,
+    "peak": 0.7279,
+    "rms": 0.1258,
+    "sha256": "1ef187b9bb05f627ac4786b09871198864dd6b9226212686355ee5418cfeb8ef",
+    "bytes": 10052
+  },
+  "apeiron.astral_rupture.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_astral_rupture_after.ogg",
+    "duration": 0.656,
+    "peak": 0.7893,
+    "rms": 0.2002,
+    "sha256": "79050d4474b30e62d5f6f8f8b13fd25299169d831d02344a236925769946260b",
+    "bytes": 10502
+  },
+  "apeiron.astral_rupture.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_astral_rupture_lock.ogg",
+    "duration": 0.296,
+    "peak": 0.7515,
+    "rms": 0.1834,
+    "sha256": "004bd8c77fd120bdb95d8553ec7c19fba1c2cfd19309dcdf39f4abc16de4f041",
+    "bytes": 7068
+  },
+  "apeiron.primordial_disorder.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_disorder_cast.ogg",
+    "duration": 0.836,
+    "peak": 0.7658,
+    "rms": 0.1371,
+    "sha256": "a86507a8d0bda40de234565ec8ce2b8aa4b152b82d29e89d0687ab432f606086",
+    "bytes": 12981
+  },
+  "apeiron.primordial_disorder.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_disorder_release.ogg",
+    "duration": 0.606,
+    "peak": 0.7055,
+    "rms": 0.1066,
+    "sha256": "1099604c35b0fc3b6f4ab4d6bea00b879c7c87b9f3e259e8f7059da5d6faed38",
+    "bytes": 9725
+  },
+  "apeiron.primordial_disorder.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_disorder_impact.ogg",
+    "duration": 0.846,
+    "peak": 0.7518,
+    "rms": 0.0873,
+    "sha256": "6e5443e7c0c43c072a50fcb1624a2ca056dbec2a5759a0a5175a675cf8984c96",
+    "bytes": 11990
+  },
+  "apeiron.primordial_disorder.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_disorder_after.ogg",
+    "duration": 0.726,
+    "peak": 0.7423,
+    "rms": 0.1131,
+    "sha256": "1313d2a97d6d5147647e7f6341aaf75cdb86bb76cd7cc89be93937943ecaaf2a",
+    "bytes": 12312
+  },
+  "apeiron.primordial_disorder.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_disorder_lock.ogg",
+    "duration": 0.376,
+    "peak": 0.7079,
+    "rms": 0.1585,
+    "sha256": "7ea09c5b30048e6042744f20151092205d9bfedad7a5a3404ea3127fb45ef0c2",
+    "bytes": 7754
+  },
+  "apeiron.event_horizon.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_event_horizon_cast.ogg",
+    "duration": 0.996,
+    "peak": 0.7454,
+    "rms": 0.1621,
+    "sha256": "f361ef0f3265a4745fe7dc5882464c209e569c638c31ccb81c7e4e871bdf233a",
+    "bytes": 12879
+  },
+  "apeiron.event_horizon.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_event_horizon_release.ogg",
+    "duration": 0.696,
+    "peak": 0.7819,
+    "rms": 0.1496,
+    "sha256": "5e6d2d9fb227aacb361a76400b749cb2926f5c8dd779740ea7209e8352dabc3a",
+    "bytes": 10083
+  },
+  "apeiron.event_horizon.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_event_horizon_impact.ogg",
+    "duration": 1.26,
+    "peak": 0.7524,
+    "rms": 0.1079,
+    "sha256": "fde0777e591c7362e3d91615024c45288fdddfd22bdc5224d07802000c5cd835",
+    "bytes": 14805
+  },
+  "apeiron.event_horizon.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_event_horizon_after.ogg",
+    "duration": 0.946,
+    "peak": 0.7897,
+    "rms": 0.182,
+    "sha256": "d960b273ec091907092b20452ccfb4f5a358c3f798f6445ae6d786d2d1c0dfbd",
+    "bytes": 12168
+  },
+  "apeiron.cosmic_unmaking.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_cosmic_unmaking_cast.ogg",
+    "duration": 1.08,
+    "peak": 0.7785,
+    "rms": 0.1438,
+    "sha256": "d80108c2d8f29c7a17b39270b5a5d51cc76ee402c71ef77c3df70fb8baf2700d",
+    "bytes": 13460
+  },
+  "apeiron.cosmic_unmaking.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_cosmic_unmaking_release.ogg",
+    "duration": 0.786,
+    "peak": 0.7831,
+    "rms": 0.1315,
+    "sha256": "692fd211e38bfa12e22505810bf5d46c59346e96761435254641f5667bd12628",
+    "bytes": 10953
+  },
+  "apeiron.cosmic_unmaking.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_cosmic_unmaking_impact.ogg",
+    "duration": 1.15,
+    "peak": 0.7663,
+    "rms": 0.0914,
+    "sha256": "3d73da9884518717c67a0dde8901ed3431115cc9c0154c530671943d24dac898",
+    "bytes": 13939
+  },
+  "apeiron.cosmic_unmaking.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_cosmic_unmaking_after.ogg",
+    "duration": 0.926,
+    "peak": 0.7503,
+    "rms": 0.1279,
+    "sha256": "ee0ec0cc029060253ed870de6fbed21b3e30a88d117e0e41e4e0bcf2b6b759d8",
+    "bytes": 12282
+  },
+  "apeiron.world_seam.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_world_seam_cast.ogg",
+    "duration": 1.15,
+    "peak": 0.8156,
+    "rms": 0.1806,
+    "sha256": "8e45c2ed70486650cb5d1fc44ba9e77c2efc951510628a9a5e1a3989a734111c",
+    "bytes": 14683
+  },
+  "apeiron.world_seam.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_world_seam_release.ogg",
+    "duration": 0.516,
+    "peak": 0.7451,
+    "rms": 0.191,
+    "sha256": "0e29385db8fe2b53cab02b0ed171ca0083f2f806d209c32db894253322d0e005",
+    "bytes": 9055
+  },
+  "apeiron.world_seam.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_world_seam_impact.ogg",
+    "duration": 0.906,
+    "peak": 0.7754,
+    "rms": 0.1045,
+    "sha256": "e1c84729ae78457b6548604d8cecb56ca4f89e901d089a2a273707b5da79d83a",
+    "bytes": 12591
+  },
+  "apeiron.world_seam.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_world_seam_after.ogg",
+    "duration": 0.846,
+    "peak": 0.7902,
+    "rms": 0.1965,
+    "sha256": "313decf7ff1a6c323bfe754bca8ed69ca6b3b0822fbe74fc95de3cedb734f965",
+    "bytes": 12093
+  },
+  "apeiron.world_seam.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_world_seam_lock.ogg",
+    "duration": 0.376,
+    "peak": 0.7558,
+    "rms": 0.1956,
+    "sha256": "5462257d495ec32b8661066b2f2143d2b5f42d342a07ea71b926276162e8f48d",
+    "bytes": 7739
+  },
+  "apeiron.primordial_genesis.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_genesis_cast.ogg",
+    "duration": 0.836,
+    "peak": 0.769,
+    "rms": 0.1728,
+    "sha256": "9cf13d981dda0763ed372dda093514485aa67cd335892913783ccc6a07999363",
+    "bytes": 11716
+  },
+  "apeiron.primordial_genesis.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_genesis_release.ogg",
+    "duration": 0.606,
+    "peak": 0.768,
+    "rms": 0.1709,
+    "sha256": "bb94874b1544902ee44fcf86fde1b3ffc340faec252c13f59b3690a0f5d99a85",
+    "bytes": 9680
+  },
+  "apeiron.primordial_genesis.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_genesis_impact.ogg",
+    "duration": 0.826,
+    "peak": 0.7364,
+    "rms": 0.1099,
+    "sha256": "72203c982b8a7e6c8c6786378bc2b44902c75a1c8070d086d737db725037ce26",
+    "bytes": 11324
+  },
+  "apeiron.primordial_genesis.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_genesis_after.ogg",
+    "duration": 0.766,
+    "peak": 0.8005,
+    "rms": 0.1786,
+    "sha256": "b0c51cdf97bffeb75b0f61c0d96d4457decfc63746406d0cebea283bf0f673ef",
+    "bytes": 10971
+  },
+  "apeiron.primordial_genesis.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_genesis_lock.ogg",
+    "duration": 0.456,
+    "peak": 0.8069,
+    "rms": 0.1743,
+    "sha256": "a5d0011244068869a2c0601ea7e360e1dc9c0e74aefc7c62b517f3335fc0cc14",
+    "bytes": 8561
+  },
+  "apeiron.chaos_sea.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_chaos_sea_cast.ogg",
+    "duration": 1.0,
+    "peak": 0.7761,
+    "rms": 0.1797,
+    "sha256": "1a7e0c3303b4d35da6ec7b834092190d8d9c408e68f49559596c1908df5e0f0e",
+    "bytes": 12716
+  },
+  "apeiron.chaos_sea.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_chaos_sea_release.ogg",
+    "duration": 0.73,
+    "peak": 0.7878,
+    "rms": 0.1518,
+    "sha256": "ba7e9b14ef3be5823afb9bc32931cc4b47f019957b2dc3e1c148d374d2711935",
+    "bytes": 10133
+  },
+  "apeiron.chaos_sea.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_chaos_sea_impact.ogg",
+    "duration": 1.12,
+    "peak": 0.7588,
+    "rms": 0.0948,
+    "sha256": "69215d16cb15a58ce2466b5dc907d6764d07fe0714a4b31e6b8d939f0c2eea80",
+    "bytes": 13601
+  },
+  "apeiron.chaos_sea.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_chaos_sea_after.ogg",
+    "duration": 1.04,
+    "peak": 0.743,
+    "rms": 0.1409,
+    "sha256": "05e1059deade66f667eec5df1d652b666f1e7741ed274f07694fd499d429d912",
+    "bytes": 13130
+  },
+  "apeiron.law_dissolution.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_law_dissolution_cast.ogg",
+    "duration": 0.816,
+    "peak": 0.7719,
+    "rms": 0.1659,
+    "sha256": "44ca19d2088a1527205cdc3fa47c1cd875c9a5ec629a19085e5183c89bb09594",
+    "bytes": 11581
+  },
+  "apeiron.law_dissolution.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_law_dissolution_release.ogg",
+    "duration": 0.786,
+    "peak": 0.7664,
+    "rms": 0.1422,
+    "sha256": "27b1bd6402b53fd755678821cf2a91d04081f0bf4e053340c84e789290685668",
+    "bytes": 11548
+  },
+  "apeiron.law_dissolution.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_law_dissolution_impact.ogg",
+    "duration": 0.726,
+    "peak": 0.7735,
+    "rms": 0.1057,
+    "sha256": "48f7652cc7fbe40cb8aec378780ac4e2a9f9155c2d9ab500d1055e667f288fb3",
+    "bytes": 10608
+  },
+  "apeiron.law_dissolution.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_law_dissolution_after.ogg",
+    "duration": 0.696,
+    "peak": 0.8012,
+    "rms": 0.1467,
+    "sha256": "6dfe820446bd4ac0871fed761bad2b8e38186a742a62edf67295aadde8096f93",
+    "bytes": 10807
+  },
+  "apeiron.causality_break.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_causality_break_cast.ogg",
+    "duration": 0.876,
+    "peak": 0.7914,
+    "rms": 0.1547,
+    "sha256": "37dd2ee8f66314437c0754869443cbc6d2f83eb2d54cf5519c43e049a135863f",
+    "bytes": 12137
+  },
+  "apeiron.causality_break.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_causality_break_release.ogg",
+    "duration": 0.516,
+    "peak": 0.7768,
+    "rms": 0.165,
+    "sha256": "8549c88fc803f11a2f1d1e78314b4682cb0e833f870305b633211cc45a16a776",
+    "bytes": 8923
+  },
+  "apeiron.causality_break.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_causality_break_impact.ogg",
+    "duration": 0.816,
+    "peak": 0.7844,
+    "rms": 0.0929,
+    "sha256": "56d17838c72d5f02fb834ccaa65f5a5dd61d3a597054b4eb73edf55c35ab2c8e",
+    "bytes": 11226
+  },
+  "apeiron.causality_break.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_causality_break_after.ogg",
+    "duration": 0.806,
+    "peak": 0.7297,
+    "rms": 0.1198,
+    "sha256": "ad243bf4459b93012778650c112ba426eb16d35f597138ee6160fc5fc8b5edaa",
+    "bytes": 11607
+  },
+  "apeiron.causality_break.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_causality_break_lock.ogg",
+    "duration": 0.456,
+    "peak": 0.7593,
+    "rms": 0.1767,
+    "sha256": "d1008be049244786ee06f3f392e1807cf19cf2bb9f9ab9b0656d72049db111e7",
+    "bytes": 8615
+  },
+  "apeiron.probability_collapse.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_probability_collapse_cast.ogg",
+    "duration": 1.1,
+    "peak": 0.7324,
+    "rms": 0.1261,
+    "sha256": "d6b13fa46ba93248700a2a083f087d9805cfd66f4653b30310bedd105bc018a8",
+    "bytes": 14210
+  },
+  "apeiron.probability_collapse.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_probability_collapse_release.ogg",
+    "duration": 0.606,
+    "peak": 0.7256,
+    "rms": 0.1287,
+    "sha256": "c4a7702ee7c62d660ccd2e0534fb3c2a607c34826ffaf9b71e9729a5b69e9dd9",
+    "bytes": 9867
+  },
+  "apeiron.probability_collapse.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_probability_collapse_impact.ogg",
+    "duration": 0.696,
+    "peak": 0.7652,
+    "rms": 0.0987,
+    "sha256": "4e021cbccb784f59a5e2214c4a6b73d92f73fae18b52afbea6fa948fca44072e",
+    "bytes": 11183
+  },
+  "apeiron.probability_collapse.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_probability_collapse_after.ogg",
+    "duration": 0.676,
+    "peak": 0.7491,
+    "rms": 0.1275,
+    "sha256": "16b4a01d25f78e9208bcd3385c7b9bf396847c3cfc87ec072cce75268a0a5302",
+    "bytes": 10594
+  },
+  "apeiron.probability_collapse.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_probability_collapse_lock.ogg",
+    "duration": 0.296,
+    "peak": 0.7504,
+    "rms": 0.1667,
+    "sha256": "844645856d21c1bf206015d374f710329cf9f85b039a21bbded98b6fc45bfe9d",
+    "bytes": 7032
+  },
+  "apeiron.primordial_convergence.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_convergence_cast.ogg",
+    "duration": 1.42,
+    "peak": 0.762,
+    "rms": 0.2104,
+    "sha256": "3ffc85e87c922b91367319cdd35bf55d841f363f49545b3a14f1bb0041026f8d",
+    "bytes": 16678
+  },
+  "apeiron.primordial_convergence.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_convergence_release.ogg",
+    "duration": 0.73,
+    "peak": 0.797,
+    "rms": 0.1964,
+    "sha256": "c2dba637f9cf233ef326062a2e65a2b8f26e836569797b1a47c7e59b9328408f",
+    "bytes": 10234
+  },
+  "apeiron.primordial_convergence.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_convergence_impact.ogg",
+    "duration": 1.54,
+    "peak": 0.7183,
+    "rms": 0.1353,
+    "sha256": "1f63aa298141d73462179cd53e9e7b5261c2e4a3e3ce95f9b02f12aefaffb63b",
+    "bytes": 16910
+  },
+  "apeiron.primordial_convergence.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_primordial_convergence_after.ogg",
+    "duration": 1.15,
+    "peak": 0.7579,
+    "rms": 0.2912,
+    "sha256": "0e4cc0317420f95aea91f6ccc41b13efc676d40f9672026dfb7685ec1ab2b4cc",
+    "bytes": 13981
+  },
+  "apeiron.before_existence.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_before_existence_cast.ogg",
+    "duration": 1.72,
+    "peak": 0.7664,
+    "rms": 0.1494,
+    "sha256": "94e9b33109a2bcddfd5a77d911f2dc858ef0620a5ccb67cad6d55b35655ef4be",
+    "bytes": 18629
+  },
+  "apeiron.before_existence.release": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_before_existence_release.ogg",
+    "duration": 0.786,
+    "peak": 0.8132,
+    "rms": 0.1531,
+    "sha256": "6d41e40fc61459f655c781420f2e7584b5654e542c28be00d39ed5aff01e337b",
+    "bytes": 10948
+  },
+  "apeiron.before_existence.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_before_existence_impact.ogg",
+    "duration": 1.85,
+    "peak": 0.7651,
+    "rms": 0.1018,
+    "sha256": "4d12a421ad998e81e6059d6c38f3a5cb776478dd8b73b416986fa8021799649f",
+    "bytes": 19699
+  },
+  "apeiron.before_existence.after": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_before_existence_after.ogg",
+    "duration": 1.62,
+    "peak": 0.7468,
+    "rms": 0.1356,
+    "sha256": "dd788f0a836917bb5010475657ca3b55d1cc9bc591421b87492a5c979e7e9f3c",
+    "bytes": 17719
+  },
+  "apeiron.before_existence.lock": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_before_existence_lock.ogg",
+    "duration": 0.456,
+    "peak": 0.7894,
+    "rms": 0.2524,
+    "sha256": "82d700bfc96fa92a532482cc9fecbc66d86f05a678edda3972c0916b09f397f6",
+    "bytes": 8268
+  },
+  "aion.cancel": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_cancel.ogg",
+    "duration": 0.446,
+    "peak": 0.7794,
+    "rms": 0.2168,
+    "sha256": "77928b7f5cc58200ef3d0c187d1be9cd1209d0b32d6f0c6bc067e95b17af04e6",
+    "bytes": 8405
+  },
+  "apeiron.cancel": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_cancel.ogg",
+    "duration": 0.57,
+    "peak": 0.774,
+    "rms": 0.2164,
+    "sha256": "650e2fdf054a443d6c98fde85138ea86310d0beabca54968e19f51ef18d8102a",
+    "bytes": 8786
+  },
+  "aion.basic.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/aion_basic_impact.ogg",
+    "duration": 0.316,
+    "peak": 0.7629,
+    "rms": 0.1678,
+    "sha256": "3a9e8580e50958d5a425b59086a615413ed64f3b5c6f8c4420726dd7951d154d",
+    "bytes": 7313
+  },
+  "apeiron.basic.cast": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_basic_cast.ogg",
+    "duration": 0.356,
+    "peak": 0.8233,
+    "rms": 0.2128,
+    "sha256": "f7bcad084ddd226846dde74541611014b6d9ba949f7ca7376bcaa2b6a2ab2425",
+    "bytes": 7445
+  },
+  "apeiron.basic.impact": {
+    "file": "src/main/resources/assets/everterra_next/sounds/mythic/apeiron_basic_impact.ogg",
+    "duration": 0.426,
+    "peak": 0.739,
+    "rms": 0.1566,
+    "sha256": "1fa97117c7df06b552572af8f7b6feb0520fcef2330d92b689231535b4153e67",
+    "bytes": 8362
+  }
+}

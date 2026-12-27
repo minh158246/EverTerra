@@ -1,0 +1,119 @@
+{
+  "apeiron.gate.near_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.realm_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.nether_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/nether_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.end_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/end_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.world_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/world_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.near_warp": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_warp",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "apeiron.gate.realm_warp": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_warp",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "apeiron.gate.near_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.realm_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.nether_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/nether_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.end_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/end_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.world_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/world_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "apeiron.gate.close": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/close",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ]
+  }
+}

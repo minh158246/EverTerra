@@ -30,6 +30,29 @@ public final class AlphaClientTest implements FabricClientGameTest {
   return mc.level.getEntity(id) instanceof OlympusBossEntity b?b:null;
  }
  static void film(ClientGameTestContext c,Path root,String name,int count){var dir=root.resolve("film").resolve(name);try{Files.createDirectories(dir);}catch(Exception e){throw new RuntimeException(e);}for(int n=0;n<count;n++){c.waitTicks(1);shot(c,dir.resolve(String.format("frame-%03d.png",n)));}}
+ /** Tracking is opt-in and test-only. Keep the genuine Survival player,
+  * movement keys and server simulation; aim the local camera at the boss
+  * rather than allowing strafing to lose the subject out of frame. */
+ static void motionFilm(ClientGameTestContext c,net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,Path root,String name,int count,int id,boolean tracking){
+  if(!tracking){film(c,root,name,count);return;}
+  var folder=root.resolve("film").resolve(name);try{Files.createDirectories(folder);}catch(Exception e){throw new RuntimeException(e);}
+  var csv=new java.util.ArrayList<String>();csv.add("frame,serverTick,bossX,bossY,bossZ,bossYaw,playerX,playerY,playerZ,attack,attackTick,shift,discontinuity,phase");
+  double[] previous=null;
+  for(int n=0;n<count;n++){
+   c.waitTicks(1);
+   var row=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();require(b!=null,"tracked boss");return new double[]{l.getGameTime(),b.getX(),b.getY(),b.getZ(),b.getYRot(),p.getX(),p.getY(),p.getZ(),b.attackIndex(),b.attackTick(),b.chaosShift(),b.phase()};});
+   boolean jump=false;if(previous!=null){double dt=Math.max(1,row[0]-previous[0]),dist=Math.sqrt(Math.pow(row[1]-previous[1],2)+Math.pow(row[2]-previous[2],2)+Math.pow(row[3]-previous[3],2));jump=dist>Math.max(2,1.1*dt)||row[10]>0||previous[10]>0;}
+   csv.add(String.format(java.util.Locale.ROOT,"%d,%.0f,%.6f,%.6f,%.6f,%.4f,%.6f,%.6f,%.6f,%.0f,%.0f,%.0f,%d,%.0f",n,row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7],row[8],row[9],row[10],jump?1:0,row[11]));previous=row;
+   c.runOnClient(mc->{var p=mc.player;var b=clientBoss(mc,id);if(p==null||b==null)return;
+    var d=b.position().add(0,b.getBbHeight()*.50,0).subtract(p.getEyePosition());float yaw=(float)Math.toDegrees(-Math.atan2(d.x,d.z));float pitch=(float)-Math.toDegrees(Math.atan2(d.y,d.horizontalDistance()));
+    p.setYRot(yaw);p.setXRot(pitch);p.yRotO=yaw;p.xRotO=pitch;
+    mc.options.fov().set(d.horizontalDistance()<10?90:74);
+   });
+   shot(c,folder.resolve(String.format("frame-%03d.png",n)));
+  }
+  try{Files.write(folder.resolve("motion.csv"),csv);}catch(Exception e){throw new RuntimeException(e);}
+  System.out.println("TRACKED MOTION "+name+" frames="+count+" server samples="+(csv.size()-1));
+ }
  /** Fixed front-quarter camera in the actual game. Sample the anticipation,
   * contact, and follow-through every two game ticks; no interpolated footage. */
  static void castClose(ClientGameTestContext c,net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,Path dir,int id,int skill,int duration,int[] impacts,boolean chaos){
@@ -123,9 +146,9 @@ public final class AlphaClientTest implements FabricClientGameTest {
   };
  }
  public void runTest(ClientGameTestContext c) {
-  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");boolean castMotion=Boolean.getBoolean("everterra.alpha.bossCastMotion");boolean referenceDay=Boolean.getBoolean("everterra.alpha.bossReferenceDay");boolean fallingFilm=Boolean.getBoolean("everterra.alpha.bossFallingFilm");boolean liveCast=Boolean.getBoolean("everterra.alpha.bossLiveCast");
+  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");boolean tracking=motionOnly&&Boolean.getBoolean("everterra.alpha.bossTrackMotion");boolean castMotion=Boolean.getBoolean("everterra.alpha.bossCastMotion");boolean referenceDay=Boolean.getBoolean("everterra.alpha.bossReferenceDay");boolean fallingFilm=Boolean.getBoolean("everterra.alpha.bossFallingFilm");boolean liveCast=Boolean.getBoolean("everterra.alpha.bossLiveCast");
   var dir=c.computeOnClient(mc->mc.gameDirectory.toPath());
-  boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean prismaticReview=Boolean.getBoolean("everterra.alpha.prismaticReview");boolean chaosOriginReview=Boolean.getBoolean("everterra.alpha.chaosOriginReview");boolean chaosOriginFilm=Boolean.getBoolean("everterra.alpha.chaosOriginFilm");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm||prismaticReview||chaosOriginReview;
+  boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean prismaticReview=Boolean.getBoolean("everterra.alpha.prismaticReview");boolean chaosOriginReview=Boolean.getBoolean("everterra.alpha.chaosOriginReview");boolean chaosOriginFilm=Boolean.getBoolean("everterra.alpha.chaosOriginFilm");boolean bossSoundAudit=Boolean.getBoolean("everterra.alpha.bossSoundAudit");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm||prismaticReview||chaosOriginReview||bossSoundAudit;
   var preset=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse(venue?"everterra_next:everterra":"minecraft:flat"));
   c.runOnClient(mc->{
     mc.options.renderDistance().set(5); mc.options.simulationDistance().set(5);
@@ -228,7 +251,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
       p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,4,false,false));
       return b.position();
     });
-    c.waitTicks(20);c.getInput().holdKey(options->options.keyRight);try{if(filming)film(c,dir,key+"-01-chase",18);else c.waitTicks(18);}finally{c.getInput().releaseKey(options->options.keyRight);}shot(c,dir.resolve(key+"-chase.png"));if(filming)film(c,dir,key+"-02-follow",30);else c.waitTicks(35);
+    if(tracking)server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION,20000,0,false,false));return true;});
+    c.waitTicks(20);c.getInput().holdKey(options->options.keyRight);try{if(filming)motionFilm(c,server,dir,key+"-01-chase",18,id,tracking);else c.waitTicks(18);}finally{c.getInput().releaseKey(options->options.keyRight);}shot(c,dir.resolve(key+"-chase.png"));if(filming)motionFilm(c,server,dir,key+"-02-follow",30,id,tracking);else c.waitTicks(35);
     server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
       double moved=b.position().subtract(initialPos).horizontalDistance();
       require(moved>1.0,"actual autonomous boss pursuit "+key+" moved "+moved);
@@ -244,15 +268,15 @@ public final class AlphaClientTest implements FabricClientGameTest {
         p.teleportTo(l,b.getX()+6,floorY,b.getZ()-10,java.util.Set.of(),30f,-8f,false);
         p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setHealth(p.getMaxHealth());p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,4,false,false));return true;});
-      c.waitTicks(5);c.getInput().holdKey(options->options.keyRight);try{film(c,dir,key+"-03-close-combat-motion",35);}finally{c.getInput().releaseKey(options->options.keyRight);}
+      c.waitTicks(5);c.getInput().holdKey(options->options.keyRight);try{motionFilm(c,server,dir,key+"-03-close-combat-motion",35,id,tracking);}finally{c.getInput().releaseKey(options->options.keyRight);}
       server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);var home=b.home();b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.teleportTo(l,b.getX(),floorY,b.getZ()-16,java.util.Set.of(),0f,-5f,false);return true;});
       c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},350);
     }
     if(motionOnly&&chaos){
       var start=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();b.debugPhase(3);var at=b.position();p.teleportTo(l,at.x,floorY,at.z+27,java.util.Set.of(),180f,-5f,false);p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.setHealth(p.getMaxHealth());p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,250,4,false,false));return at;});
-      c.runOnClient(mc->mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));c.waitTicks(15);c.getInput().holdKey(options->options.keyLeft);try{film(c,dir,"chaos-phase3-natural-motion",48);}finally{c.getInput().releaseKey(options->options.keyLeft);}
+      c.runOnClient(mc->mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));c.waitTicks(15);c.getInput().holdKey(options->options.keyLeft);try{motionFilm(c,server,dir,"chaos-phase3-natural-motion",48,id,tracking);}finally{c.getInput().releaseKey(options->options.keyLeft);}
       var end=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);return b.position();});
-      require(end.distanceTo(start)>.5,"Phase 3 motion actual movement "+start+" -> "+end);
+      require(end.distanceTo(start)>.5,"Phase 3 motion actual movement "+start+" -> "+end);if(tracking)server.computeOnServer(s->{s.overworld().players().getFirst().removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);return true;});
       System.out.println("ALPHA PASS olympus-bosses natural pursuit phase1 and phase3 native motion film");return;
     }
     int phases=4;
@@ -275,18 +299,29 @@ public final class AlphaClientTest implements FabricClientGameTest {
      }
     }
     int[] enabled=c.computeOnClient(mc->clientBoss(mc,id).activeSkillIndices());require(enabled.length==(chaos?24:10),"expected 24 Chaos / 10 Chronos gameplay skills "+key);
-    for(int a:(chaosOriginReview?(liveCast?new int[]{0,1,7,17,23}:castMotion?(fallingFilm?new int[]{0,1,7,12,23}:new int[]{0,7,12,23}):quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?(liveCast?new int[]{1,3,6,9}:castMotion?new int[]{1,3,6,9}:new int[]{1,2,3,4,5,6,7,8,9}):clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
+    for(int a:(bossSoundAudit?(chaos?new int[]{0,7,17,23}:new int[]{1,3,6}):chaosOriginReview?(liveCast?new int[]{0,1,7,17,23}:castMotion?(fallingFilm?new int[]{0,1,7,12,23}:new int[]{0,7,12,23}):quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?(liveCast?new int[]{1,3,6,9}:castMotion?new int[]{1,3,6,9}:new int[]{1,2,3,4,5,6,7,8,9}):clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
      final int skill=a; boolean actor=(clockworkFilm&&!chaos&&skill==1)||(!timeAudit&&!chaos&&(skill==3||skill==4||skill==5))||(!chaosOriginReview&&chaos&&(skill==1||skill==4));
      long beforeCue=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames());
      // Position the camera anew so movement from an earlier skill cannot hide the next.
      server.computeOnServer(s->{
       var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);require(b!=null&&b.isAlive(),"boss survives audit");
       var p=l.players().getFirst();
-      var home=b.home(); if(chaosOriginReview)b.debugPhase(com.everterra.next.boss.ChaosOriginLaw.get(skill).phase()); b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+      var home=b.home(); if(chaosOriginReview||bossSoundAudit&&chaos)b.debugPhase(com.everterra.next.boss.ChaosOriginLaw.get(skill).phase()); b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
       if(actor){p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);p.setHealth(100);p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,200,3,false,false));if(chaos&&skill==1)p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH,180,1));}
       if(showcaseOnly&&venue&&skill>=6){b.setPos(home.getX()+6.5,floorY,home.getZ()+12.5);p.teleportTo(l,home.getX()-6.5,floorY,home.getZ()+12.5,java.util.Set.of(),-90f,-5f,false);}else p.teleportTo(l,b.getX(),floorY,b.getZ()-(actor?8:16),java.util.Set.of(),0f,-5f,false);p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);return true;
      });
      c.waitTicks(5);
+     if(bossSoundAudit){
+       var stages=new String[]{"cast","impact","after"};long[] before=new long[stages.length];
+       for(int j=0;j<stages.length;j++)before[j]=com.everterra.next.boss.BossEncounterSounds.playCount(chaos,skill,stages[j]);
+       boolean started=server.computeOnServer(s->{var l=s.overworld();return ((OlympusBossEntity)l.getEntity(id)).debugCast(l.players().getFirst(),skill);});require(started,"audio real skill start "+skill);
+       c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.isCasting();},240);
+       int duration=c.computeOnClient(mc->clientBoss(mc,id).attackDuration());
+       c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&(!b.isCasting()||b.attackIndex()!=skill);},duration+250);
+       long[] d=new long[stages.length];for(int j=0;j<stages.length;j++)d[j]=com.everterra.next.boss.BossEncounterSounds.playCount(chaos,skill,stages[j])-before[j];
+       require(d[0]==1&&d[1]>0&&d[2]==1,"actual audio cast/impact/after "+key+" #"+skill+" "+java.util.Arrays.toString(d));
+       System.out.println("BOSS SOUND PASS "+key+" skill="+skill+" cast/impact/after="+java.util.Arrays.toString(d));continue;
+     }
      if(liveCast){liveCastMotion(c,server,dir,id,skill,chaos);require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"live cast geometry");continue;}
      if(clockworkFilm||prismaticReview||chaosOriginReview)server.runCommand("tick freeze");
      if(!timeAudit&&!chaos&&skill==5){server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();require(b.debugCast(p,skill),"force guard skill");b.hurtServer(l,l.damageSources().playerAttack(p),25);return true;});}else server.runCommand("execute as @p at @s run everterra boss cast "+a);
@@ -461,7 +496,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
         final int formId=form;
         var start=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();b.debugPhase(formId);var home=b.home();b.setPos(home.getX()+.5,home.getY(),home.getZ()+.5);b.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);var at=b.position();p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.teleportTo(l,at.x,floorY,at.z+34,java.util.Set.of(),180f,-4f,false);p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);p.setHealth(p.getMaxHealth());p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE,300,3,false,false));return at;});
         c.runOnClient(mc->mc.options.setCameraType(formId==3?CameraType.THIRD_PERSON_BACK:CameraType.FIRST_PERSON));c.waitTicks(12);
-        c.getInput().holdKey(options->options.keyRight);try{film(c,dir,"chaos-phase"+formId+"-pursuit-motion",40);}finally{c.getInput().releaseKey(options->options.keyRight);}
+        c.getInput().holdKey(options->options.keyRight);try{motionFilm(c,server,dir,"chaos-phase"+formId+"-pursuit-motion",40,id,tracking);}finally{c.getInput().releaseKey(options->options.keyRight);}
         var end=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);return b.position();});
         require(end.distanceTo(start)>.5,"Chaos phase"+formId+" actual pursuit "+start+" -> "+end);
         System.out.println("CHAOS NATURAL MOTION PASS phase="+formId+" movement="+end.distanceTo(start));

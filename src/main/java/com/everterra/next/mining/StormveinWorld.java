@@ -59,7 +59,7 @@ public final class StormveinWorld {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(o->o.accept(ORE));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(o->o.accept(SHARD));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(o->o.accept(DECREE));
-        ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickHazards); ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickCast); net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((target,source,base,taken,blocked)->{if(!blocked&&taken>0&&source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)&&source.getEntity() instanceof ServerPlayer caster&&caster.getMainHandItem().is(DECREE)){MARKS.put(target,caster.level().getGameTime()+100);KunlunRelicVisualPayload.send(caster.level(),KunlunRelicVisualPayload.STORM_MARK,target.getId(),target.position(),target.position().subtract(caster.position()),1.0f,0,KunlunRelicVisualPayload.ARCANE,100);}}); BiomeModifications.addFeature(BiomeSelectors.includeByKey(ResourceKey.create(Registries.BIOME,id("kunlun_thunder_valley"))),GenerationStep.Decoration.UNDERGROUND_ORES,
+        ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickHazards); ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickCast); net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((target,source,base,taken,blocked)->{if(!blocked&&taken>0&&source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)&&source.getEntity() instanceof ServerPlayer caster&&caster.getMainHandItem().is(DECREE)){MARKS.put(target,caster.level().getGameTime()+100);LegendarySounds.mark(caster,target.position());KunlunRelicVisualPayload.send(caster.level(),KunlunRelicVisualPayload.STORM_MARK,target.getId(),target.position(),target.position().subtract(caster.position()),1.0f,0,KunlunRelicVisualPayload.ARCANE,100);}}); BiomeModifications.addFeature(BiomeSelectors.includeByKey(ResourceKey.create(Registries.BIOME,id("kunlun_thunder_valley"))),GenerationStep.Decoration.UNDERGROUND_ORES,
             ResourceKey.create(Registries.PLACED_FEATURE,id("ore_stormvein_mountain")));
     }
     public static final class StormveinOre extends DropExperienceBlock {
@@ -105,7 +105,7 @@ public final class StormveinWorld {
             Vec3 heading=target.subtract(sp.getEyePosition());
             KunlunRelicVisualPayload.send(server,KunlunRelicVisualPayload.DECREE_AIM,-1,target,heading,3.0f,0,KunlunRelicVisualPayload.ARCANE,DECREE_DELAY);
             KunlunRelicVisualPayload.send(server,KunlunRelicVisualPayload.DECREE_CAST,sp.getId(),sp.position(),heading,1.15f,0,KunlunRelicVisualPayload.ARCANE,18);
-            server.playSound(null,BlockPos.containing(target),net.minecraft.sounds.SoundEvents.WARDEN_SONIC_CHARGE,net.minecraft.sounds.SoundSource.PLAYERS,.62f,1.15f);
+            LegendarySounds.play(server,target,"skybreaker.thunder_decree.cast",.94f);
             player.getCooldowns().addCooldown(stack,DECREE_COOLDOWN); player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED,60,0,true,false));
             if(!player.isCreative())stack.hurtAndBreak(1,player,hand);
             player.awardStat(Stats.ITEM_USED.get(this));
@@ -134,7 +134,8 @@ public final class StormveinWorld {
                 MARKS.put(target,level.getGameTime()+100);
                 KunlunRelicVisualPayload.send(level,KunlunRelicVisualPayload.STORM_MARK,target.getId(),target.position(),target.position().subtract(p.position()),1.0f,0,KunlunRelicVisualPayload.ARCANE,100);
             }
-            level.playSound(null,BlockPos.containing(hit.getLocation()),net.minecraft.sounds.SoundEvents.CONDUIT_ATTACK_TARGET,net.minecraft.sounds.SoundSource.PLAYERS,.85f,1.25f);
+            LegendarySounds.play(level,start,"skybreaker.arc_thread.cast",.62f);
+            LegendarySounds.play(level,hit.getLocation(),"skybreaker.arc_thread.impact",.76f);
             p.getCooldowns().addCooldown(stack,ARC_THREAD_COOLDOWN);
             if(!p.isCreative())stack.hurtAndBreak(1,p,hand);
             p.awardStat(Stats.ITEM_USED.get(this));
@@ -150,7 +151,8 @@ public final class StormveinWorld {
         if(!(entity instanceof net.minecraft.world.entity.LivingEntity living))return original;
         Long until=MARKS.remove(living);
         if(until==null||until<=entity.level().getGameTime())return original;
-        if(entity.level() instanceof ServerLevel level)KunlunRelicVisualPayload.send(level,KunlunRelicVisualPayload.MARK_CLEAR,entity.getId(),entity.position(),Vec3.ZERO,.1f,0,0,1);
+        if(entity.level() instanceof ServerLevel level){KunlunRelicVisualPayload.send(level,KunlunRelicVisualPayload.MARK_CLEAR,entity.getId(),entity.position(),Vec3.ZERO,.1f,0,0,1);
+            LegendarySounds.play(level,entity.position(),"skybreaker.storm_mark.discharge",.7f);}
         return original+3f;
     }
     private static void tickCast(ServerLevel level){
@@ -163,7 +165,8 @@ public final class StormveinWorld {
             if(!level.hasChunkAt(block)){it.remove();continue;}
             if(now>=spell.at()){
                 ServerPlayer caster=level.players().stream().filter(e->e.getUUID().equals(spell.caster())).findFirst().orElse(null);
-                if(caster!=null&&level.canSeeSky(block))summon(level,caster,p);
+                if(caster!=null&&level.canSeeSky(block)&&summon(level,caster,p))
+                    LegendarySounds.play(level,p,"skybreaker.thunder_decree.impact",.9f);
                 it.remove();continue;
             }
         }
@@ -202,6 +205,7 @@ public final class StormveinWorld {
         return found;
     }
     private static void warn(ServerLevel level,BlockPos ore){
+        com.everterra.next.worldgen.WorldSounds.oreHazard(level,ore);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK,ore.getX()+.5,ore.getY()+.5,ore.getZ()+.5,18,.5,.5,.5,.04);
     }
     public static boolean pulse(ServerLevel server,ServerPlayer victim,BlockPos ore){

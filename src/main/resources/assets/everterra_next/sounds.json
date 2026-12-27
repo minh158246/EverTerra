@@ -378,5 +378,3163 @@
         "attenuation_distance": 56
       }
     ]
+  },
+  "boss.encounter.chronos.clockwork_judgment.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.clockwork_judgment.cast"
+  },
+  "boss.encounter.chronos.clockwork_judgment.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.clockwork_judgment.impact"
+  },
+  "boss.encounter.chronos.clockwork_judgment.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.clockwork_judgment.after"
+  },
+  "boss.encounter.chronos.clockwork_judgment.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/clockwork_judgment_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.clockwork_judgment.lock"
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.hourglass_cataclysm.cast"
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.hourglass_cataclysm.impact"
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hourglass_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.hourglass_cataclysm.after"
+  },
+  "boss.encounter.chronos.reversal_domain.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.reversal_domain.cast"
+  },
+  "boss.encounter.chronos.reversal_domain.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.reversal_domain.impact"
+  },
+  "boss.encounter.chronos.reversal_domain.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/reversal_domain_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.reversal_domain.after"
+  },
+  "boss.encounter.chronos.broken_timeline.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.broken_timeline.cast"
+  },
+  "boss.encounter.chronos.broken_timeline.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.broken_timeline.impact"
+  },
+  "boss.encounter.chronos.broken_timeline.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/broken_timeline_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.broken_timeline.after"
+  },
+  "boss.encounter.chronos.cosmic_time_rift.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.cosmic_time_rift.cast"
+  },
+  "boss.encounter.chronos.cosmic_time_rift.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.cosmic_time_rift.impact"
+  },
+  "boss.encounter.chronos.cosmic_time_rift.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/cosmic_time_rift_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.cosmic_time_rift.after"
+  },
+  "boss.encounter.chronos.absolute_time_zero.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.absolute_time_zero.cast"
+  },
+  "boss.encounter.chronos.absolute_time_zero.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.absolute_time_zero.impact"
+  },
+  "boss.encounter.chronos.absolute_time_zero.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/absolute_time_zero_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.absolute_time_zero.after"
+  },
+  "boss.encounter.chronos.age_erasure.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.age_erasure.cast"
+  },
+  "boss.encounter.chronos.age_erasure.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.age_erasure.impact"
+  },
+  "boss.encounter.chronos.age_erasure.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/age_erasure_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.age_erasure.after"
+  },
+  "boss.encounter.chronos.infinite_loop.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.infinite_loop.cast"
+  },
+  "boss.encounter.chronos.infinite_loop.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.infinite_loop.impact"
+  },
+  "boss.encounter.chronos.infinite_loop.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/infinite_loop_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.infinite_loop.after"
+  },
+  "boss.encounter.chronos.chrono_eclipse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.chrono_eclipse.cast"
+  },
+  "boss.encounter.chronos.chrono_eclipse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.chrono_eclipse.impact"
+  },
+  "boss.encounter.chronos.chrono_eclipse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/chrono_eclipse_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.chrono_eclipse.after"
+  },
+  "boss.encounter.chaos.primordial_genesis.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_genesis.cast"
+  },
+  "boss.encounter.chaos.primordial_genesis.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_genesis.impact"
+  },
+  "boss.encounter.chaos.primordial_genesis.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_genesis.after"
+  },
+  "boss.encounter.chaos.primordial_genesis.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_genesis_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_genesis.lock"
+  },
+  "boss.encounter.chaos.celestial_ruin.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.celestial_ruin.cast"
+  },
+  "boss.encounter.chaos.celestial_ruin.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.celestial_ruin.impact"
+  },
+  "boss.encounter.chaos.celestial_ruin.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.celestial_ruin.after"
+  },
+  "boss.encounter.chaos.celestial_ruin.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/celestial_ruin_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.celestial_ruin.lock"
+  },
+  "boss.encounter.chaos.unstable_creation.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.unstable_creation.cast"
+  },
+  "boss.encounter.chaos.unstable_creation.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.unstable_creation.impact"
+  },
+  "boss.encounter.chaos.unstable_creation.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.unstable_creation.after"
+  },
+  "boss.encounter.chaos.unstable_creation.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/unstable_creation_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.unstable_creation.lock"
+  },
+  "boss.encounter.chaos.primordial_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_pulse.cast"
+  },
+  "boss.encounter.chaos.primordial_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_pulse.impact"
+  },
+  "boss.encounter.chaos.primordial_pulse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_pulse_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_pulse.after"
+  },
+  "boss.encounter.chaos.eightfold_chaos.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.eightfold_chaos.cast"
+  },
+  "boss.encounter.chaos.eightfold_chaos.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.eightfold_chaos.impact"
+  },
+  "boss.encounter.chaos.eightfold_chaos.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/eightfold_chaos_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.eightfold_chaos.after"
+  },
+  "boss.encounter.chaos.genesis_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.genesis_cataclysm.cast"
+  },
+  "boss.encounter.chaos.genesis_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.genesis_cataclysm.impact"
+  },
+  "boss.encounter.chaos.genesis_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.genesis_cataclysm.after"
+  },
+  "boss.encounter.chaos.genesis_cataclysm.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/genesis_cataclysm_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.genesis_cataclysm.lock"
+  },
+  "boss.encounter.chaos.reality_fracture.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.reality_fracture.cast"
+  },
+  "boss.encounter.chaos.reality_fracture.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.reality_fracture.impact"
+  },
+  "boss.encounter.chaos.reality_fracture.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.reality_fracture.after"
+  },
+  "boss.encounter.chaos.reality_fracture.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/reality_fracture_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.reality_fracture.lock"
+  },
+  "boss.encounter.chaos.abyssal_singularity.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.abyssal_singularity.cast"
+  },
+  "boss.encounter.chaos.abyssal_singularity.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.abyssal_singularity.impact"
+  },
+  "boss.encounter.chaos.abyssal_singularity.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/abyssal_singularity_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.abyssal_singularity.after"
+  },
+  "boss.encounter.chaos.dimensional_inversion.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.dimensional_inversion.cast"
+  },
+  "boss.encounter.chaos.dimensional_inversion.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.dimensional_inversion.impact"
+  },
+  "boss.encounter.chaos.dimensional_inversion.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.dimensional_inversion.after"
+  },
+  "boss.encounter.chaos.dimensional_inversion.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/dimensional_inversion_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.dimensional_inversion.lock"
+  },
+  "boss.encounter.chaos.spatial_cataclysm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.spatial_cataclysm.cast"
+  },
+  "boss.encounter.chaos.spatial_cataclysm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.spatial_cataclysm.impact"
+  },
+  "boss.encounter.chaos.spatial_cataclysm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/spatial_cataclysm_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.spatial_cataclysm.after"
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.mirror_of_possibilities.cast"
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.mirror_of_possibilities.impact"
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/mirror_of_possibilities_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.mirror_of_possibilities.after"
+  },
+  "boss.encounter.chaos.world_devourer.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.world_devourer.cast"
+  },
+  "boss.encounter.chaos.world_devourer.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.world_devourer.impact"
+  },
+  "boss.encounter.chaos.world_devourer.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/world_devourer_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.world_devourer.after"
+  },
+  "boss.encounter.chaos.chaos_sea.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.chaos_sea.cast"
+  },
+  "boss.encounter.chaos.chaos_sea.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.chaos_sea.impact"
+  },
+  "boss.encounter.chaos.chaos_sea.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/chaos_sea_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.chaos_sea.after"
+  },
+  "boss.encounter.chaos.law_dissolution.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.law_dissolution.cast"
+  },
+  "boss.encounter.chaos.law_dissolution.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.law_dissolution.impact"
+  },
+  "boss.encounter.chaos.law_dissolution.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/law_dissolution_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.law_dissolution.after"
+  },
+  "boss.encounter.chaos.causality_break.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.causality_break.cast"
+  },
+  "boss.encounter.chaos.causality_break.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.causality_break.impact"
+  },
+  "boss.encounter.chaos.causality_break.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.causality_break.after"
+  },
+  "boss.encounter.chaos.causality_break.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/causality_break_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.causality_break.lock"
+  },
+  "boss.encounter.chaos.probability_collapse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.probability_collapse.cast"
+  },
+  "boss.encounter.chaos.probability_collapse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.probability_collapse.impact"
+  },
+  "boss.encounter.chaos.probability_collapse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/probability_collapse_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.probability_collapse.after"
+  },
+  "boss.encounter.chaos.entropy_storm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.entropy_storm.cast"
+  },
+  "boss.encounter.chaos.entropy_storm.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.entropy_storm.impact"
+  },
+  "boss.encounter.chaos.entropy_storm.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/entropy_storm_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.entropy_storm.after"
+  },
+  "boss.encounter.chaos.formless_incarnation.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.formless_incarnation.cast"
+  },
+  "boss.encounter.chaos.formless_incarnation.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.formless_incarnation.impact"
+  },
+  "boss.encounter.chaos.formless_incarnation.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.formless_incarnation.after"
+  },
+  "boss.encounter.chaos.formless_incarnation.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/formless_incarnation_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.formless_incarnation.lock"
+  },
+  "boss.encounter.chaos.return_to_origin.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.return_to_origin.cast"
+  },
+  "boss.encounter.chaos.return_to_origin.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.return_to_origin.impact"
+  },
+  "boss.encounter.chaos.return_to_origin.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/return_to_origin_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.return_to_origin.after"
+  },
+  "boss.encounter.chaos.void_bloom.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.void_bloom.cast"
+  },
+  "boss.encounter.chaos.void_bloom.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.void_bloom.impact"
+  },
+  "boss.encounter.chaos.void_bloom.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.void_bloom.after"
+  },
+  "boss.encounter.chaos.void_bloom.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/void_bloom_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.void_bloom.lock"
+  },
+  "boss.encounter.chaos.primordial_convergence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_convergence.cast"
+  },
+  "boss.encounter.chaos.primordial_convergence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_convergence.impact"
+  },
+  "boss.encounter.chaos.primordial_convergence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/primordial_convergence_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.primordial_convergence.after"
+  },
+  "boss.encounter.chaos.annihilation_of_laws.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.annihilation_of_laws.cast"
+  },
+  "boss.encounter.chaos.annihilation_of_laws.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.annihilation_of_laws.impact"
+  },
+  "boss.encounter.chaos.annihilation_of_laws.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/annihilation_of_laws_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.annihilation_of_laws.after"
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.rebirth_of_cosmos.cast"
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.rebirth_of_cosmos.impact"
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/rebirth_of_cosmos_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.rebirth_of_cosmos.after"
+  },
+  "boss.encounter.chaos.before_existence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_cast",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.before_existence.cast"
+  },
+  "boss.encounter.chaos.before_existence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_impact",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.before_existence.impact"
+  },
+  "boss.encounter.chaos.before_existence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_after",
+        "attenuation_distance": 60
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.before_existence.after"
+  },
+  "boss.encounter.chaos.before_existence.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/before_existence_lock",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.before_existence.lock"
+  },
+  "boss.encounter.chronos.offering": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/offering",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.offering"
+  },
+  "boss.encounter.chronos.awakening_0": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_0",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.awakening_0"
+  },
+  "boss.encounter.chronos.awakening_1": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_1",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.awakening_1"
+  },
+  "boss.encounter.chronos.awakening_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_2",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.awakening_2"
+  },
+  "boss.encounter.chronos.awakening_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/awakening_3",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.awakening_3"
+  },
+  "boss.encounter.chronos.phase_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_2",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.phase_2"
+  },
+  "boss.encounter.chronos.phase_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_3",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.phase_3"
+  },
+  "boss.encounter.chronos.phase_4": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/phase_4",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.phase_4"
+  },
+  "boss.encounter.chronos.stagger": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/stagger",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.stagger"
+  },
+  "boss.encounter.chronos.hurt": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/hurt",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.hurt"
+  },
+  "boss.encounter.chronos.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/death",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.death"
+  },
+  "boss.encounter.chronos.movement": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/movement",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.movement"
+  },
+  "boss.encounter.chronos.shift_depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/shift_depart",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.shift_depart"
+  },
+  "boss.encounter.chronos.shift_arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chronos/shift_arrive",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chronos.shift_arrive"
+  },
+  "boss.encounter.chaos.offering": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/offering",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.offering"
+  },
+  "boss.encounter.chaos.awakening_0": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_0",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.awakening_0"
+  },
+  "boss.encounter.chaos.awakening_1": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_1",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.awakening_1"
+  },
+  "boss.encounter.chaos.awakening_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_2",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.awakening_2"
+  },
+  "boss.encounter.chaos.awakening_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/awakening_3",
+        "attenuation_distance": 76
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.awakening_3"
+  },
+  "boss.encounter.chaos.phase_2": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_2",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.phase_2"
+  },
+  "boss.encounter.chaos.phase_3": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_3",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.phase_3"
+  },
+  "boss.encounter.chaos.phase_4": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/phase_4",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.phase_4"
+  },
+  "boss.encounter.chaos.stagger": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/stagger",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.stagger"
+  },
+  "boss.encounter.chaos.hurt": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/hurt",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.hurt"
+  },
+  "boss.encounter.chaos.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/death",
+        "attenuation_distance": 88
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.death"
+  },
+  "boss.encounter.chaos.movement": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/movement",
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.movement"
+  },
+  "boss.encounter.chaos.shift_depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/shift_depart",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.shift_depart"
+  },
+  "boss.encounter.chaos.shift_arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:boss_encounter/chaos/shift_arrive",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.boss.encounter.chaos.shift_arrive"
+  },
+  "aion.decay.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_decay_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.decay.release"
+  },
+  "aion.decay.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_decay_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.decay.after"
+  },
+  "aion.lock.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_lock_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.lock.release"
+  },
+  "aion.lock.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_lock_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.lock.after"
+  },
+  "aion.paradox.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_paradox_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.paradox.release"
+  },
+  "aion.paradox.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_paradox_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.paradox.after"
+  },
+  "aion.epoch.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_epoch_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.epoch.release"
+  },
+  "aion.epoch.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_epoch_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.epoch.after"
+  },
+  "aion.end_ages.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_end_ages_release",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.end_ages.release"
+  },
+  "aion.end_ages.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_end_ages_after",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.end_ages.after"
+  },
+  "aion.reversal.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_reversal_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.reversal.release"
+  },
+  "aion.reversal.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_reversal_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.reversal.after"
+  },
+  "aion.step.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_step_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.step.release"
+  },
+  "aion.step.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_step_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.step.after"
+  },
+  "aion.future.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_future_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.future.release"
+  },
+  "aion.future.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_future_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.future.after"
+  },
+  "aion.recurrence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_recurrence_release",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.recurrence.release"
+  },
+  "aion.recurrence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_recurrence_after",
+        "stream": false,
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.recurrence.after"
+  },
+  "aion.zero.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_zero_release",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.zero.release"
+  },
+  "aion.zero.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_zero_after",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.zero.after"
+  },
+  "apeiron.astral_rupture.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.astral_rupture.cast"
+  },
+  "apeiron.astral_rupture.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.astral_rupture.release"
+  },
+  "apeiron.astral_rupture.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.astral_rupture.impact"
+  },
+  "apeiron.astral_rupture.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.astral_rupture.after"
+  },
+  "apeiron.astral_rupture.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_astral_rupture_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.astral_rupture.lock"
+  },
+  "apeiron.primordial_disorder.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_disorder.cast"
+  },
+  "apeiron.primordial_disorder.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_disorder.release"
+  },
+  "apeiron.primordial_disorder.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_disorder.impact"
+  },
+  "apeiron.primordial_disorder.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_disorder.after"
+  },
+  "apeiron.primordial_disorder.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_disorder_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_disorder.lock"
+  },
+  "apeiron.event_horizon.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.event_horizon.cast"
+  },
+  "apeiron.event_horizon.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.event_horizon.release"
+  },
+  "apeiron.event_horizon.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.event_horizon.impact"
+  },
+  "apeiron.event_horizon.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_event_horizon_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.event_horizon.after"
+  },
+  "apeiron.cosmic_unmaking.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.cosmic_unmaking.cast"
+  },
+  "apeiron.cosmic_unmaking.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.cosmic_unmaking.release"
+  },
+  "apeiron.cosmic_unmaking.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.cosmic_unmaking.impact"
+  },
+  "apeiron.cosmic_unmaking.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cosmic_unmaking_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.cosmic_unmaking.after"
+  },
+  "apeiron.world_seam.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.world_seam.cast"
+  },
+  "apeiron.world_seam.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.world_seam.release"
+  },
+  "apeiron.world_seam.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.world_seam.impact"
+  },
+  "apeiron.world_seam.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.world_seam.after"
+  },
+  "apeiron.world_seam.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_world_seam_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.world_seam.lock"
+  },
+  "apeiron.primordial_genesis.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_genesis.cast"
+  },
+  "apeiron.primordial_genesis.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_genesis.release"
+  },
+  "apeiron.primordial_genesis.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_genesis.impact"
+  },
+  "apeiron.primordial_genesis.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_genesis.after"
+  },
+  "apeiron.primordial_genesis.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_genesis_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_genesis.lock"
+  },
+  "apeiron.chaos_sea.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.chaos_sea.cast"
+  },
+  "apeiron.chaos_sea.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.chaos_sea.release"
+  },
+  "apeiron.chaos_sea.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.chaos_sea.impact"
+  },
+  "apeiron.chaos_sea.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_chaos_sea_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.chaos_sea.after"
+  },
+  "apeiron.law_dissolution.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.law_dissolution.cast"
+  },
+  "apeiron.law_dissolution.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.law_dissolution.release"
+  },
+  "apeiron.law_dissolution.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.law_dissolution.impact"
+  },
+  "apeiron.law_dissolution.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_law_dissolution_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.law_dissolution.after"
+  },
+  "apeiron.causality_break.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.causality_break.cast"
+  },
+  "apeiron.causality_break.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.causality_break.release"
+  },
+  "apeiron.causality_break.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.causality_break.impact"
+  },
+  "apeiron.causality_break.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.causality_break.after"
+  },
+  "apeiron.causality_break.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_causality_break_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.causality_break.lock"
+  },
+  "apeiron.probability_collapse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_cast",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.probability_collapse.cast"
+  },
+  "apeiron.probability_collapse.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_release",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.probability_collapse.release"
+  },
+  "apeiron.probability_collapse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_impact",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.probability_collapse.impact"
+  },
+  "apeiron.probability_collapse.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_after",
+        "stream": false,
+        "attenuation_distance": 46
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.probability_collapse.after"
+  },
+  "apeiron.probability_collapse.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_probability_collapse_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.probability_collapse.lock"
+  },
+  "apeiron.primordial_convergence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_convergence.cast"
+  },
+  "apeiron.primordial_convergence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_release",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_convergence.release"
+  },
+  "apeiron.primordial_convergence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_convergence.impact"
+  },
+  "apeiron.primordial_convergence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_primordial_convergence_after",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.primordial_convergence.after"
+  },
+  "apeiron.before_existence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.before_existence.cast"
+  },
+  "apeiron.before_existence.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_release",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.before_existence.release"
+  },
+  "apeiron.before_existence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.before_existence.impact"
+  },
+  "apeiron.before_existence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_after",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.before_existence.after"
+  },
+  "apeiron.before_existence.lock": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_before_existence_lock",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.before_existence.lock"
+  },
+  "aion.cancel": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_cancel",
+        "stream": false,
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.cancel"
+  },
+  "apeiron.cancel": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_cancel",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.cancel"
+  },
+  "aion.basic.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/aion_basic_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.aion.basic.impact"
+  },
+  "apeiron.basic.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_basic_cast",
+        "stream": false,
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.basic.cast"
+  },
+  "apeiron.basic.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:mythic/apeiron_basic_impact",
+        "stream": false,
+        "attenuation_distance": 30
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.basic.impact"
+  },
+  "legendary.zeus.shot.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_shot_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.shot.cast"
+  },
+  "legendary.zeus.shot.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_shot_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.shot.impact"
+  },
+  "legendary.zeus.thunderbolt.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.thunderbolt.cast"
+  },
+  "legendary.zeus.thunderbolt.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.thunderbolt.release"
+  },
+  "legendary.zeus.thunderbolt.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_thunderbolt_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.thunderbolt.impact"
+  },
+  "legendary.zeus.celestial_storm.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.celestial_storm.cast"
+  },
+  "legendary.zeus.celestial_storm.strike": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_strike",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.celestial_storm.strike"
+  },
+  "legendary.zeus.celestial_storm.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_celestial_storm_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.celestial_storm.tail"
+  },
+  "legendary.zeus.steam": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/zeus_steam",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.zeus.steam"
+  },
+  "legendary.poseidon.aquifer_spear.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_aquifer_spear_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.aquifer_spear.cast"
+  },
+  "legendary.poseidon.aquifer_spear.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_aquifer_spear_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.aquifer_spear.impact"
+  },
+  "legendary.poseidon.thalassic_serpent.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_thalassic_serpent_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.thalassic_serpent.cast"
+  },
+  "legendary.poseidon.thalassic_serpent.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_thalassic_serpent_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.thalassic_serpent.impact"
+  },
+  "legendary.poseidon.ocean_breaker.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_breaker.cast"
+  },
+  "legendary.poseidon.ocean_breaker.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_breaker.impact"
+  },
+  "legendary.poseidon.ocean_breaker.backwash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_breaker_backwash",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_breaker.backwash"
+  },
+  "legendary.poseidon.leviathans_maw.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_leviathans_maw_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.leviathans_maw.cast"
+  },
+  "legendary.poseidon.leviathans_maw.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_leviathans_maw_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.leviathans_maw.impact"
+  },
+  "legendary.poseidon.earth_shaker.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.earth_shaker.cast"
+  },
+  "legendary.poseidon.earth_shaker.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.earth_shaker.impact"
+  },
+  "legendary.poseidon.earth_shaker_wrath.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.earth_shaker_wrath.cast"
+  },
+  "legendary.poseidon.earth_shaker_wrath.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.earth_shaker_wrath.impact"
+  },
+  "legendary.poseidon.earth_shaker_wrath.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_earth_shaker_wrath_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.earth_shaker_wrath.tail"
+  },
+  "legendary.poseidon.brine_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_brine_pulse_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.brine_pulse.cast"
+  },
+  "legendary.poseidon.brine_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_brine_pulse_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.brine_pulse.impact"
+  },
+  "legendary.poseidon.current_pulse.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_current_pulse_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.current_pulse.cast"
+  },
+  "legendary.poseidon.current_pulse.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_current_pulse_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.current_pulse.impact"
+  },
+  "legendary.poseidon.tidal_grasp.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.tidal_grasp.cast"
+  },
+  "legendary.poseidon.tidal_grasp.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.tidal_grasp.release"
+  },
+  "legendary.poseidon.tidal_grasp.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_return",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.tidal_grasp.return"
+  },
+  "legendary.poseidon.tidal_grasp.splash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_tidal_grasp_splash",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.tidal_grasp.splash"
+  },
+  "legendary.poseidon.condensed_brine.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.condensed_brine.cast"
+  },
+  "legendary.poseidon.condensed_brine.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_release",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.condensed_brine.release"
+  },
+  "legendary.poseidon.condensed_brine.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_return",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.condensed_brine.return"
+  },
+  "legendary.poseidon.condensed_brine.splash": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_condensed_brine_splash",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.condensed_brine.splash"
+  },
+  "legendary.poseidon.call_the_waves.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.call_the_waves.cast"
+  },
+  "legendary.poseidon.call_the_waves.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_crest",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.call_the_waves.crest"
+  },
+  "legendary.poseidon.call_the_waves.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_call_the_waves_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.call_the_waves.tail"
+  },
+  "legendary.poseidon.river_current.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.river_current.cast"
+  },
+  "legendary.poseidon.river_current.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_crest",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.river_current.crest"
+  },
+  "legendary.poseidon.river_current.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_river_current_tail",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.river_current.tail"
+  },
+  "legendary.poseidon.lake_current.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.lake_current.cast"
+  },
+  "legendary.poseidon.lake_current.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_crest",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.lake_current.crest"
+  },
+  "legendary.poseidon.lake_current.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_lake_current_tail",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.lake_current.tail"
+  },
+  "legendary.poseidon.ocean_dominion.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_dominion.cast"
+  },
+  "legendary.poseidon.ocean_dominion.crest": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_crest",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_dominion.crest"
+  },
+  "legendary.poseidon.ocean_dominion.vortex": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_vortex",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_dominion.vortex"
+  },
+  "legendary.poseidon.ocean_dominion.tail": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_ocean_dominion_tail",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.ocean_dominion.tail"
+  },
+  "legendary.poseidon.trident_hit": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/poseidon_trident_hit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.poseidon.trident_hit"
+  },
+  "legendary.hades.bident_hit": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_bident_hit",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.bident_hit"
+  },
+  "legendary.hades.soul_harvest.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_soul_harvest_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.soul_harvest.cast"
+  },
+  "legendary.hades.soul_harvest.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_soul_harvest_impact",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.soul_harvest.impact"
+  },
+  "legendary.hades.tartarus_judgment.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.tartarus_judgment.cast"
+  },
+  "legendary.hades.tartarus_judgment.rift": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_rift",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.tartarus_judgment.rift"
+  },
+  "legendary.hades.tartarus_judgment.judgment": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_tartarus_judgment_judgment",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.tartarus_judgment.judgment"
+  },
+  "legendary.hades.underworld_gate.open": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_open",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.underworld_gate.open"
+  },
+  "legendary.hades.underworld_gate.restore": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_restore",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.underworld_gate.restore"
+  },
+  "legendary.hades.underworld_gate.depart": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_depart",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.underworld_gate.depart"
+  },
+  "legendary.hades.underworld_gate.arrive": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_arrive",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.underworld_gate.arrive"
+  },
+  "legendary.hades.underworld_gate.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/hades_underworld_gate_return",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.hades.underworld_gate.return"
+  },
+  "legendary.skybreaker.thunder_decree.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_thunder_decree_cast",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.thunder_decree.cast"
+  },
+  "legendary.skybreaker.thunder_decree.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_thunder_decree_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.thunder_decree.impact"
+  },
+  "legendary.skybreaker.arc_thread.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_arc_thread_cast",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.arc_thread.cast"
+  },
+  "legendary.skybreaker.arc_thread.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_arc_thread_impact",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.arc_thread.impact"
+  },
+  "legendary.skybreaker.storm_mark.apply": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_storm_mark_apply",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.storm_mark.apply"
+  },
+  "legendary.skybreaker.storm_mark.discharge": {
+    "sounds": [
+      {
+        "name": "everterra_next:legendary/skybreaker_storm_mark_discharge",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.legendary.skybreaker.storm_mark.discharge"
+  },
+  "apeiron.gate.near_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.near_open"
+  },
+  "apeiron.gate.realm_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.realm_open"
+  },
+  "apeiron.gate.nether_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/nether_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.nether_open"
+  },
+  "apeiron.gate.end_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/end_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.end_open"
+  },
+  "apeiron.gate.world_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/world_open",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.world_open"
+  },
+  "apeiron.gate.near_warp": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_warp",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.near_warp"
+  },
+  "apeiron.gate.realm_warp": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_warp",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.realm_warp"
+  },
+  "apeiron.gate.near_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/near_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.near_arrival"
+  },
+  "apeiron.gate.realm_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/realm_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.realm_arrival"
+  },
+  "apeiron.gate.nether_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/nether_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.nether_arrival"
+  },
+  "apeiron.gate.end_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/end_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.end_arrival"
+  },
+  "apeiron.gate.world_arrival": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/world_arrival",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.world_arrival"
+  },
+  "apeiron.gate.close": {
+    "sounds": [
+      {
+        "name": "everterra_next:apeiron_gate/close",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.apeiron.gate.close"
+  },
+  "world.wave_break": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/wave_break_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/wave_break_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/wave_break_3",
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.wave_break"
+  },
+  "world.ocean_swell": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/ocean_swell_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "everterra_next:world/ocean_swell_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "everterra_next:world/ocean_swell_3",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.ocean_swell"
+  },
+  "world.whirlpool": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/whirlpool_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "everterra_next:world/whirlpool_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "everterra_next:world/whirlpool_3",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.whirlpool"
+  },
+  "world.valley_thunder": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/valley_thunder_1",
+        "attenuation_distance": 176
+      },
+      {
+        "name": "everterra_next:world/valley_thunder_2",
+        "attenuation_distance": 176
+      },
+      {
+        "name": "everterra_next:world/valley_thunder_3",
+        "attenuation_distance": 176
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.valley_thunder"
+  },
+  "world.valley_storm": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/valley_storm_1",
+        "attenuation_distance": 192
+      },
+      {
+        "name": "everterra_next:world/valley_storm_2",
+        "attenuation_distance": 192
+      },
+      {
+        "name": "everterra_next:world/valley_storm_3",
+        "attenuation_distance": 192
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.valley_storm"
+  },
+  "world.arc_discharge": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/arc_discharge_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/arc_discharge_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/arc_discharge_3",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.arc_discharge"
+  },
+  "world.thunder_absorb_natural": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_absorb_natural_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "everterra_next:world/thunder_absorb_natural_2",
+        "attenuation_distance": 20
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.thunder_absorb_natural"
+  },
+  "world.thunder_absorb_arcane": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_absorb_arcane_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "everterra_next:world/thunder_absorb_arcane_2",
+        "attenuation_distance": 20
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.thunder_absorb_arcane"
+  },
+  "world.thunder_burst": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_burst_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/thunder_burst_2",
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.thunder_burst"
+  },
+  "world.frost_charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/frost_charge_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "everterra_next:world/frost_charge_2",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.frost_charge"
+  },
+  "world.frost_ward": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/frost_ward_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/frost_ward_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.frost_ward"
+  },
+  "world.sanctuary_exchange": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/sanctuary_exchange_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/sanctuary_exchange_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.sanctuary_exchange"
+  },
+  "world.tideward_pearl": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/tideward_pearl_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/tideward_pearl_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.tideward_pearl"
+  },
+  "world.longevity_elixir": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/longevity_elixir_1",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "everterra_next:world/longevity_elixir_2",
+        "attenuation_distance": 18
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.longevity_elixir"
+  },
+  "world.spirit_spring": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/spirit_spring_1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/spirit_spring_2",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/spirit_spring_3",
+        "attenuation_distance": 22
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.spirit_spring"
+  },
+  "world.elysium_wind": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/elysium_wind_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/elysium_wind_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.elysium_wind"
+  },
+  "world.avalon_mist": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/avalon_mist_1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/avalon_mist_2",
+        "attenuation_distance": 22
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.avalon_mist"
+  },
+  "world.kunlun_thermal": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/kunlun_thermal_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/kunlun_thermal_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.kunlun_thermal"
+  },
+  "world.olympus_wind": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/olympus_wind_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/olympus_wind_2",
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.olympus_wind"
+  },
+  "world.river_rapids": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/river_rapids_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/river_rapids_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/river_rapids_3",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.river_rapids"
+  },
+  "world.river_cascade": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/river_cascade_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "everterra_next:world/river_cascade_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "everterra_next:world/river_cascade_3",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.river_cascade"
+  },
+  "world.lake_seiche": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/lake_seiche_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/lake_seiche_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/lake_seiche_3",
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.world.lake_seiche"
   }
 }

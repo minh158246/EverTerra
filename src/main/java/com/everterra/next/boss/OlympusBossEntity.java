@@ -80,13 +80,14 @@ public final class OlympusBossEntity extends PathfinderMob {
     private final Set<UUID> participants=new HashSet<>();
     private UUID owner,lockedPlayer,acquiredTarget,rangedThreat;
     private BlockPos home=BlockPos.ZERO;
-    private boolean debug=true,configured=false,settled=false;
+    private boolean debug=true,creativePreview=false,configured=false,settled=false;
     private int idleTicks=16,absence,combatTicks,stagger,poise,poiseLock,last=-1,confirmedHits;
+    private int lastEncounterHurtCue=-1000,lastEncounterMovementCue=-1000;
     private boolean damageInProgress;
     private DamageSource pendingDeath;
     private Vec3 lastOrigin,lastTarget;
     private int lastBlade=-1;
-    private Vec3 steering=Vec3.ZERO; private double orbitDirection=1;
+    private Vec3 steering=Vec3.ZERO; private double orbitDirection=1; private double chaosTurnStep;
     private int threatTicks,stalledTicks,routeTicks;
     private Vec3 lastPursuitPosition;
     public int detectionRange(){return isChaos()?192:160;}
@@ -166,6 +167,10 @@ public final class OlympusBossEntity extends PathfinderMob {
     public Vec3 attackDirection(){return flat(attackTarget().subtract(attackOrigin()));}
     public int confirmedHits(){return confirmedHits;}
     public boolean debug(){return debug;}
+    public boolean creativePreview(){return creativePreview;}
+    public void markCreativePreview(){if(!debug)throw new IllegalStateException("Creative preview must be rewardless");creativePreview=true;xpReward=0;}
+    public boolean previewOwnedBy(UUID player){return creativePreview&&player.equals(owner);}
+    public boolean dismissCreativePreview(UUID player){if(!previewOwnedBy(player))return false;cancelCast();discard();return true;}
     public BlockPos home(){return home;}
     public String title(){return isChaos()?"Chaos, The Uncreated Origin":"Chronos, Primordial Time";}
     @Override public boolean removeWhenFarAway(double d){return false;}
@@ -185,7 +190,7 @@ public final class OlympusBossEntity extends PathfinderMob {
         return p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()
             &&inArena(p.position())&&distance(p.position(),position())<=detectionRange();
     }
-    private boolean eligible(ServerPlayer p){return inArenaPlayer(p)&&(debug||participants.contains(p.getUUID()));}
+    private boolean eligible(ServerPlayer p){return inArenaPlayer(p)&&(creativePreview?p.getUUID().equals(owner):debug||participants.contains(p.getUUID()));}
     private List<ServerPlayer> targets(ServerLevel level){
         // Widen pursuit of actual duel participants, not automatic hostility toward distant bystanders.
         if(!debug&&participants.size()<4){var nearby=new ArrayList<>(level.getPlayers(p->inArenaPlayer(p)&&distance(p.position(),center(home))<=32&&Math.abs(p.getY()-home.getY())<=12,16));nearby.sort(Comparator.comparingDouble(this::distanceToSqr));for(var p:nearby)if(participants.size()<4)participants.add(p.getUUID());}
@@ -253,12 +258,12 @@ public final class OlympusBossEntity extends PathfinderMob {
         entityData.set(ORIGIN,BlockPos.containing(at));setAttackTarget(to);
         entityData.set(ATTACK,i);entityData.set(AGE,0);hits.clear();damageTotals.clear();hitWindow.clear();equilibrium.clear();channelDamage=0;getNavigation().stop();
         face(attackDirection());
-        if(!collapsing()&&level() instanceof ServerLevel l)sound(l,attackOrigin(),windupSound(i),.8f,isChaos()?.72f:.8f);
+        if(!collapsing()&&level() instanceof ServerLevel l)BossEncounterSounds.skill(l,attackOrigin(),isChaos(),i,"cast",i==(isChaos()?23:6)?1.18f:1.02f);
     }
     private void face(Vec3 d){
         if(d.lengthSqr()<.00001)return;
         float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
-        float limit=isChaos()?11f:13f;
+        if(isChaos()){chaosTurnStep=ChaosFlightDynamics.turnStep(getYRot(),yaw,chaosTurnStep);setYRot(getYRot()+(float)chaosTurnStep);setYBodyRot(getYRot());setYHeadRot(getYRot());return;} float limit=13f;
         float turn=Math.clamp(net.minecraft.util.Mth.wrapDegrees(yaw-getYRot())*.55f,-limit,limit);
         setYRot(getYRot()+turn);setYBodyRot(getYRot());setYHeadRot(getYRot());
     }
@@ -291,6 +296,10 @@ public final class OlympusBossEntity extends PathfinderMob {
     private boolean visible(ServerLevel l,Vec3 from,ServerPlayer p){return clear(l,from.add(0,1,0),p.position().add(0,.8,0));}
     private void sound(ServerLevel l,Vec3 p,SoundEvent s,float v,float pitch){l.playSound(null,p.x,p.y,p.z,s,SoundSource.HOSTILE,v,pitch);}
     private boolean collapsing(){return !isChaos()&&attackIndex()==TemporalCollapse.INDEX;}
+    // Explicit accepted-damage cue below handles both vanilla body and vitality
+    // reserve, so LivingEntity's generic hurt/death playback must stay silent.
+    @Override protected SoundEvent getHurtSound(DamageSource source){return null;}
+    @Override protected SoundEvent getDeathSound(){return null;}
     private void temporalCollapse(ServerLevel level,List<ServerPlayer> players,int tick){
         final Vec3 c=attackTarget();
         String cue=switch(tick){
@@ -412,11 +421,12 @@ public final class OlympusBossEntity extends PathfinderMob {
             if(target==null&&!ps.isEmpty())target=chooseTarget(ps);
             Vec3 requested=target==null?(debug?t:null):target.position();
             if(requested!=null){BlockPos site=BlockPos.containing(requested);Vec3 c=center(site);
-                if(safe(l,c)&&sourceReachable(l,c)){entityData.set(GEAR_POSITIONS.get(k),site);entityData.set(GEAR_MASK,entityData.get(GEAR_MASK)|(1<<k));sound(l,c,SoundEvents.CHAIN_BREAK,.85f,1.25f);}}
+                if(safe(l,c)&&sourceReachable(l,c)){entityData.set(GEAR_POSITIONS.get(k),site);entityData.set(GEAR_MASK,entityData.get(GEAR_MASK)|(1<<k));BossEncounterSounds.skill(l,c,false,i,"lock",.74f);}}
         }}
         int beat=ChronosLaw.beat(i,age);
-        if(age==1)sound(l,o,i==1?SoundEvents.CHAIN_BREAK:i==5||i==9?SoundEvents.PORTAL_TRAVEL:SoundEvents.BELL_RESONATE,1.5f,.65f);
-        if((i==3||i==8||i==6)&&age%20==0)sound(l,o,SoundEvents.BELL_BLOCK,1.05f,.7f+age*.003f);
+        int[] soundBeats=ChronosLaw.impacts(i);
+        if(age==Math.min(ChronosLaw.end(i)-1,soundBeats[soundBeats.length-1]+13))
+            BossEncounterSounds.skill(l,sourceReachable(l,t)?t:o,false,i,"after",.76f);
         if(i==6&&age>=18&&age<82){if(age<72)pauseArrows(l,o,d);else releasePausedArrows();}
         if((i==3&&age<=58)||(i==6&&age>=32&&age<76)){
             Vec3 c=i==3?t:o;double radius=i==3?18:30;
@@ -461,16 +471,16 @@ public final class OlympusBossEntity extends PathfinderMob {
                 }break;
             }
         }
-        if(beat>=0){for(var z:lawZones(i,beat)){
+        if(beat>=0){boolean heard=false;for(var z:lawZones(i,beat)){
             if(!sourceReachable(l,z.center()))continue;
-            sound(l,z.center(),i==1?SoundEvents.ANVIL_LAND:i==6||i==5||i==9?SoundEvents.GENERIC_EXPLODE.value():SoundEvents.BELL_RESONATE,i==6?2.7f:1.55f,.62f+beat*.09f);
+            if(!heard){BossEncounterSounds.skill(l,z.center(),false,i,"impact",i==6?1.30f:1.10f);heard=true;}
             l.sendParticles(ParticleTypes.CRIT,z.center().x,z.center().y+.4,z.center().z,20,z.radius()*.32,.4,z.radius()*.32,.16);
         }if(i==7){for(ServerPlayer p:ps)p.removeEffect(OlympusBosses.AGE_ERASURE);rhythm.clear();}}
     }
     private void cronus(ServerLevel l,List<ServerPlayer> ps,int index,int a,Vec3 o,Vec3 t,Vec3 d){
         if(index==9&&a==2&&phantomPosition!=null&&moveSafe(l,phantomPosition)){
             entityData.set(EFFECT,1);steering=Vec3.ZERO;
-            sound(l,position(),SoundEvents.ENDERMAN_TELEPORT,1.2f,1.35f);
+            BossEncounterSounds.life(l,position(),false,"shift_arrive",1.12f);
         }
         if(index==2){if(a>=6&&a<27)pauseArrows(l,o,d);else if(a==27)releasePausedArrows();}
         if(index==3&&a<24)collectIncoming(l,o);
@@ -513,9 +523,10 @@ public final class OlympusBossEntity extends PathfinderMob {
         // Every falling body or delayed rupture records a separate current player position.
         for(int k=0;k<plan.locked();k++)if(age==ChaosOriginLaw.lockTick(i,k)){
             Vec3 requested=null;if(!ps.isEmpty()){var sorted=new ArrayList<>(ps);sorted.sort(Comparator.comparing(ServerPlayer::getUUID));requested=sorted.get(k%sorted.size()).position();}else if(debug)requested=t;
-            if(requested!=null){BlockPos bp=BlockPos.containing(requested);Vec3 c=center(bp);if(safe(l,c)&&sourceReachable(l,c)){entityData.set(CHAOS_POSITIONS.get(k),bp);entityData.set(CHAOS_MASK,entityData.get(CHAOS_MASK)|(1<<k));sound(l,c,SoundEvents.AMETHYST_BLOCK_CHIME,.8f,.55f+plan.category()*.06f);}}
+            if(requested!=null){BlockPos bp=BlockPos.containing(requested);Vec3 c=center(bp);if(safe(l,c)&&sourceReachable(l,c)){entityData.set(CHAOS_POSITIONS.get(k),bp);entityData.set(CHAOS_MASK,entityData.get(CHAOS_MASK)|(1<<k));BossEncounterSounds.skill(l,c,true,i,"lock",.75f);}}
         }
-        if(age==plan.warning()/2)sound(l,o,OlympusBosses.CHAOS_SOUNDS.get(plan.category()+".charge"),1.1f,.94f);
+        if(age==Math.min(plan.end()-1,plan.impacts()[plan.impacts().length-1]+13))
+            BossEncounterSounds.skill(l,sourceReachable(l,t)?t:o,true,i,"after",i==23?.94f:.76f);
         for(var p:ps){if(!eligible(p))continue;Vec3 q=p.position();
             if((i==7&&age>=34&&age<110)||(i==11&&age>=52&&age<205))if(distance(q,t)<25&&visible(l,t,p))gravity(l,p,t);
             if(i==8){int k=Math.min(plan.locked()-1,(age-35)/22);if(age>=35&&k>=0){Vec3 c=chaosTarget(k);if(c!=null&&distance(q,c)<6.5&&visible(l,c,p)&&age<plan.impacts()[k]){force(l,p,new Vec3(0,.085,0));p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,45,0,false,false));}}}
@@ -530,16 +541,16 @@ public final class OlympusBossEntity extends PathfinderMob {
             if(beat<0)continue;
             for(var z:chaosZones(i,beat))if(z.inside(q)&&hit(l,p,z.center(),plan.damage()+(i==16?decayStacks.getOrDefault(p.getUUID(),0)*2:0),plan.impacts().length,plan.cap(),true)){if(i==7||i==11||i==12||i==16)p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,20,0,true,false));break;}
         }
-        if(beat>=0)for(var z:chaosZones(i,beat))if(sourceReachable(l,z.center())){
-            sound(l,z.center(),OlympusBosses.CHAOS_SOUNDS.get(plan.category()+".impact"),i==23?2.2f:1.45f,.85f+beat*.035f);
+        if(beat>=0){boolean heard=false;for(var z:chaosZones(i,beat))if(sourceReachable(l,z.center())){
+            if(!heard){BossEncounterSounds.skill(l,z.center(),true,i,"impact",i==23?1.38f:1.12f);heard=true;}
             l.sendParticles(ParticleTypes.REVERSE_PORTAL,z.center().x,z.center().y+.6,z.center().z,12,Math.min(6,z.radius()*.25),.4,Math.min(6,z.radius()*.25),.15);
-        }
+        }}
     }
     private void chaos(ServerLevel l,List<ServerPlayer> ps,int index,int a,Vec3 o,Vec3 t,Vec3 d){
         if(index==1&&a==0)stealBuffs(l,ps,t);
         if(index==2&&a==12&&phantomPosition!=null&&moveSafe(l,phantomPosition)){
             entityData.set(ORIGIN,BlockPos.containing(position()));setAttackTarget(swapPlayerPosition);entityData.set(EFFECT,1);
-            o=attackOrigin();t=attackTarget();d=attackDirection();steering=Vec3.ZERO;sound(l,o,SoundEvents.ENDERMAN_TELEPORT,1.4f,.7f);
+            o=attackOrigin();t=attackTarget();d=attackDirection();steering=Vec3.ZERO;BossEncounterSounds.life(l,o,true,"shift_arrive",1.12f);
         }
         for(ServerPlayer p:ps){
             Vec3 q=p.position();
@@ -568,14 +579,14 @@ public final class OlympusBossEntity extends PathfinderMob {
         if(poiseLock>0)return;
         if(stopCast&&isCasting()){int i=attackIndex();cooldowns[i]=Math.max(50,skills()[i].cooldown()/2);last=i;cancelCast();}
         poise=0;stagger=ticks;entityData.set(STAGGER,ticks);poiseLock=ticks+120;
-        getNavigation().stop();sound(l,position(),SoundEvents.SHIELD_BREAK.value(),1.4f,.6f);
+        getNavigation().stop();BossEncounterSounds.life(l,position(),isChaos(),"stagger",1.08f);
 
     }
     private void updatePhase(ServerLevel l){
         int wanted=healthPhase();if(wanted<=phase())return;
         entityData.set(PHASE,wanted);entityData.set(TRANSITION,isChaos()?40:20);idleTicks=2;
         getAttribute(Attributes.ARMOR).setBaseValue(phaseArmor());
-        sound(l,position(),isChaos()?SoundEvents.WARDEN_ROAR:SoundEvents.RAVAGER_ROAR,1.4f,.7f);
+        BossEncounterSounds.life(l,position(),isChaos(),"phase_"+wanted,1.24f);
         for(var p:l.getPlayers(x->distance(x.position(),center(home))<38,16))p.sendOverlayMessage(Component.literal(title()+" - Phase "+wanted));
     }
     private int select(ServerLevel l,ServerPlayer p){
@@ -601,7 +612,7 @@ public final class OlympusBossEntity extends PathfinderMob {
     }
     private boolean drive(ServerLevel l,Vec3 desired){
         getNavigation().stop();routeTicks=0;
-        Vec3 v=steering.lerp(desired,isChaos()?.27:.34);
+        Vec3 v;if(isChaos()){var flight=ChaosFlightDynamics.steer(new ChaosFlightDynamics.Velocity(steering.x,steering.y,steering.z),new ChaosFlightDynamics.Velocity(desired.x,desired.y,desired.z));v=new Vec3(flight.x(),flight.y(),flight.z());}else v=steering.lerp(desired,.34);
         if(v.lengthSqr()<.00004){steering=Vec3.ZERO;return false;}
         double h=Math.hypot(v.x,v.z),cap=isChaos()?.69:tickCount<acceleratedUntil?.84:.60;
         if(h>cap)v=new Vec3(v.x*cap/h,v.y,v.z*cap/h);
@@ -612,6 +623,9 @@ public final class OlympusBossEntity extends PathfinderMob {
         move(MoverType.SELF,v);
         Vec3 actual=position().subtract(before);
         steering=actual.lengthSqr()<.00001?Vec3.ZERO:actual;
+        if(!isCasting()&&introTicks()==0&&transitionTicks()==0&&chaosShift()==0&&actual.lengthSqr()>.018&&tickCount-lastEncounterMovementCue>=(isChaos()?40:22)){
+            lastEncounterMovementCue=tickCount;BossEncounterSounds.life(l,position(),isChaos(),"movement",isChaos()?.48f:.55f);
+        }
         return actual.lengthSqr()>.0001;
     }
     private boolean routeAround(ServerLevel l,ServerPlayer p,Vec3 d,double range){
@@ -646,10 +660,10 @@ public final class OlympusBossEntity extends PathfinderMob {
         Vec3 desired;
         if(isChaos()&&phase()>=2&&chaosShiftCooldown<=0&&range>23&&range<45&&stalledTicks>6){
             for(int sign:new int[]{1,-1}){Vec3 dst=p.position().subtract(d.scale(10)).add(perp(d).scale(sign*5)).add(0,2.0,0);BlockPos site=BlockPos.containing(dst);dst=center(site);
-                if(safe(l,dst)&&loadedBody(l,getBoundingBox().move(dst.subtract(position())))&&l.noCollision(this,getBoundingBox().move(dst.subtract(position())))&&clear(l,position().add(0,.8,0),dst.add(0,.8,0))){chaosShiftDestination=dst;entityData.set(SWAP_FROM,BlockPos.containing(position()));entityData.set(SWAP_TO,site);entityData.set(CHAOS_SHIFT,18);chaosShiftCooldown=140;sound(l,position(),SoundEvents.ENDERMAN_TELEPORT,1.2f,.65f);return;}}
+                if(safe(l,dst)&&loadedBody(l,getBoundingBox().move(dst.subtract(position())))&&l.noCollision(this,getBoundingBox().move(dst.subtract(position())))&&clear(l,position().add(0,.8,0),dst.add(0,.8,0))){chaosShiftDestination=dst;entityData.set(SWAP_FROM,BlockPos.containing(position()));entityData.set(SWAP_TO,site);entityData.set(CHAOS_SHIFT,18);chaosShiftCooldown=140;BossEncounterSounds.life(l,position(),true,"shift_depart",1.12f);return;}}
         }
         if(isChaos()){
-            double orbit=(range>18?.035:.13)*orbitDirection;
+            double orbit=(.035+.095*Math.clamp((18-range)/9,0,1))*orbitDirection;
             Vec3 toward=d.scale(Math.clamp((range-8.5)*.095,-.17,.62));
             desired=toward.add(perp(d).scale(orbit)).add(0,Math.clamp((p.getY()+2.3-getY())*.12,-.28,.28),0);
         }else{
@@ -687,8 +701,7 @@ public final class OlympusBossEntity extends PathfinderMob {
         if(age==0||age==introDuration()/3||age==2*introDuration()/3||remaining==1){
             Vec3 anchor=ritualAnchor();
             int stage=age==0?0:remaining==1?3:age<introDuration()/2?1:2;
-            SoundEvent cue=isChaos()?switch(stage){case 0->SoundEvents.RESPAWN_ANCHOR_CHARGE;case 1->SoundEvents.WARDEN_HEARTBEAT;case 2->SoundEvents.WARDEN_SONIC_CHARGE;default->SoundEvents.WARDEN_ROAR;}:switch(stage){case 0->SoundEvents.BELL_RESONATE;case 1->SoundEvents.CHAIN_BREAK;case 2->SoundEvents.ANVIL_LAND;default->SoundEvents.RAVAGER_ROAR;};
-            sound(l,age==0?anchor:position(),cue,1.4f,age==0?.7f:remaining==1?.62f:.9f);
+            BossEncounterSounds.life(l,age==0?anchor:position(),isChaos(),"awakening_"+stage,remaining==1?1.24f:1.05f);
             l.sendParticles(isChaos()?ParticleTypes.REVERSE_PORTAL:ParticleTypes.CRIT,anchor.x,anchor.y,anchor.z,12,.4,.25,.4,.05);
         }
         entityData.set(INTRO,remaining-1);
@@ -718,7 +731,14 @@ public final class OlympusBossEntity extends PathfinderMob {
         var ps=targets(l);remember(ps);
         if(ps.isEmpty()){
             acquire(null);
-            if(!debug&&++absence>200){cancelCast();OlympusBosses.abandon(l,this,owner);discard();return;}
+            if(creativePreview){
+                // Keep the practice ritual visible while its Creative owner observes. Unlike command
+                // debug encounters this is cleaned up when the owner leaves; no ledger/refund involved.
+                var observer=owner==null?null:l.getServer().getPlayerList().getPlayer(owner);
+                if(observer!=null&&observer.level()==l&&observer.isAlive()&&inArena(observer.position()))absence=0;
+                else if(++absence>200){cancelCast();discard();return;}
+                if(isCasting()){cancelCast();idleTicks=12;}
+            }else if(!debug&&++absence>200){cancelCast();OlympusBosses.abandon(l,this,owner);discard();return;}
             if(!debug&&isCasting()){cancelCast();idleTicks=12;}
         }else{absence=0;if(introTicks()==0)combatTicks++;if(tickCount%40==0)OlympusBosses.pulse(l,this,owner);if(debug)for(var p:ps)participants.add(p.getUUID());}
         if(!inArena(position())){cancelCast();getNavigation().stop();if(l.hasChunkAt(home)&&l.noCollision(this,getBoundingBox().move(center(home).subtract(position()))))setPos(center(home));else{OlympusBosses.abandon(l,this,owner);discard();}return;}
@@ -727,7 +747,7 @@ public final class OlympusBossEntity extends PathfinderMob {
         if(poiseLock>0)poiseLock--;else if(poise>0&&tickCount%60==0)poise--;
         if(entityData.get(TRANSITION)>0){entityData.set(TRANSITION,entityData.get(TRANSITION)-1);drive(l,Vec3.ZERO);return;}
         if(isChaos()&&chaosShiftCooldown>0)chaosShiftCooldown--;
-        if(isChaos()&&chaosShift()>0){int ticks=chaosShift();if(ticks==9&&chaosShiftDestination!=null&&moveSafe(l,chaosShiftDestination))sound(l,position(),SoundEvents.ENDERMAN_TELEPORT,1.4f,1.0f);
+        if(isChaos()&&chaosShift()>0){int ticks=chaosShift();if(ticks==9&&chaosShiftDestination!=null&&moveSafe(l,chaosShiftDestination))BossEncounterSounds.life(l,position(),true,"shift_arrive",1.20f);
             entityData.set(CHAOS_SHIFT,ticks-1);drive(l,Vec3.ZERO);if(ticks==1){idleTicks=12;chaosShiftDestination=null;}return;}
         if(stagger>0){stagger--;entityData.set(STAGGER,stagger);getNavigation().stop();drive(l,Vec3.ZERO);return;}
         if(isCasting()){
@@ -755,6 +775,7 @@ public final class OlympusBossEntity extends PathfinderMob {
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount){
         if(introTicks()>0||isChaos()&&transitionTicks()>0)return false;
         if(source.getEntity() instanceof ServerPlayer p){
+            if(creativePreview&&!p.getUUID().equals(owner))return false;
             boolean nearDebug=debug&&p.level()==level()&&p.isCreative()&&distance(p.position(),position())<=32;
             if(!nearDebug){
                 if(!inArenaPlayer(p)||(!debug&&!participants.contains(p.getUUID())&&participants.size()>=4))return false;
@@ -778,6 +799,9 @@ public final class OlympusBossEntity extends PathfinderMob {
         float before=effectiveHealth();boolean outcome;damageInProgress=true;
         try{outcome=super.hurtServer(level,source,amount);}finally{damageInProgress=false;}
         float after=effectiveHealth();outcome=outcome||after<before;
+        if(outcome&&after<before&&isAlive()&&tickCount-lastEncounterHurtCue>=7){
+            lastEncounterHurtCue=tickCount;BossEncounterSounds.life(level,position(),isChaos(),"hurt",.72f);
+        }
         if(outcome&&source.getEntity() instanceof ServerPlayer p){double damage=Math.max(0,before-after);contribution.merge(p.getUUID(),damage,Double::sum);participants.add(p.getUUID());
 
             if(isAlive()&&poiseLock==0){poise+=Math.min(10,Math.round((float)damage*.6f));
@@ -789,6 +813,7 @@ public final class OlympusBossEntity extends PathfinderMob {
     }
     private void settleDeath(ServerLevel level,DamageSource source){
         if(settled)return;settled=true;
+        BossEncounterSounds.life(level,position(),isChaos(),"death",1.25f);
         if(!debug){
             if(contribution.values().stream().anyMatch(d->d>0))OlympusBosses.victory(level,this,owner,contribution,source);
             else OlympusBosses.abandon(level,this,owner);
@@ -801,8 +826,8 @@ public final class OlympusBossEntity extends PathfinderMob {
         }
         super.die(s);
     }
-    @Override protected void addAdditionalSaveData(ValueOutput o){super.addAdditionalSaveData(o);o.putBoolean("Configured",configured);o.putBoolean("Debug",debug);o.putBoolean("Settled",settled);o.putInt("BossPhase",phase());if(isChaos())o.putBoolean("ChaosUltimateUsed",chaosUltimateUsed);o.putInt("HomeX",home.getX());o.putInt("HomeY",home.getY());o.putInt("HomeZ",home.getZ());o.putString("Owner",owner==null?"":owner.toString());o.putInt("FightAge",combatTicks);o.putInt("IntroRemaining",introTicks());o.putBoolean("VitalityV84",true);o.putFloat("VitalityReserve",reserveHealth());var ritual=entityData.get(RITUAL);o.putInt("RitualX",ritual.getX());o.putInt("RitualY",ritual.getY());o.putInt("RitualZ",ritual.getZ());StringJoiner saved=new StringJoiner(",");contribution.forEach((u,d)->saved.add(u+"="+d));o.putString("Contribution",saved.toString());StringJoiner enrolled=new StringJoiner(",");participants.forEach(u->enrolled.add(u.toString()));o.putString("Participants",enrolled.toString());}
-    @Override protected void readAdditionalSaveData(ValueInput v){super.readAdditionalSaveData(v);configured=v.getBooleanOr("Configured",false);chaosUltimateUsed=v.getBooleanOr("ChaosUltimateUsed",false);debug=v.getBooleanOr("Debug",true);settled=v.getBooleanOr("Settled",false);home=new BlockPos(v.getIntOr("HomeX",getBlockX()),v.getIntOr("HomeY",getBlockY()),v.getIntOr("HomeZ",getBlockZ()));entityData.set(PHASE,Math.clamp(v.getIntOr("BossPhase",1),1,4));
+    @Override protected void addAdditionalSaveData(ValueOutput o){super.addAdditionalSaveData(o);o.putBoolean("Configured",configured);o.putBoolean("Debug",debug);o.putBoolean("CreativePreview",creativePreview);o.putBoolean("Settled",settled);o.putInt("BossPhase",phase());if(isChaos())o.putBoolean("ChaosUltimateUsed",chaosUltimateUsed);o.putInt("HomeX",home.getX());o.putInt("HomeY",home.getY());o.putInt("HomeZ",home.getZ());o.putString("Owner",owner==null?"":owner.toString());o.putInt("FightAge",combatTicks);o.putInt("IntroRemaining",introTicks());o.putBoolean("VitalityV84",true);o.putFloat("VitalityReserve",reserveHealth());var ritual=entityData.get(RITUAL);o.putInt("RitualX",ritual.getX());o.putInt("RitualY",ritual.getY());o.putInt("RitualZ",ritual.getZ());StringJoiner saved=new StringJoiner(",");contribution.forEach((u,d)->saved.add(u+"="+d));o.putString("Contribution",saved.toString());StringJoiner enrolled=new StringJoiner(",");participants.forEach(u->enrolled.add(u.toString()));o.putString("Participants",enrolled.toString());}
+    @Override protected void readAdditionalSaveData(ValueInput v){super.readAdditionalSaveData(v);configured=v.getBooleanOr("Configured",false);chaosUltimateUsed=v.getBooleanOr("ChaosUltimateUsed",false);debug=v.getBooleanOr("Debug",true);creativePreview=debug&&v.getBooleanOr("CreativePreview",false);if(creativePreview)xpReward=0;settled=v.getBooleanOr("Settled",false);home=new BlockPos(v.getIntOr("HomeX",getBlockX()),v.getIntOr("HomeY",getBlockY()),v.getIntOr("HomeZ",getBlockZ()));entityData.set(PHASE,Math.clamp(v.getIntOr("BossPhase",1),1,4));
         float savedBody=getHealth(),savedMax=getMaxHealth();getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024);
         if(v.getBooleanOr("VitalityV84",false)){
             super.setHealth(Math.clamp(savedBody,0,getMaxHealth()));

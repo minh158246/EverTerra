@@ -91,7 +91,7 @@ public final class OlympianUnderworldGate {
             RETURN_ARMED.put(player, false);
             RETRY.remove(player);
             visual(level, player, gate, normal(player));
-            cue(level, gate, .8f);
+            LegendarySounds.play(level,Vec3.atBottomCenterOf(gate),"hades.underworld_gate.restore",.9f);
             player.sendOverlayMessage(Component.literal("Return Gate restored. Release sneak, then crouch inside it."));
             return true;
         }
@@ -109,7 +109,7 @@ public final class OlympianUnderworldGate {
         Outbound gate = new Outbound(global(level, portal), destination, normal(player), now + LIFETIME);
         OUTBOUND.put(player, gate);
         visual(level, player, portal, gate.normal);
-        cue(level, portal, .8f);
+        LegendarySounds.play(level,Vec3.atBottomCenterOf(portal),"hades.underworld_gate.open",1.1f);
         player.sendOverlayMessage(Component.literal("Underworld Gate opened for 30s. Release sneak, then crouch inside it."));
         return true;
     }
@@ -250,7 +250,8 @@ public final class OlympianUnderworldGate {
         if (travel(player,destination,landing)) {
             OUTBOUND.remove(player);
             visual(destination,player,landing,new Vec3(0,0,1));
-            cue(destination,landing,.9f);
+            LegendarySounds.play(from,Vec3.atBottomCenterOf(origin),"hades.underworld_gate.depart",.85f);
+            LegendarySounds.play(destination,Vec3.atBottomCenterOf(landing),"hades.underworld_gate.arrive",.95f);
             player.sendOverlayMessage(Component.literal("Return Gate is permanent until used. Release sneak, then crouch inside it to return."));
         } else {
             player.removeAttached(RETURN);
@@ -286,7 +287,7 @@ public final class OlympianUnderworldGate {
         player.removeAttached(RETURN);
         RETURN_ARMED.remove(player);
         RETRY.remove(player);
-        cue(destination,landing,.9f);
+        LegendarySounds.play(destination,Vec3.atBottomCenterOf(landing),"hades.underworld_gate.return",.95f);
         visual(destination,player,landing,new Vec3(0,0,1));
         player.sendOverlayMessage(Component.literal(fallback ? "Original landing blocked; returned to a safe world spawn." : "Returned through the Underworld Gate."));
     }
@@ -314,8 +315,5 @@ public final class OlympianUnderworldGate {
     private static void visual(ServerLevel level,ServerPlayer player,BlockPos pos,Vec3 direction) {
         OlympianSpellVisualPayload.send(level,player,HADES,6,Vec3.atBottomCenterOf(pos),direction,1.15f,24);
     }
-    private static void cue(ServerLevel level,BlockPos pos,float pitch) {
-        Vec3 at=Vec3.atBottomCenterOf(pos);
-        level.playSound(null,at.x,at.y,at.z,SoundEvents.PORTAL_TRIGGER,SoundSource.PLAYERS,.55f,pitch);
-    }
+
 }

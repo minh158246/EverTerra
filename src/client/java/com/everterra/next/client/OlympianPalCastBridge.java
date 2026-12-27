@@ -177,7 +177,11 @@ public final class OlympianPalCastBridge {
         Pose wind=windup(packet.kind(),packet.mode()),strike=released(packet.kind(),packet.mode());
         Pose pose;
         float weight;
-        if(time<release){
+        if(packet.kind()==1&&packet.mode()==SpatialGateGesture.MODE){
+            var g=SpatialGateGesture.sample(time,packet.duration(),packet.release());
+            pose=new Pose(g.mainPitch(),g.mainYaw(),g.mainRoll(),g.offPitch(),g.offYaw(),g.offRoll(),g.torsoPitch(),g.torsoYaw(),0);
+            weight=g.weight();
+        }else if(time<release){
             // Fade from the underlying idle/BC hold into the preparation pose.
             pose=wind;weight=smooth(Math.clamp(time/Math.min(5f,Math.max(1f,release)),0f,1f));
         }else{
@@ -211,7 +215,7 @@ public final class OlympianPalCastBridge {
                 rot.z=blend(rot.z,pose.offZ*mirror,weight);
             }
         }
-        BONE_UPDATES.incrementAndGet();
+        BONE_UPDATES.incrementAndGet();if(packet.kind()==1&&packet.mode()==SpatialGateGesture.MODE)OlympianCastPoseClient.noteGateThirdPerson();
     }
     private static float smooth(float t){return t*t*(3-2*t);}
     private static float blend(float x,float y,float w){return x+(y-x)*w;}

@@ -51,7 +51,7 @@ public final class EverTerraNextClient implements ClientModInitializer {
         RelicVisuals.register();
         KunlunRelicVisuals.register();
         OlympianRangedInput.register();
-        OlympianChronoInput.register();
+        OlympianChronoInput.register(); ApeironSpatialGateClient.register();
         OlympianWaterLiftClient.register();
         OlympianPalCastBridge.register();
         OlympianCastPoseClient.register();

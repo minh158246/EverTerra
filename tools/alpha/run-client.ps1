@@ -18,9 +18,11 @@ param(
     [switch]$OlympianAstralAudit,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
-    [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
+    [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossTrackMotion,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
     [switch]$BossPlaytest,
     [switch]$BossTemplePlaytest,
+    [switch]$BossCreativeRitual,
+    [switch]$BossSoundAudit,
     [switch]$BossVenueFilm,
     [switch]$BossMotionHighlights,
     [switch]$BossFilmWideOnly,
@@ -99,6 +101,7 @@ if ($Profile -eq 'olympian-weapons') { $testSource = "$PSScriptRoot/olympian-wea
 if ($Profile -eq 'olympus-bosses') { $testSource = "$PSScriptRoot/olympus-bosses/AlphaClientTest.java" }
 if ($Profile -eq 'olympus-bosses' -and ($BossPlaytest -or $BossTemplePlaytest)) { $testSource = "$PSScriptRoot/olympus-boss-playtest/AlphaClientTest.java" }
 if ($Profile -eq 'olympus-boss-ritual') { $testSource = "$PSScriptRoot/olympus-boss-ritual/AlphaClientTest.java" }
+if ($BossCreativeRitual) { $testSource = "$PSScriptRoot/olympus-boss-creative/AlphaClientTest.java" }
 if ($Profile -eq 'mythic-frontier') { $testSource = "$PSScriptRoot/mythic-frontier/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-ao-journey') { $testSource = "$PSScriptRoot/penglai-ao-journey/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-relic-models') { $testSource = "$PSScriptRoot/penglai-relic-models/AlphaClientTest.java" }
@@ -146,12 +149,14 @@ if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossCastMotion) { $arguments += '-Deverterra.alpha.bossCastMotion=true' }
 if ($BossReferenceDay) { $arguments += '-Deverterra.alpha.bossReferenceDay=true' }
 if ($BossFallingFilm) { $arguments += '-Deverterra.alpha.bossFallingFilm=true' }
+if ($BossSoundAudit) { $arguments += '-Deverterra.alpha.bossSoundAudit=true' }
 if ($BossLiveCast) { $arguments += '-Deverterra.alpha.bossLiveCast=true' }
 if ($BossMotionFilm -or $BossMotionOnly) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' };if($BossMotionOnly){$arguments += '-Deverterra.alpha.bossMotionOnly=true'}
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
 $arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.prismaticReview=$($BossPrismaticReview.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosOriginReview=$($BossChaosOriginReview.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosOriginFilm=$($BossChaosOriginFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosFilmStart=$BossChaosFilmStart","-Deverterra.alpha.chaosFilmEnd=$BossChaosFilmEnd"
 $arguments += "-Deverterra.alpha.bossTrialTicks=$BossTrialTicks"
+if ($BossTrackMotion) { $arguments += '-Deverterra.alpha.bossTrackMotion=true' }
 if ($BossMotionHighlights) { $arguments += '-Deverterra.alpha.bossMotionHighlights=true' }
 if ($BossFilmWideOnly) { $arguments += '-Deverterra.alpha.bossFilmWideOnly=true' }
 if ($BossFilmQualityPass) { $arguments += '-Deverterra.alpha.bossFilmQualityPass=true' }

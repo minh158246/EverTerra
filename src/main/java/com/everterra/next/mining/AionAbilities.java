@@ -77,9 +77,7 @@ public final class AionAbilities {
     private static void visual(ServerLevel l,ServerPlayer p,int mode,int stage,Vec3 at,Vec3 d,double radius,int ticks){
         if(!loaded(l,at))return;DivineAscendantSystem.visual(l,p,KIND,mode,stage,at,d,(float)radius,ticks);
     }
-    private static void sound(ServerLevel l,Vec3 at,SoundEvent e,float volume,float pitch){
-        if(loaded(l,at))l.playSound(null,BlockPos.containing(at),e,SoundSource.PLAYERS,volume,pitch);
-    }
+
     private static void job(ServerLevel l,ServerPlayer p,int mode,int tick,Runnable r){DivineAscendantSystem.schedule(l,p,KIND,mode,tick,r);}
     private static List<LivingEntity> targets(ServerLevel l,ServerPlayer p,Vec3 c,double r){
         if(!loaded(l,c))return List.of();return DivineAscendantSystem.targets(l,p,c,r);
@@ -98,7 +96,7 @@ public final class AionAbilities {
     private static void burst(ServerLevel l,ServerPlayer p,int mode,Vec3 c,Vec3 d,double r,float damage,int soundPitch){
         for(LivingEntity e:targets(l,p,c,r))hit(l,p,e,damage);
         visual(l,p,mode,1,c,d,r,22);
-        sound(l,c,SoundEvents.WARDEN_SONIC_BOOM,1.10f,Math.clamp(soundPitch*.1f,.5f,1.6f));
+        
     }
     private static void modify(AttributeInstance instance,Identifier key,double value){
         if(instance==null)return;
@@ -111,7 +109,7 @@ public final class AionAbilities {
     public static void recordMelee(ServerPlayer p,LivingEntity target){
         if(!p.isAlive()||p.isSpectator()||p.level()!=target.level()||OlympianWeapons.kind(p.getMainHandItem())!=KIND)return;
         float dmg=(float)Math.clamp(p.getAttributeValue(Attributes.ATTACK_DAMAGE)*.65,10,26);
-        remember(p,target.position(),dir(target.position().subtract(p.position())),dmg);
+        remember(p,target.position(),dir(target.position().subtract(p.position())),dmg);MythicSounds.basic(p.level(),target.position().add(0,.55,0),0,true,.82f);
     }
     /** Shared actual hit callback; mode 8 replay cannot become new history. */
     public static void recordImpact(ServerPlayer p,LivingEntity target,float amount,int mode){
@@ -131,7 +129,7 @@ public final class AionAbilities {
     private static boolean decay(ServerLevel l,ServerPlayer p){
         int mode=0;Vec3 center=target(l,p,19),d=dir(center.subtract(p.position()));double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.AMETHYST_BLOCK_RESONATE,1.04f,.62f);
+        
         Identifier key=unique("aion_decay",p);Map<LivingEntity,Integer> marks=new LinkedHashMap<>();
         DivineAscendantSystem.onCleanup(p,()->marks.keySet().forEach(e->remove(e.getAttribute(Attributes.ARMOR),key)));
         for(int k=0;k<5;k++){
@@ -144,9 +142,8 @@ public final class AionAbilities {
                     arrest(e,18);hit(l,p,e,step==4?33:17+step);
                     visual(l,p,mode,1,e.position(),d,Math.max(1.15,e.getBbHeight()*.7),18);
                 }
-                if(step==4){visual(l,p,mode,1,center,d,radius,22);sound(l,center,SoundEvents.WARDEN_SONIC_BOOM,1.1f,.72f);}
-                else sound(l,center,SoundEvents.AMETHYST_BLOCK_CHIME,.92f,.72f+step*.11f);
-            });
+                if(step==4){visual(l,p,mode,1,center,d,radius,22);}
+                            });
         }
         return true;
     }
@@ -155,7 +152,7 @@ public final class AionAbilities {
     private static boolean lock(ServerLevel l,ServerPlayer p){
         int mode=1;Vec3 center=target(l,p,18),d=dir(center.subtract(p.position()));double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.BEACON_POWER_SELECT,1.12f,.61f);
+        
         Set<Projectile> held=new LinkedHashSet<>();DivineAscendantSystem.onCleanup(p,()->releaseAll(held,p.getUUID()));
         for(int t=RELEASE[mode];t<96;t+=2)job(l,p,mode,t,()->{
             for(LivingEntity e:targets(l,p,center,radius))arrest(e,7);
@@ -171,7 +168,7 @@ public final class AionAbilities {
     private static boolean paradox(ServerLevel l,ServerPlayer p){
         int mode=2;Vec3 center=target(l,p,18),d=dir(center.subtract(p.position()));double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.AMETHYST_BLOCK_RESONATE,1.10f,.67f);
+        
         Map<UUID,Integer> hits=new HashMap<>();
         for(int i=0;i<5;i++){
             int k=i;double q=i*2*Math.PI/5+.34;
@@ -182,7 +179,7 @@ public final class AionAbilities {
                     hits.put(e.getUUID(),n+1);hit(l,p,e,21+k);arrest(e,10);
                 }
                 visual(l,p,mode,1,at,d,radius*.60,18);
-                sound(l,at,SoundEvents.AMETHYST_BLOCK_CHIME,.92f,.9f+k*.09f);
+                
             });
         }
         job(l,p,mode,104,()->burst(l,p,mode,center,d,radius,34,7));
@@ -198,7 +195,7 @@ public final class AionAbilities {
         Map<UUID,Integer> marks=new HashMap<>();
         job(l,p,mode,RELEASE[mode],()->{
             modify(walk,WALK,.055);modify(att,HASTE,1.4);DivineAscendantSystem.accelerateCooldowns(p,20);
-            sound(l,p.position(),SoundEvents.BEACON_POWER_SELECT,.9f,1.40f);
+            
         });
         for(int t=16;t<148;t+=16){
             int phase=t;
@@ -213,14 +210,14 @@ public final class AionAbilities {
                         marks.put(e.getUUID(),count+1);hit(l,p,e,19);arrest(e,16);
                         visual(l,p,mode,1,e.position(),d,1.55,13);
                     }
-                    sound(l,at,SoundEvents.AMETHYST_BLOCK_CHIME,.68f,1.6f);
+                    
                 }
             });
         }
         job(l,p,mode,148,()->{
             remove(walk,WALK);remove(att,HASTE);
             visual(l,p,mode,1,p.position(),facing(p),radius,11);
-            sound(l,p.position(),SoundEvents.AMETHYST_BLOCK_RESONATE,.82f,.83f);
+            
         });
         return true;
     }
@@ -229,12 +226,12 @@ public final class AionAbilities {
     private static boolean ages(ServerLevel l,ServerPlayer p){
         int mode=4;Vec3 center=target(l,p,24),d=dir(center.subtract(p.position()));double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.BEACON_POWER_SELECT,1.35f,.52f);
+        
         Set<Projectile> held=new LinkedHashSet<>();DivineAscendantSystem.onCleanup(p,()->releaseAll(held,p.getUUID()));
         for(int tick:new int[]{54,90,123})job(l,p,mode,tick,()->{
             for(LivingEntity e:targets(l,p,center,radius)){
                 arrest(e,24);hit(l,p,e,17);visual(l,p,mode,1,e.position(),d,Math.max(1.1,e.getBbHeight()*.8),18);
-            }sound(l,center,SoundEvents.AMETHYST_BLOCK_RESONATE,1.08f,.65f);
+            }
         });
         for(int t=125;t<169;t+=2)job(l,p,mode,t,()->{for(LivingEntity e:targets(l,p,center,radius))arrest(e,6);freeze(l,p,center,radius,held);});
         job(l,p,mode,170,()->{
@@ -251,7 +248,7 @@ public final class AionAbilities {
         if(snapshot==null||!loaded(l,snapshot.pos())){p.sendOverlayMessage(Component.literal("No safe time anchor yet. Hold Aion on stable ground."));return false;}
         var saved=snapshot;Vec3 source=p.position(),d=dir(source.subtract(saved.pos()));
         visual(l,p,mode,0,saved.pos(),d,Math.clamp(source.distanceTo(saved.pos()),2,10),DURATION[mode]);
-        sound(l,source,SoundEvents.AMETHYST_BLOCK_RESONATE,1.05f,.53f);
+        
         job(l,p,mode,RELEASE[mode],()->{
             Vec3 before=p.position();
             if(!DivineAscendantSystem.safeMove(l,p,saved.pos())){
@@ -262,7 +259,7 @@ public final class AionAbilities {
             Vec3 motion=saved.motion();if(motion.lengthSqr()>4)motion=motion.normalize().scale(2);
             p.setDeltaMovement(motion);p.resetFallDistance();p.push(0,0,0);
             visual(l,p,mode,1,before,d,3.1,20);visual(l,p,mode,1,p.position(),d,4.2,20);
-            sound(l,p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,1.07f,1.45f);
+            
         });
         return true;
     }
@@ -276,13 +273,13 @@ public final class AionAbilities {
         var saved=snapshot;Vec3 source=p.position(),d=dir(saved.pos().subtract(source));
         double distance=source.distanceTo(saved.pos());
         visual(l,p,mode,0,source,d,Math.clamp(distance*1.33,1,12),DURATION[mode]);
-        sound(l,source,SoundEvents.AMETHYST_BLOCK_CHIME,.8f,1.30f);
+        
         job(l,p,mode,RELEASE[mode],()->{
             Vec3 before=p.position();
             if(!DivineAscendantSystem.safeMove(l,p,saved.pos())){p.sendOverlayMessage(Component.literal("Time step blocked."));return;}
             p.setDeltaMovement(Vec3.ZERO);p.push(0,0,0);
             visual(l,p,mode,1,before,d,2.2,18);visual(l,p,mode,1,p.position(),d,2.8,23);
-            sound(l,p.position(),SoundEvents.ENDERMAN_TELEPORT,.84f,1.34f);
+            
         });
         return true;
     }
@@ -291,9 +288,8 @@ public final class AionAbilities {
     private static boolean future(ServerLevel l,ServerPlayer p){
         int mode=7;Vec3 center=target(l,p,20),d=dir(center.subtract(p.position()));double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.AMETHYST_BLOCK_RESONATE,1.10f,.57f);
-        job(l,p,mode,RELEASE[mode],()->sound(l,center,SoundEvents.AMETHYST_BLOCK_CHIME,.86f,1.27f));
-        job(l,p,mode,72,()->burst(l,p,mode,center,d,radius,52,8));
+        
+                job(l,p,mode,72,()->burst(l,p,mode,center,d,radius,52,8));
         return true;
     }
     /** Replay up to four actual eligible earlier hits at recorded locations.
@@ -307,7 +303,7 @@ public final class AionAbilities {
         records=List.copyOf(records.subList(Math.max(0,records.size()-4),records.size()));
         Vec3 focus=records.getLast().pos(),d=facing(p);
         visual(l,p,mode,0,focus,d,RADIUS[mode],DURATION[mode]);
-        sound(l,focus,SoundEvents.BEACON_POWER_SELECT,.9f,.77f);
+        
         Map<UUID,Integer> hits=new HashMap<>();
         int count=records.size();
         for(int k=0;k<count;k++){
@@ -321,7 +317,7 @@ public final class AionAbilities {
                     hits.put(e.getUUID(),n+1);hit(l,p,e,mem.damage());arrest(e,12);
                 }
                 visual(l,p,mode,1,mem.pos(),mem.direction(),radius,22);
-                sound(l,mem.pos(),SoundEvents.AMETHYST_BLOCK_CHIME,1.0f,.68f+nPitch(mem.tick()));
+                
             });
         }
         q.clear(); // these attack events have now been consumed once.
@@ -334,7 +330,7 @@ public final class AionAbilities {
     private static boolean zero(ServerLevel l,ServerPlayer p){
         int mode=9;Vec3 center=p.position(),d=facing(p);double radius=RADIUS[mode];
         visual(l,p,mode,0,center,d,radius,DURATION[mode]);
-        sound(l,center,SoundEvents.WARDEN_SONIC_CHARGE,1.5f,.55f);
+        
         Set<Projectile> held=new LinkedHashSet<>();Set<UUID> caught=new LinkedHashSet<>();
         DivineAscendantSystem.onCleanup(p,()->releaseAll(held,p.getUUID()));
         for(int tick=RELEASE[mode];tick<169;tick+=2)job(l,p,mode,tick,()->{
@@ -347,7 +343,7 @@ public final class AionAbilities {
         job(l,p,mode,169,()->{
             releaseAll(held,p.getUUID());
             for(LivingEntity e:targets(l,p,center,radius))if(caught.contains(e.getUUID()))hit(l,p,e,58);
-            visual(l,p,mode,1,center,d,radius,24);sound(l,center,SoundEvents.WARDEN_SONIC_BOOM,1.45f,.54f);
+            visual(l,p,mode,1,center,d,radius,24);
         });
         job(l,p,mode,184,()->burst(l,p,mode,center,d,radius*.96,36,7));
         job(l,p,mode,200,()->burst(l,p,mode,center,d,radius*.90,54,8));

@@ -1,0 +1,306 @@
+{
+  "world.wave_break": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/wave_break_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/wave_break_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/wave_break_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "world.ocean_swell": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/ocean_swell_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "everterra_next:world/ocean_swell_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "everterra_next:world/ocean_swell_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "world.whirlpool": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/whirlpool_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "everterra_next:world/whirlpool_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "everterra_next:world/whirlpool_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "world.valley_thunder": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/valley_thunder_1",
+        "attenuation_distance": 176
+      },
+      {
+        "name": "everterra_next:world/valley_thunder_2",
+        "attenuation_distance": 176
+      },
+      {
+        "name": "everterra_next:world/valley_thunder_3",
+        "attenuation_distance": 176
+      }
+    ]
+  },
+  "world.valley_storm": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/valley_storm_1",
+        "attenuation_distance": 192
+      },
+      {
+        "name": "everterra_next:world/valley_storm_2",
+        "attenuation_distance": 192
+      },
+      {
+        "name": "everterra_next:world/valley_storm_3",
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "world.arc_discharge": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/arc_discharge_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/arc_discharge_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/arc_discharge_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.thunder_absorb_natural": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_absorb_natural_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "everterra_next:world/thunder_absorb_natural_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "world.thunder_absorb_arcane": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_absorb_arcane_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "everterra_next:world/thunder_absorb_arcane_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "world.thunder_burst": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/thunder_burst_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "everterra_next:world/thunder_burst_2",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "world.frost_charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/frost_charge_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "everterra_next:world/frost_charge_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "world.frost_ward": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/frost_ward_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/frost_ward_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.sanctuary_exchange": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/sanctuary_exchange_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/sanctuary_exchange_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.tideward_pearl": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/tideward_pearl_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/tideward_pearl_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.longevity_elixir": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/longevity_elixir_1",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "everterra_next:world/longevity_elixir_2",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "world.spirit_spring": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/spirit_spring_1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/spirit_spring_2",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/spirit_spring_3",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "world.elysium_wind": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/elysium_wind_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/elysium_wind_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.avalon_mist": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/avalon_mist_1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "everterra_next:world/avalon_mist_2",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "world.kunlun_thermal": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/kunlun_thermal_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/kunlun_thermal_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.olympus_wind": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/olympus_wind_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "everterra_next:world/olympus_wind_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "world.river_rapids": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/river_rapids_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/river_rapids_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/river_rapids_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "world.river_cascade": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/river_cascade_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "everterra_next:world/river_cascade_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "everterra_next:world/river_cascade_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "world.lake_seiche": {
+    "sounds": [
+      {
+        "name": "everterra_next:world/lake_seiche_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/lake_seiche_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "everterra_next:world/lake_seiche_3",
+        "attenuation_distance": 28
+      }
+    ]
+  }
+}

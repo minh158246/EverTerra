@@ -31,6 +31,32 @@ public final class AlphaClientTest implements FabricClientGameTest {
  static void high(ClientGameTestContext c,int id,float yaw,float pitch,float fov){
   c.runOnClient(mc->{var e=mc.level.getEntity(id);check(e!=null,"Lost overhead camera");e.setYRot(yaw);e.setXRot(pitch);e.yRotO=yaw;e.xRotO=pitch;mc.setCameraEntity(e);mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.fov().set((int)fov);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(1);
  }
+ static int hudPage(){
+  try{
+   var f=com.everterra.next.client.OlympianChronoInput.class.getDeclaredField("page");f.setAccessible(true);return f.getInt(null);
+  }catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot verify client page",e);}
+ }
+ static void toggleHudKey(ClientGameTestContext c,boolean hidden){
+  check(c.computeOnClient(mc->mc.gui.hud.isHidden())!=hidden,"HUD state before F1 already "+hidden);
+  c.getInput().holdKeyFor(o->o.keyToggleGui,1);
+  c.waitFor(mc->mc.gui.hud.isHidden()==hidden,200);c.waitTicks(2);
+ }
+
+ static String compactHudKey(net.minecraft.client.KeyMapping key){
+  try{
+   var m=com.everterra.next.client.OlympianChronoInput.class.getDeclaredMethod("compactKey",net.minecraft.client.KeyMapping.class);
+   m.setAccessible(true);return (String)m.invoke(null,key);
+  }catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot verify compact real key binding",e);}
+ }
+ static String extraHudText(net.minecraft.client.Minecraft mc){
+  try{
+   var stack=mc.player.getMainHandItem();
+   var m=com.everterra.next.client.OlympianChronoInput.class.getDeclaredMethod("extraWeaponHints",net.minecraft.client.Minecraft.class,int.class,ItemStack.class);
+   m.setAccessible(true);
+   return String.valueOf(m.invoke(null,mc,OlympianWeapons.kind(stack),stack));
+  }catch(ReflectiveOperationException e){throw new IllegalStateException("Cannot verify extra weapon hints",e);}
+ }
+
  public void runTest(ClientGameTestContext c){
   var root=c.computeOnClient(mc->mc.gameDirectory.toPath());
   boolean quick=Boolean.getBoolean("everterra.apeiron.quick");
@@ -46,6 +72,93 @@ public final class AlphaClientTest implements FabricClientGameTest {
    server.runCommand("fill -46 279 46 46 279 46 minecraft:chiseled_deepslate");
    server.runCommand("fill -46 279 -45 -46 279 45 minecraft:chiseled_deepslate");
    server.runCommand("fill 46 279 -45 46 279 45 minecraft:chiseled_deepslate");c.waitTicks(12);
+   // Player may have fallen below the future slab while the /fill commands completed.
+   // Re-place actual feet on the finished floor and clear temporary command feedback.
+   server.computeOnServer(sv->{var l=sv.overworld();var p=l.players().getFirst();
+      check(l.getBlockState(new net.minecraft.core.BlockPos(0,279,-23)).is(net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE),"HUD fixture floor missing");
+      p.getAbilities().flying=false;p.onUpdateAbilities();p.teleportTo(l,.5,280,-22.5,Set.of(),0,5,false);p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);return true;});
+   c.waitFor(mc->Math.abs(mc.player.getY()-280)<.02&&mc.player.onGround(),200);c.waitTicks(8);
+   check(c.computeOnClient(mc->Math.abs(mc.player.getY()-280)<.02),"HUD fixture fell below platform");
+   c.runOnClient(mc->{mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);mc.gui.hud.getChat().clearMessages(false);});c.waitTicks(2);
+   // Real equipped items and the actual HUD/key input path (not a mock layout).
+   actor(c,CameraType.FIRST_PERSON,95,true);
+   c.runOnClient(mc->{
+    var mouse=com.mojang.blaze3d.platform.InputConstants.Type.MOUSE;
+    check(mc.options.keyAttack.matches(mouse.getOrCreate(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)),"Fixture attack is not real default mouse-left");
+    check(mc.options.keyUse.matches(mouse.getOrCreate(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)),"Fixture use is not real default mouse-right");
+    check("LMB".equals(compactHudKey(mc.options.keyAttack)),"Default attack HUD label must be LMB");
+    check("RMB".equals(compactHudKey(mc.options.keyUse)),"Default use HUD label must be RMB");
+   });
+   Item[] hintedWeapons={OlympianWeapons.ZEUS_THUNDERBOLT,OlympianWeapons.POSEIDON_TRIDENT,OlympianWeapons.HADES_BIDENT,StormveinWorld.DECREE};
+   String[] hintFiles={"hud-zeus.png","hud-poseidon.png","hud-hades.png","hud-skybreaker.png"};
+   String[][] expectedHints={
+    {"Keraunos","LMB Lightning shot","/RMB Thunderbolt Throw","/Shift+RMB Celestial Storm"},
+    {"Tidesovereign","Thalassic Serpent","Aquifer Spear","Earth-Shaker","Ocean Breaker","Leviathan's Maw","Earth-Shaker Wrath","Tidal Grasp","Condensed Brine","Call the Waves","Brine Pulse"},
+    {"Stygian Bident","Soul Harvest","Tartarus Judgment","Underworld Gate"},
+    {"Skybreaker Orb","RMB Thunder Decree","Shift+RMB Arc Thread","LMB Storm Mark"}
+   };
+   for(int h=0;h<hintedWeapons.length;h++){
+    final Item item=hintedWeapons[h];check(item!=null,"Inactive extra HUD fixture");
+    server.computeOnServer(sv->{sv.overworld().players().getFirst().setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(item));return true;});
+    c.waitFor(mc->mc.player.getMainHandItem().is(item),200);c.waitTicks(8);
+    var lines=c.computeOnClient(mc->extraHudText(mc));
+    for(String expected:expectedHints[h])check(lines.contains(expected),"Missing real held-weapon hint "+expected+" in "+lines);
+    shot(c,root.resolve(hintFiles[h]));
+    System.out.println("WEAPON HUD "+hintFiles[h]+" real bound controls "+lines);
+   }
+   // In this isolated test client, prove label updates for actual remapped mouse and keyboard controls.
+   // Restore original default keys immediately, before any real skill input or cooldown shots.
+   c.runOnClient(mc->{
+    var attack=mc.options.keyAttack;var use=mc.options.keyUse;
+    var mouse=com.mojang.blaze3d.platform.InputConstants.Type.MOUSE;
+    var keyboard=com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD;
+    try{
+     attack.setKey(mouse.getOrCreate(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE));
+     check("MMB".equals(compactHudKey(attack)),"SDL middle button label incorrect");
+     attack.setKey(mouse.getOrCreate(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_4));
+     use.setKey(keyboard.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_F));
+     net.minecraft.client.KeyMapping.resetMapping();
+     String keyboardLabel=use.getTranslatedKeyMessage().getString();
+     check("M4".equals(compactHudKey(attack))&&keyboardLabel.equals(compactHudKey(use)),"Remapped control label mismatch");
+     String rows=extraHudText(mc);
+     check(rows.contains("M4 Storm Mark")&&rows.contains(keyboardLabel+" Thunder Decree")&&rows.contains("Shift+"+keyboardLabel+" Arc Thread"),"Remapped Skybreaker rows mismatch: "+rows);
+     System.out.println("WEAPON HUD SDL INPUT PASS real defaults LMB/RMB; remap MMB, M4 and "+keyboardLabel);
+    } finally {
+     attack.setKey(attack.getDefaultKey());use.setKey(use.getDefaultKey());net.minecraft.client.KeyMapping.resetMapping();
+    }
+   });
+   // Explicit vanilla server cooldown fixture, not a claimed weapon skill cast.
+   server.computeOnServer(sv->{var p=sv.overworld().players().getFirst();p.getCooldowns().addCooldown(p.getMainHandItem(),80);return true;});
+   c.waitFor(mc->mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem()),200);c.waitTicks(2);
+   shot(c,root.resolve("hud-skybreaker-cd.png"));
+   server.computeOnServer(sv->{var p=sv.overworld().players().getFirst();var cds=p.getCooldowns();cds.removeCooldown(cds.getCooldownGroup(p.getMainHandItem()));return true;});
+   c.waitFor(mc->!mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem()),200);
+   server.computeOnServer(sv->{sv.overworld().players().getFirst().setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);return true;});
+   c.waitFor(mc->mc.player.getMainHandItem().isEmpty(),200);c.waitTicks(5);
+   check("null".equals(c.computeOnClient(mc->extraHudText(mc))),"Unrelated empty hand unexpectedly shows a weapon hint");
+   System.out.println("WEAPON HUD PASS all four extra weapons and actual vanilla cooldown sync; empty hand silent");
+
+   server.computeOnServer(sv->{sv.overworld().players().getFirst().setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(OlympianWeapons.CHRONOS_SCYTHE));return true;});
+   c.waitFor(mc->OlympianWeapons.kind(mc.player.getMainHandItem())==0,200);c.waitTicks(8);
+   check(c.computeOnClient(mc->hudPage())==0,"Aion HUD page did not reset");
+   shot(c,root.resolve("hud-aion.png"));
+   toggleHudKey(c,true);shot(c,root.resolve("hud-aion-hidden.png"));toggleHudKey(c,false);
+
+   server.computeOnServer(sv->{sv.overworld().players().getFirst().setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(OlympianWeapons.CHAOS_ORB));return true;});
+   c.waitFor(mc->OlympianWeapons.kind(mc.player.getMainHandItem())==1,200);c.waitTicks(8);
+   check(c.computeOnClient(mc->hudPage())==0,"Apeiron HUD page did not reset");
+   String gateKey=c.computeOnClient(mc->com.everterra.next.client.ApeironSpatialGateClient.keyLabel());
+   String actualGateKey=c.computeOnClient(mc->Arrays.stream(mc.options.keyMappings).filter(km->km.getName().equals("key.everterra_next.apeiron_spatial_gate")).findFirst().orElseThrow().getTranslatedKeyMessage().getString());
+   check(!gateKey.isBlank()&&gateKey.equals(actualGateKey),"HUD gate hint binding does not match real key");
+   System.out.println("ASCENDANT HUD gate binding "+gateKey+" (hint verified visually in screenshots)");
+   shot(c,root.resolve("hud-apeiron.png"));
+   press(c,"divine_page");check(c.computeOnClient(mc->hudPage())==1,"Apeiron G page 2 failed");
+   press(c,"divine_page");check(c.computeOnClient(mc->hudPage())==2,"Apeiron G page 3 failed");
+   shot(c,root.resolve("hud-apeiron-page3.png"));
+   toggleHudKey(c,true);shot(c,root.resolve("hud-apeiron-hidden.png"));toggleHudKey(c,false);
+   press(c,"divine_page");check(c.computeOnClient(mc->hudPage())==0,"Apeiron G wrap to page 1 failed");
+   System.out.println("ASCENDANT HUD PASS both equipped weapons, actual F1 visibility, Apeiron G page cycle and reset");
+
    int page=0;int count=0;
    long allBefore=c.computeOnClient(mc->ApeironWeaponModel.geometryFrames(-1));
    for(int i=start;i<end;i++){

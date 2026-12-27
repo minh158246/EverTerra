@@ -32,7 +32,7 @@ public final class OlympianPoseidonReborn {
     private static final int MAX_ACTORS=6,MAX_HITS=24;
     private static final Map<ServerLevel,Map<UUID,Actor>> ACTIVE=new WeakHashMap<>();
     private record Actor(UUID owner,Vec3 origin,Vec3 direction,double range,int style,int duration,long born,int charge,boolean sea,boolean condensed,
-                         Set<UUID> hit,Set<UUID> backwash){}
+                         String soundKey,Set<UUID> hit,Set<UUID> backwash){}
     public static boolean cast(ServerLevel l,ServerPlayer p,ItemStack stack,int mode,int charge){
         boolean alt=mode==1,pulse=mode==2;
         var water=OlympianOceanDominion.liftSource(l,p);
@@ -67,10 +67,14 @@ public final class OlympianPoseidonReborn {
         long now=l.getGameTime();actors.values().removeIf(a->now-a.born>=a.duration+20L);
         if(actors.containsKey(p.getUUID())){info(p,"Your water is still in motion.");return false;}
         if(actors.size()>=MAX_ACTORS){info(p,"Too many active divine currents.");return false;}
-        Actor a=new Actor(p.getUUID(),from,dir,range,style,duration,now,alt?charge:0,sea,dry&&pulse,new HashSet<>(),new HashSet<>());
+        String soundKey=pulse?(dry?"brine_pulse":"current_pulse"):switch(style){
+            case JET->"aquifer_spear";case SERPENT->"thalassic_serpent";case BREAKER->"ocean_breaker";
+            case LEVIATHAN->"leviathans_maw";default->alt?"earth_shaker_wrath":"earth_shaker";
+        };
+        Actor a=new Actor(p.getUUID(),from,dir,range,style,duration,now,alt?charge:0,sea,dry&&pulse,soundKey,new HashSet<>(),new HashSet<>());
         actors.put(p.getUUID(),a);
         OlympianSpellVisualPayload.send(l,p,3,style,from,dir,(float)range,duration);
-        cue(l,from,style==FAULT?SoundEvents.WARDEN_SONIC_BOOM:SoundEvents.CONDUIT_ACTIVATE,1.15f,style==BREAKER?.56f:.92f);
+        LegendarySounds.play(l,from,"poseidon."+a.soundKey+".cast",style==BREAKER?1.2f:.95f);
         info(p,pulse?(dry?"Brine Pulse":"Current Pulse"):style==FAULT&&alt?"Earth-Shaker Wrath":switch(style){case JET->"Aquifer Spear";case SERPENT->"Thalassic Serpent";case BREAKER->"Sea Sovereign: Ocean Breaker";case LEVIATHAN->"Leviathan's Maw";default->"Earth-Shaker";});
         tick(l,p,stack,a,0);
         return true;
@@ -183,10 +187,10 @@ public final class OlympianPoseidonReborn {
             if(e instanceof LivingEntity le&&a.hit.size()<MAX_HITS&&a.hit.add(e.getUUID())){
                 float damage=a.condensed?16:a.style==JET?28:a.style==SERPENT?33:40;
                 OlympianAbilities.damage(l,p,le,damage);
-                if(a.hit.size()<=2)cue(l,mid(e),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,1.1f,.78f);
+                if(a.hit.size()==1)LegendarySounds.play(l,mid(e),"poseidon."+a.soundKey+".impact",.95f);
             }
         }
-        if(t>=1&&prev<1){cue(l,tip,SoundEvents.GENERIC_SPLASH,1.3f,.65f);
+        if(t>=1&&prev<1){if(a.hit.isEmpty())LegendarySounds.play(l,tip,"poseidon."+a.soundKey+".impact",.9f);
             if(a.style==LEVIATHAN)for(Entity e:entities(l,p,tip,radius*2.1,radius*1.5)){
                 if(e.position().distanceToSqr(tip)>radius*radius*4)continue;
                 impulse(e,flat(e.position().subtract(tip)).scale(.95).add(0,.34,0));
@@ -202,7 +206,8 @@ public final class OlympianPoseidonReborn {
         Vec3 d=flat(a.direction),side=d.cross(UP).normalize(),at=a.origin.add(d.scale(a.range*f));
         if(!l.hasChunkAt(BlockPos.containing(at)))return;
         double width=waveWidth(a.range),height=waveHeight(a.range);
-        if(age==10||age==a.duration-16)cue(l,at,SoundEvents.PLAYER_SPLASH_HIGH_SPEED,1.55f,.56f);
+        if(age==10)LegendarySounds.play(l,at,"poseidon.ocean_breaker.impact",1.25f);
+        if(age==a.duration-16)LegendarySounds.play(l,at,"poseidon.ocean_breaker.backwash",1.05f);
         for(Entity e:entities(l,p,at.add(0,height*.35,0),width+2.4,height+1.6)){
             Vec3 delta=mid(e).subtract(at);
             if(Math.abs(delta.dot(side))>width||Math.abs(delta.dot(d))>2.8||delta.y>height||delta.y< -2.8)continue;
@@ -227,7 +232,8 @@ public final class OlympianPoseidonReborn {
         }
         // Actual terrain fragments are sampled, not removed.
         if(age%6==0){
-            cue(l,a.origin,SoundEvents.WARDEN_SONIC_BOOM,a.charge>=2?1.35f:1.0f,.50f);
+            if(age==6)LegendarySounds.play(l,a.origin,"poseidon."+a.soundKey+".impact",a.charge>=2?1.2f:.98f);
+            if(age==24&&a.charge>=2)LegendarySounds.play(l,a.origin,"poseidon.earth_shaker_wrath.tail",.88f);
             for(int j=0;j<7;j++){
                 double theta=j*Math.PI*2/7+age*.2;Vec3 q=a.origin.add(Math.cos(theta)*rad,-.15,Math.sin(theta)*rad);
                 BlockPos b=BlockPos.containing(q).below();if(!l.hasChunkAt(b))continue;

@@ -48,20 +48,46 @@ final class OlympusBossModels {
     // rig: creation (right, ivory/gold/cyan), annihilation (left, obsidian/red),
     // a miniature universe, a faceless crowned void and four spectral arms.
     // No imported rigid 316k-triangle mesh, no visible ball-and-socket joints.
+    private static BossCastChoreography.Joint flightJoint(BossCastChoreography.Joint j,int side,int tier,com.everterra.next.boss.ChaosFlightDynamics.Cue f,double age,double weight){
+        double g=f.glide(),forward=f.forward(),bank=side*(f.lateral()+.45*f.turn()),a=age*.074-tier*.81+side*.74;
+        // Forward flight closes the main hands and sweeps the spectral
+        // appendages behind the shoulder line. Sideways flight spreads the
+        // leading arm while its opposite trails as a rudder.
+        double sweep=weight*g;
+        double lift=(tier==0?.32:.14)*sweep+.14*bank*weight+.075*Math.sin(a)*weight;
+        double fan=(tier==0?.48:.52)*sweep+.18*bank*weight+.070*Math.cos(a)*weight;
+        double twist=(.27*forward-.19*bank)*weight+.065*Math.sin(a-.65)*weight;
+        double elbow=(-.14+.22*Math.abs(bank))*sweep+.095*Math.sin(a-1.20)*weight;
+        double wrist=(-.28*forward+.12*bank)*weight+.13*Math.sin(a-1.70)*weight;
+        double grip=(tier==0?.32:.15)*sweep+.08*Math.cos(a-1.40)*weight;
+        return new BossCastChoreography.Joint(Math.clamp(j.lift()+lift,-.15,2.25),Math.clamp(j.fan()+fan,-.40,1.32),Math.clamp(j.twist()+twist,-.88,.88),Math.clamp(j.elbow()+elbow,.53,2.00),Math.clamp(j.wrist()+wrist,-.88,.88),Math.clamp(j.grip()+grip,.04,.96));
+    }
     static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f){drawChaosOrigin(pose,consumer,f,true,0);}
     static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f,boolean highDetail,int pass){drawChaosOrigin(pose,consumer,f,highDetail,pass,v(0,6,18));} static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f,boolean highDetail,int pass,Vec3 eye){
+        drawChaosOrigin(pose,consumer,f,highDetail,pass,eye,com.everterra.next.boss.ChaosFlightDynamics.Cue.REST);
+    }
+    /** Flight is not a walking cycle: a directional momentum estimate controls
+     * the center of mass, arm streamlines and lagging lower cosmic body. */
+    static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f,boolean highDetail,int pass,Vec3 eye,com.everterra.next.boss.ChaosFlightDynamics.Cue flight){
+        if(flight==null)flight=com.everterra.next.boss.ChaosFlightDynamics.Cue.REST;
         Mesh m=new Mesh(pose,consumer,LightCoordsUtil.pack(Math.max(13,LightCoordsUtil.block(f.light())),LightCoordsUtil.sky(f.light())),f.hurt()>0?0xffe2ed:0xffffff,true,highDetail,pass);m.eye=eye;
         double age=f.age(),grow=f.intro()>0?ease(f.introProgress()):1,death=clamp(f.death()/20.),phase=f.phase(),cast=f.casting()?f.effort():0;
         double transition=f.transitionPulse(),pulse=0;
         var choreo=BossCastChoreography.chaos(f,0);
         if(f.casting())for(int hit:com.everterra.next.boss.ChaosOriginLaw.get(f.attack()).impacts())pulse=Math.max(pulse,pulse(f.tick(),hit-3,3,10));
-        double gait=Math.min(1,Math.abs(f.speed())*1.8),breath=Math.sin(age*.067),cycle=f.walk();
+        double glide=flight.glide(),breath=Math.sin(age*.067),cycle=age*.083;
+        double forward=flight.forward(),sideways=flight.lateral(),climb=flight.vertical(),turn=flight.turn(),acceleration=flight.acceleration();
+        double moveWeight=1-.78*ease(cast);
+        // Hover has a slow breathing sway when stationary. Higher speeds
+        // suppress the bob and turn the long silhouette into a gliding mass.
         Matrix4f root=I().rotateY((float)Math.toRadians(-f.yaw()));
-        root.translate(0,(float)(.20*breath+.14*gait*Math.sin(cycle*2)+.09*Math.sin(age*.12)-.30*death),0);
-        Matrix4f torso=rt(root,v(0,7.0+.10*Math.sin(age*.083)+choreo.rise()-choreo.crouch()*.30,0),
-            .055+.035*breath+Math.clamp(f.speed()*.85,-.20,.20)+choreo.lean(),
-            .07*Math.sin(age*.055)+.10*gait*Math.sin(cycle)+choreo.turn(),
-            .16*f.bank()+.04*Math.sin(age*.09)+.06*gait*Math.sin(cycle)+choreo.roll());
+        root.translate(0,(float)((.15*breath+.035*Math.sin(age*.107))*(1-.8*glide)-.30*death),0);
+        double flightPitch=(.28*forward+.13*acceleration-.14*climb)*moveWeight;
+        double flightRoll=(-.26*sideways-.13*turn)*moveWeight;
+        Matrix4f torso=rt(root,v(.10*sideways*moveWeight,7.0+.13*glide+.15*climb+choreo.rise()-choreo.crouch()*.30,.16*forward*moveWeight),
+            .025+.026*breath+flightPitch+choreo.lean(),
+            -.17*turn*moveWeight+.035*Math.sin(age*.055)*(1-glide)+choreo.turn(),
+            flightRoll+.027*Math.sin(age*.09)*(1-glide)+choreo.roll());
         double open=.06+.06*(phase-1)+.12*cast+.20*choreo.bloom()+.35*transition+.9*death;
         double scale=(.22+.78*grow)*(f.chaosShift()>0?.18+.82*Math.abs(f.chaosShift()-9)/9.:1);
         torso.scale((float)scale);
@@ -116,7 +142,7 @@ final class OlympusBossModels {
 
         // The face is an open aperture, not a head with eyes. Floating crystal
         // crown surrounds the upper silhouette without exposing a neck hinge.
-        Matrix4f neck=rt(torso,v(0,2.04,.03),choreo.gaze()*.32+.08*Math.sin(age*.048),-choreo.turn()*.14,choreo.roll()*.20);m.loft(neck,VOID,12,new double[][]{{-.19,.46,.40,0,0},{.15,.42,.38,0,0},{.42,.38,.34,0,.02}});Matrix4f head=rt(neck,v(0,.49+open*.12,.05),choreo.gaze()*.82+.05*Math.sin(age*.047),-.36*choreo.turn()+.05*Math.sin(age*.051),-.24*choreo.roll()+.035*Math.sin(age*.06));
+        Matrix4f neck=rt(torso,v(0,2.04,.03),choreo.gaze()*.32+.08*Math.sin(age*.048)-flightPitch*.45,-choreo.turn()*.14+.12*turn*moveWeight,choreo.roll()*.20-flightRoll*.28);m.loft(neck,VOID,12,new double[][]{{-.19,.46,.40,0,0},{.15,.42,.38,0,0},{.42,.38,.34,0,.02}});Matrix4f head=rt(neck,v(0,.49+open*.12,.05),choreo.gaze()*.82+.05*Math.sin(age*.047)-flightPitch*.40,-.36*choreo.turn()+.05*Math.sin(age*.051)+.11*turn*moveWeight,-.24*choreo.roll()+.035*Math.sin(age*.06)-flightRoll*.35);
         m.loft(head,STAR,18,new double[][]{{-.68,.37,.33,0,.02},{-.38,.57,.48,0,.03},{.24,.67,.54,0,-.02},{.62,.49,.43,0,-.05},{.90,.25,.22,0,-.11}});
         m.gem(head,v(0,.08,.51),.53,.75,.20,VOID);
         for(int n=0;n<36;n++){
@@ -145,7 +171,8 @@ final class OlympusBossModels {
             m.spectral=!primary;var phrase=BossCastChoreography.chaos(f,tier);var joint=creation?phrase.left():phrase.right();
             double spectralScale=primary?1:.64+.05*(phase-1);
             double sx=side*(primary?1.72+open*.18:1.52+tier*.24),sy=primary?.84:1.06-(tier-1)*1.43,sz=primary?.03:-.75-tier*.28;
-            var kin=ChaosArmRig.matrices(torso,side,tier,sx,sy,sz,spectralScale,joint,gait,cycle,age);
+            joint=flightJoint(joint,side,tier,flight,age,moveWeight);
+            var kin=ChaosArmRig.matrices(torso,side,tier,sx,sy,sz,spectralScale,joint,0,cycle,age);
             Matrix4f shoulder=kin.shoulder(),upper=kin.upper(),elbow=kin.elbow(),fore=kin.fore(),wrist=kin.wrist();
             Vec3 sp=kin.joints().shoulder();            int tissue=primary?(creation?HAIR:VOID):PURPLE,plate=creation?SILVER:STEEL,edge=creation?GOLD:EMBER,glow=primary?(creation?HAIR:EMBER):WHITE;
             // Tangent-continuous attachment from torso, not floating mechanical joints.
@@ -199,7 +226,11 @@ final class OlympusBossModels {
             }
         }
         m.spectral=false;
-        Matrix4f lowerBody=new Matrix4f(torso).translate(0,-1.56f,0).rotateX((float)(-.19*choreo.lean()+.13*gait*Math.sin(cycle)+.08*Math.sin(age*.08))).rotateY((float)(-.42*choreo.turn()+.15*Math.sin(age*.055))).rotateZ((float)(-.38*choreo.roll()+.12*Math.sin(age*.07))).translate(0,1.56f,0);
+        Matrix4f lowerBody=new Matrix4f(torso).translate(0,-1.56f,0)
+            .rotateX((float)(-.19*choreo.lean()+(.21*forward+.09*acceleration)*moveWeight+.075*Math.sin(age*.08)*(1-glide)))
+            .rotateY((float)(-.42*choreo.turn()+.17*turn*moveWeight+.07*Math.sin(age*.055)))
+            .rotateZ((float)(-.38*choreo.roll()-(.17*sideways+.08*turn)*moveWeight+.055*Math.sin(age*.07)*(1-glide)))
+            .translate(0,1.56f,0);
         // dark fractured matter, double twisting energy ribbons and detached
         // crystalline chips; movement reads as levitation and flowing mass.
         m.loft(lowerBody,STAR,18,new double[][]{{-1.62,1.11,.78,0,0},{-2.38,1.16,.74,0,0},{-3.12,.94,.63,.05,0},{-4.16,.60,.46,-.04,0},{-5.44,.21,.20,0,0}});
@@ -236,7 +267,7 @@ final class OlympusBossModels {
             Vec3 previous=null;double last=0;int steps=m.highDetail?62:38;
             for(int j=0;j<=steps;j++){
                 double u=j/(double)steps,angle=stream*TAU/3+u*TAU*1.11-age*.025,rad=.25+u*3.00;
-                Vec3 now=v(Math.cos(angle)*rad,.15+.11*Math.sin(u*13+age*.15)+.19*Math.sin(u*PI),Math.sin(angle)*rad);
+                Vec3 now=v(Math.cos(angle)*rad-.55*sideways*u*u,.15+.11*Math.sin(u*13+age*.15)+.19*Math.sin(u*PI),Math.sin(angle)*rad-.80*forward*u*u);
                 double width=(.075+.17*Math.sin(u*PI))*(1+.08*Math.sin(age*.06+stream));
                 if(previous!=null){
                     Vec3 normal=v(Math.cos(angle),0,Math.sin(angle));int col=stream==0?VIOLET:stream==1?PURPLE:EMBER;
@@ -252,7 +283,7 @@ final class OlympusBossModels {
         // Independent carved crystal orbit, below the waist,
         // complementing the broken rings behind the upper body.
         for(int layer=0;layer<2;layer++){
-            Matrix4f g=rt(torso,v(0,-3.8-layer*.74,0),.28+layer*.41,age*.024*(layer==0?1:-1),.15*Math.sin(age*.05));
+            Matrix4f g=rt(lowerBody,v(0,-3.8-layer*.74,0),.28+layer*.41,age*.024*(layer==0?1:-1),.15*Math.sin(age*.05));
             for(int j=0;j<24;j++){
                 if((j+layer)%7==3)continue;double a=j*TAU/24,r=1.9+layer*.44+open*.16;
                 Vec3 at=v(Math.cos(a)*r,.17*Math.sin(2*a+age*.10),Math.sin(a)*r);

@@ -35,7 +35,7 @@ public final class ApeironAbilities {
         if(!available(l,p,at))return false;
         final Vec3 center=at;
         visual(l,p,KIND,mode,0,center,direction,RADIUS[KIND][mode],DURATION[KIND][mode]);
-        castAudio(l,center,mode);
+
         switch(mode){
             case 0->astral(l,p,center,direction);
             case 1->disorder(l,p,center);
@@ -69,50 +69,6 @@ public final class ApeironAbilities {
     private static Vec3 radial(Vec3 c,double theta,double r){return c.add(Math.cos(theta)*r,0,Math.sin(theta)*r);}
     private static void later(ServerLevel l,ServerPlayer p,int mode,int tick,Runnable action){schedule(l,p,KIND,mode,tick,action);}
     private static void cue(ServerLevel l,ServerPlayer p,int mode,int stage,Vec3 at,Vec3 d,float radius,int ticks){if(available(l,p,at))visual(l,p,KIND,mode,stage,at,d,radius,ticks);}
-    private static void sound(ServerLevel l,Vec3 at,SoundEvent event,float volume,float pitch){if(l.hasChunkAt(BlockPos.containing(at)))l.playSound(null,at.x,at.y,at.z,event,SoundSource.PLAYERS,volume,pitch);}
-    /** Each primordial category has a different vanilla-compatible timbral signature.
-     * No custom audio asset, music, or volume setting mutation is required. */
-    private static void castAudio(ServerLevel l,Vec3 at,int mode){
-        SoundEvent cue=switch(mode){
-            case 0->SoundEvents.BEACON_POWER_SELECT;
-            case 1->SoundEvents.AMETHYST_BLOCK_CHIME;
-            case 2->SoundEvents.WARDEN_SONIC_CHARGE;
-            case 3->SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
-            case 4->SoundEvents.PORTAL_TRIGGER;
-            case 5->SoundEvents.BEACON_ACTIVATE;
-            case 6->SoundEvents.GENERIC_SPLASH;
-            case 7->SoundEvents.ANVIL_LAND;
-            case 8->SoundEvents.CHAIN_BREAK;
-            case 9->SoundEvents.CHORUS_FLOWER_GROW;
-            case 10->SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
-            default->SoundEvents.WARDEN_SONIC_CHARGE;
-        };
-        float[] pitch={1.20f,.84f,.52f,.61f,.85f,1.20f,.70f,.75f,.61f,1.12f,.50f,.40f};
-        sound(l,at,cue,mode>=10?1.75f:1.35f,pitch[mode]);
-        if(mode==10)sound(l,at,SoundEvents.BEACON_ACTIVATE,1.10f,1.25f);
-        if(mode==11)sound(l,at,SoundEvents.AMETHYST_BLOCK_CHIME,1.15f,.51f);
-    }
-    private static void impactAudio(ServerLevel l,Vec3 at,int mode){
-        SoundEvent primary=switch(mode){
-            case 0->SoundEvents.LIGHTNING_BOLT_IMPACT;
-            case 1->SoundEvents.AMETHYST_BLOCK_BREAK;
-            case 2->SoundEvents.WARDEN_SONIC_BOOM;
-            case 3->SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
-            case 4->SoundEvents.ENDERMAN_TELEPORT;
-            case 5->SoundEvents.BEACON_ACTIVATE;
-            case 6->SoundEvents.PLAYER_SPLASH_HIGH_SPEED;
-            case 7->SoundEvents.ANVIL_LAND;
-            case 8->SoundEvents.CHAIN_BREAK;
-            case 9->SoundEvents.CHORUS_FLOWER_GROW;
-            case 10->SoundEvents.GENERIC_EXPLODE.value();
-            default->SoundEvents.WARDEN_SONIC_BOOM;
-        };
-        float[] pitch={.83f,1.02f,.45f,.66f,.69f,1.22f,.52f,.73f,.56f,1.04f,.48f,.40f};
-        sound(l,at,primary,mode>=10?1.85f:1.35f,pitch[mode]);
-        if(mode==0||mode==3||mode==4)sound(l,at,SoundEvents.GENERIC_EXPLODE.value(),.72f,.72f);
-        if(mode==1||mode==5||mode==9)sound(l,at,SoundEvents.AMETHYST_BLOCK_CHIME,.82f,1.18f);
-        if(mode==10||mode==11)sound(l,at,SoundEvents.BEACON_ACTIVATE,.93f,1.04f);
-    }
     private static List<LivingEntity> hostiles(ServerLevel l,ServerPlayer p,Vec3 c,double r){return available(l,p,c)?targets(l,p,c,r):List.of();}
     private static void impact(ServerLevel l,ServerPlayer p,int mode,Vec3 c,float radius,float damage,double push,Set<UUID> once){
         if(!available(l,p,c))return;
@@ -122,7 +78,7 @@ public final class ApeironAbilities {
             damage(l,p,e,damage);
             if(Math.abs(push)>.01){Vec3 delta=e.position().subtract(c);OlympianAbilities.push(e,push<0?delta.scale(-1):delta,Math.abs(push),.12);}
         }
-        impactAudio(l,c,mode);
+
     }
     private static Vec3 center(LivingEntity e){return e.position().add(0,.10,0);}
     private static Vec3 clamp(Vec3 v,double max){return v.lengthSqr()>max*max?v.normalize().scale(max):v;}
@@ -144,7 +100,7 @@ public final class ApeironAbilities {
                 LivingEntity target=enemies.get(index%enemies.size());
                 Vec3 locked=center(target);float radius=3.4f+(index%3)*.55f;
                 cue(l,p,0,2,locked,dir,radius,21);
-                sound(l,locked,SoundEvents.AMETHYST_BLOCK_CHIME,1.05f,.70f+index*.055f);
+                
                 later(l,p,0,21,()->impact(l,p,0,locked,radius,31+index%3*4,.46,null));
             });
         }
@@ -165,7 +121,7 @@ public final class ApeironAbilities {
                 });
                 later(l,p,1,83+i*3,()->impact(l,p,1,at,5.8f,40,.84,wave2));
             }
-            sound(l,c,SoundEvents.AMETHYST_BLOCK_BREAK,1.35f,.62f);
+            
         });
     }
     /** Inverse-distance local attraction: allies, tames, own projectiles and
@@ -190,7 +146,7 @@ public final class ApeironAbilities {
                 }
             });
         }
-        later(l,p,2,108,()->{impact(l,p,2,c,16,58,1.20,null);sound(l,c,SoundEvents.GENERIC_EXPLODE.value(),1.8f,.53f);
+        later(l,p,2,108,()->{impact(l,p,2,c,16,58,1.20,null);
             for(Entity e:l.getEntities(p,new AABB(well,well).inflate(6),q->q instanceof ItemEntity).stream().limit(24).toList()){
                 Vec3 d=e.position().subtract(well);if(d.lengthSqr()<.02)d=new Vec3(0,1,0);
                 e.setDeltaMovement(clamp(d.normalize().scale(.44).add(0,.19,0),.65));
@@ -217,7 +173,7 @@ public final class ApeironAbilities {
             final int j=i;
             later(l,p,4,26+i*13,()->{
                 double a=(j-2)*.68;Vec3 at=c.add(side.scale(Math.sin(a)*10)).add(dir.scale(Math.cos(a)*3.4));
-                cue(l,p,4,2,at,dir,4.8f,24);sound(l,at,SoundEvents.ENDERMAN_TELEPORT,1.2f,.65f+j*.065f);
+                cue(l,p,4,2,at,dir,4.8f,24);
                 later(l,p,4,24,()->impact(l,p,4,at,6.0f,42,.72,null));
             });
         }
@@ -271,7 +227,7 @@ public final class ApeironAbilities {
                 if(rule==1)for(Entity e:l.getEntities(p,new AABB(c,c).inflate(18),q->q instanceof Projectile pr&&pr.getOwner()!=p&&(!(pr.getOwner() instanceof LivingEntity owner)||OlympianAbilities.valid(p,owner))).stream().limit(20).toList())
                     if(clear(l,p,c.add(0,1,0),e.position()))e.setDeltaMovement(clamp(e.getDeltaMovement().scale(.42),.65));
                 cue(l,p,7,1,c,p.getLookAngle(),(float)(8+rule*2),22);
-                sound(l,c,SoundEvents.AMETHYST_BLOCK_CHIME,1.1f,.6f+rule*.2f);
+                
             });
         }
         later(l,p,7,101,()->impact(l,p,7,c,16,36,.42,null));
@@ -302,7 +258,7 @@ public final class ApeironAbilities {
             else{double angle=Math.atan2(dir.z,dir.x);for(int i=0;i<5;i++)points.add(radial(c,angle-.95+i*.475,11));}
             Set<UUID> affected=new HashSet<>();
             for(int i=0;i<points.size();i++){Vec3 at=points.get(i);cue(l,p,9,2,at,dir,4.8f,36+i*2);later(l,p,9,36+i*2,()->impact(l,p,9,at,6.0f,49,.78,affected));}
-            sound(l,c,SoundEvents.AMETHYST_BLOCK_CHIME,1.45f,.9f);
+            
         });
     }
     /** Two opposing creation/annihilation spheres converge, drawing enemies
@@ -339,7 +295,7 @@ public final class ApeironAbilities {
             cue(l,p,11,2,c,p.getLookAngle(),28,10);
         });
         later(l,p,11,204,()->impact(l,p,11,c,28,64,.92,null));
-        later(l,p,11,232,()->{impact(l,p,11,c,34,64,1.32,null);sound(l,c,SoundEvents.GENERIC_EXPLODE.value(),2.1f,.45f);});
+        later(l,p,11,232,()->{impact(l,p,11,c,34,64,1.32,null);});
     }
 }
 

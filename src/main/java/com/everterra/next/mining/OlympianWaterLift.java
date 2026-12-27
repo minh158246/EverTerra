@@ -66,7 +66,7 @@ public final class OlympianWaterLift {
         if(f!=null){
             if(f.phase!=0||now-f.born<12)return false;
             OlympianCastPosePayload.send(p,3,3,20,4);f.phase=p.isShiftKeyDown()?2:1;f.release=now;f.heading=p.getLookAngle().normalize();
-            p.sendOverlayMessage(Component.literal(f.phase==1?"Tidal Grasp — release":"Tidal Grasp — return"));sound(f.level,f.center,SoundEvents.TRIDENT_RIPTIDE_3.value(),1.1f,.8f);return true;
+            p.sendOverlayMessage(Component.literal(f.phase==1?"Tidal Grasp — release":"Tidal Grasp — return"));liftSound(f,f.center,f.phase==1?"release":"return",.94f);return true;
         }
         if(COOLDOWN.getOrDefault(p.getUUID(),0L)>now)return fail(p,"Tidal Grasp is recharging.");
         if(ACTIVE.size()>=LIMIT)return fail(p,"Too many active water volumes.");
@@ -74,7 +74,7 @@ public final class OlympianWaterLift {
         var source=OlympianOceanDominion.liftSource(p.level(),p);
         if(source==null){Vec3 point=p.getEyePosition().add(p.getLookAngle().scale(1.4)).add(0,-.5,0);source=new OlympianOceanDominion.LiftSource(point,OlympianOceanDominion.Waters.LAKE,.78,0,0);}
         OlympianCastPosePayload.send(p,3,2,42,16);f=new Lift(p,source,now);ACTIVE.put(p.getUUID(),f);
-        sound(f.level,f.source,SoundEvents.CONDUIT_ACTIVATE,1.15f,.7f);
+        liftSound(f,f.source,"cast",.98f);
         p.sendOverlayMessage(Component.literal((f.condensed?"Condensed Brine":"Tidal Grasp")+" — look to steer; R to launch; sneak + R to return"));
         sync(f,now,0);return true;
     }
@@ -88,7 +88,7 @@ public final class OlympianWaterLift {
                 goal=new Vec3(goal.x,Math.clamp(goal.y,f.source.y+f.radius*.7,f.source.y+22),goal.z);
                 next=f.center.add(goal.subtract(f.center).scale(.16));if(next.distanceToSqr(f.center)>1.44)next=f.center.add(next.subtract(f.center).normalize().scale(1.2));
             }
-            if(age>=(f.condensed?105:270)){f.phase=2;f.release=now;}
+            if(age>=(f.condensed?105:270)){f.phase=2;f.release=now;liftSound(f,f.center,"return",.82f);}
         }else if(f.phase==1){next=f.center.add(f.heading.scale(1.38)).add(0,-.025*(now-f.release),0);if(now-f.release>=28){finish(f,now);return;}}
         else{Vec3 goal=f.source.add(0,-f.radius*.55,0);next=f.center.add(goal.subtract(f.center).scale(.19));if(now-f.release>=32||next.distanceToSqr(goal)<.5){finish(f,now);return;}}
         if(!f.level.hasChunkAt(BlockPos.containing(next))||!f.level.isInWorldBounds(BlockPos.containing(next))){finish(f,now);return;}
@@ -119,8 +119,10 @@ public final class OlympianWaterLift {
             else if(e instanceof AbstractBoat&&e.getControllingPassenger() instanceof ServerPlayer driver)driver.connection.send(new ClientboundSetEntityMotionPacket(e));
         }
     }
-    private static void finish(Lift f,long now){ACTIVE.remove(f.owner);COOLDOWN.put(f.owner,now+100);sync(f,now,3);sound(f.level,f.center,SoundEvents.GENERIC_SPLASH,1f,.7f);}
-    private static void sound(ServerLevel l,Vec3 pos,SoundEvent evt,float vol,float pitch){l.playSound(null,pos.x,pos.y,pos.z,evt,SoundSource.PLAYERS,vol,pitch);}
+    private static void finish(Lift f,long now){ACTIVE.remove(f.owner);COOLDOWN.put(f.owner,now+100);sync(f,now,3);liftSound(f,f.center,"splash",.82f);}
+    private static void liftSound(Lift f,Vec3 at,String phase,float volume){
+        LegendarySounds.play(f.level,at,"poseidon."+(f.condensed?"condensed_brine":"tidal_grasp")+"."+phase,volume);
+    }
     private static void sync(Lift f,long now,int phase){
         Packet packet=new Packet(f.level.dimension().identifier().toString(),f.owner,f.source,f.center,f.velocity,(float)f.radius,phase,(int)Math.clamp(now-f.born,0,300),f.shape,f.heading);
         for(ServerPlayer view:f.level.players())if((phase==3||view.position().distanceToSqr(f.center)<120*120)&&ServerPlayNetworking.canSend(view,Packet.TYPE))ServerPlayNetworking.send(view,packet);

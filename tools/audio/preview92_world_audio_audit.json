@@ -1,0 +1,346 @@
+{
+  "events": 22,
+  "files": 54,
+  "bytes": 1706016,
+  "codec": "vorbis",
+  "channels": 1,
+  "sample_rate": 32000,
+  "duration_range": [
+    0.55,
+    5.328
+  ],
+  "peak_range": [
+    0.394,
+    0.844
+  ],
+  "rms_range": [
+    0.045,
+    0.156
+  ],
+  "clips": [
+    {
+      "file": "wave_break_1.ogg",
+      "duration": 2.8,
+      "peak": 0.619,
+      "rms": 0.101
+    },
+    {
+      "file": "wave_break_2.ogg",
+      "duration": 2.953969,
+      "peak": 0.633,
+      "rms": 0.101
+    },
+    {
+      "file": "wave_break_3.ogg",
+      "duration": 3.108,
+      "peak": 0.61,
+      "rms": 0.096
+    },
+    {
+      "file": "ocean_swell_1.ogg",
+      "duration": 4.1,
+      "peak": 0.579,
+      "rms": 0.078
+    },
+    {
+      "file": "ocean_swell_2.ogg",
+      "duration": 4.325469,
+      "peak": 0.505,
+      "rms": 0.077
+    },
+    {
+      "file": "ocean_swell_3.ogg",
+      "duration": 4.551,
+      "peak": 0.524,
+      "rms": 0.083
+    },
+    {
+      "file": "whirlpool_1.ogg",
+      "duration": 4.8,
+      "peak": 0.616,
+      "rms": 0.101
+    },
+    {
+      "file": "whirlpool_2.ogg",
+      "duration": 5.063969,
+      "peak": 0.649,
+      "rms": 0.117
+    },
+    {
+      "file": "whirlpool_3.ogg",
+      "duration": 5.328,
+      "peak": 0.643,
+      "rms": 0.107
+    },
+    {
+      "file": "valley_thunder_1.ogg",
+      "duration": 3.4,
+      "peak": 0.752,
+      "rms": 0.108
+    },
+    {
+      "file": "valley_thunder_2.ogg",
+      "duration": 3.586969,
+      "peak": 0.788,
+      "rms": 0.11
+    },
+    {
+      "file": "valley_thunder_3.ogg",
+      "duration": 3.774,
+      "peak": 0.756,
+      "rms": 0.106
+    },
+    {
+      "file": "valley_storm_1.ogg",
+      "duration": 4.7,
+      "peak": 0.826,
+      "rms": 0.073
+    },
+    {
+      "file": "valley_storm_2.ogg",
+      "duration": 4.9585,
+      "peak": 0.844,
+      "rms": 0.083
+    },
+    {
+      "file": "valley_storm_3.ogg",
+      "duration": 5.217,
+      "peak": 0.808,
+      "rms": 0.096
+    },
+    {
+      "file": "arc_discharge_1.ogg",
+      "duration": 0.84,
+      "peak": 0.692,
+      "rms": 0.148
+    },
+    {
+      "file": "arc_discharge_2.ogg",
+      "duration": 0.886188,
+      "peak": 0.736,
+      "rms": 0.154
+    },
+    {
+      "file": "arc_discharge_3.ogg",
+      "duration": 0.932375,
+      "peak": 0.695,
+      "rms": 0.151
+    },
+    {
+      "file": "thunder_absorb_natural_1.ogg",
+      "duration": 0.74,
+      "peak": 0.701,
+      "rms": 0.151
+    },
+    {
+      "file": "thunder_absorb_natural_2.ogg",
+      "duration": 0.780687,
+      "peak": 0.703,
+      "rms": 0.145
+    },
+    {
+      "file": "thunder_absorb_arcane_1.ogg",
+      "duration": 0.94,
+      "peak": 0.735,
+      "rms": 0.156
+    },
+    {
+      "file": "thunder_absorb_arcane_2.ogg",
+      "duration": 0.991688,
+      "peak": 0.723,
+      "rms": 0.15
+    },
+    {
+      "file": "thunder_burst_1.ogg",
+      "duration": 1.56,
+      "peak": 0.814,
+      "rms": 0.154
+    },
+    {
+      "file": "thunder_burst_2.ogg",
+      "duration": 1.645781,
+      "peak": 0.799,
+      "rms": 0.116
+    },
+    {
+      "file": "frost_charge_1.ogg",
+      "duration": 0.55,
+      "peak": 0.518,
+      "rms": 0.078
+    },
+    {
+      "file": "frost_charge_2.ogg",
+      "duration": 0.58025,
+      "peak": 0.524,
+      "rms": 0.075
+    },
+    {
+      "file": "frost_ward_1.ogg",
+      "duration": 1.47,
+      "peak": 0.706,
+      "rms": 0.115
+    },
+    {
+      "file": "frost_ward_2.ogg",
+      "duration": 1.550844,
+      "peak": 0.641,
+      "rms": 0.075
+    },
+    {
+      "file": "sanctuary_exchange_1.ogg",
+      "duration": 2.4,
+      "peak": 0.631,
+      "rms": 0.045
+    },
+    {
+      "file": "sanctuary_exchange_2.ogg",
+      "duration": 2.531969,
+      "peak": 0.628,
+      "rms": 0.062
+    },
+    {
+      "file": "tideward_pearl_1.ogg",
+      "duration": 1.8,
+      "peak": 0.626,
+      "rms": 0.12
+    },
+    {
+      "file": "tideward_pearl_2.ogg",
+      "duration": 1.899,
+      "peak": 0.593,
+      "rms": 0.119
+    },
+    {
+      "file": "longevity_elixir_1.ogg",
+      "duration": 1.2,
+      "peak": 0.532,
+      "rms": 0.116
+    },
+    {
+      "file": "longevity_elixir_2.ogg",
+      "duration": 1.265969,
+      "peak": 0.536,
+      "rms": 0.095
+    },
+    {
+      "file": "spirit_spring_1.ogg",
+      "duration": 4.0,
+      "peak": 0.465,
+      "rms": 0.091
+    },
+    {
+      "file": "spirit_spring_2.ogg",
+      "duration": 4.22,
+      "peak": 0.434,
+      "rms": 0.086
+    },
+    {
+      "file": "spirit_spring_3.ogg",
+      "duration": 4.44,
+      "peak": 0.452,
+      "rms": 0.073
+    },
+    {
+      "file": "elysium_wind_1.ogg",
+      "duration": 4.4,
+      "peak": 0.436,
+      "rms": 0.08
+    },
+    {
+      "file": "elysium_wind_2.ogg",
+      "duration": 4.642,
+      "peak": 0.408,
+      "rms": 0.07
+    },
+    {
+      "file": "avalon_mist_1.ogg",
+      "duration": 4.7,
+      "peak": 0.394,
+      "rms": 0.074
+    },
+    {
+      "file": "avalon_mist_2.ogg",
+      "duration": 4.9585,
+      "peak": 0.41,
+      "rms": 0.078
+    },
+    {
+      "file": "kunlun_thermal_1.ogg",
+      "duration": 3.8,
+      "peak": 0.428,
+      "rms": 0.08
+    },
+    {
+      "file": "kunlun_thermal_2.ogg",
+      "duration": 4.008969,
+      "peak": 0.408,
+      "rms": 0.081
+    },
+    {
+      "file": "olympus_wind_1.ogg",
+      "duration": 4.5,
+      "peak": 0.467,
+      "rms": 0.085
+    },
+    {
+      "file": "olympus_wind_2.ogg",
+      "duration": 4.7475,
+      "peak": 0.492,
+      "rms": 0.078
+    },
+    {
+      "file": "river_rapids_1.ogg",
+      "duration": 3.7,
+      "peak": 0.58,
+      "rms": 0.103
+    },
+    {
+      "file": "river_rapids_2.ogg",
+      "duration": 3.903469,
+      "peak": 0.553,
+      "rms": 0.103
+    },
+    {
+      "file": "river_rapids_3.ogg",
+      "duration": 4.107,
+      "peak": 0.545,
+      "rms": 0.105
+    },
+    {
+      "file": "river_cascade_1.ogg",
+      "duration": 4.4,
+      "peak": 0.649,
+      "rms": 0.14
+    },
+    {
+      "file": "river_cascade_2.ogg",
+      "duration": 4.642,
+      "peak": 0.707,
+      "rms": 0.141
+    },
+    {
+      "file": "river_cascade_3.ogg",
+      "duration": 4.884,
+      "peak": 0.716,
+      "rms": 0.136
+    },
+    {
+      "file": "lake_seiche_1.ogg",
+      "duration": 2.5,
+      "peak": 0.502,
+      "rms": 0.08
+    },
+    {
+      "file": "lake_seiche_2.ogg",
+      "duration": 2.637469,
+      "peak": 0.475,
+      "rms": 0.082
+    },
+    {
+      "file": "lake_seiche_3.ogg",
+      "duration": 2.775,
+      "peak": 0.505,
+      "rms": 0.083
+    }
+  ]
+}

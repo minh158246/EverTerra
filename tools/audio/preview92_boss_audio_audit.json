@@ -1,0 +1,1106 @@
+{
+  "boss.encounter.chronos.clockwork_judgment.cast": {
+    "asset": "boss_encounter/chronos/clockwork_judgment_cast",
+    "duration": 1.18,
+    "peak_dbfs": -7.2,
+    "rms_dbfs": -19.57,
+    "hash": "0494ec266909452e9af7823e261852f916b69cf5e93f99869e628f3372daca7e",
+    "bytes": 15611
+  },
+  "boss.encounter.chronos.clockwork_judgment.impact": {
+    "asset": "boss_encounter/chronos/clockwork_judgment_impact",
+    "duration": 0.826,
+    "peak_dbfs": -4.15,
+    "rms_dbfs": -16.13,
+    "hash": "a8e3ba266be2fe0e40ba3e438da1a87ea63951051bda8da69cb2912719be8108",
+    "bytes": 12143
+  },
+  "boss.encounter.chronos.clockwork_judgment.after": {
+    "asset": "boss_encounter/chronos/clockwork_judgment_after",
+    "duration": 0.616,
+    "peak_dbfs": -9.24,
+    "rms_dbfs": -20.85,
+    "hash": "6bddd7a3a39d1b4280c43568df133ba858b761ef1249f8fd8d825b7cf05f7717",
+    "bytes": 9965
+  },
+  "boss.encounter.chronos.clockwork_judgment.lock": {
+    "asset": "boss_encounter/chronos/clockwork_judgment_lock",
+    "duration": 0.311,
+    "peak_dbfs": -7.13,
+    "rms_dbfs": -19.84,
+    "hash": "79788b196ca5dd40ab7485542fb33caf1820347ed69f749d6c3d3a5ecc1b4002",
+    "bytes": 7551
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.cast": {
+    "asset": "boss_encounter/chronos/hourglass_cataclysm_cast",
+    "duration": 1.56,
+    "peak_dbfs": -8.05,
+    "rms_dbfs": -19.68,
+    "hash": "2c5afacb8718ef8c0dbc745ac38525d4cba34e6f0d1205e9c8f04cd22418c6ea",
+    "bytes": 18912
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.impact": {
+    "asset": "boss_encounter/chronos/hourglass_cataclysm_impact",
+    "duration": 1.02,
+    "peak_dbfs": -1.49,
+    "rms_dbfs": -16.63,
+    "hash": "bf68c357f3f3896a729feee510c784e82376cb324a64fc4481e884d65b5e000e",
+    "bytes": 14234
+  },
+  "boss.encounter.chronos.hourglass_cataclysm.after": {
+    "asset": "boss_encounter/chronos/hourglass_cataclysm_after",
+    "duration": 1.016,
+    "peak_dbfs": -5.53,
+    "rms_dbfs": -20.91,
+    "hash": "a3ff0d2d6b23c517bacf84422e4daf769c3d67b174e58200d805219dd812159c",
+    "bytes": 14632
+  },
+  "boss.encounter.chronos.reversal_domain.cast": {
+    "asset": "boss_encounter/chronos/reversal_domain_cast",
+    "duration": 1.72,
+    "peak_dbfs": -8.23,
+    "rms_dbfs": -19.56,
+    "hash": "388722636df6ef3f8cb027dd1766d6eb84dadd0cb8cf929954627b4e7729a36d",
+    "bytes": 18844
+  },
+  "boss.encounter.chronos.reversal_domain.impact": {
+    "asset": "boss_encounter/chronos/reversal_domain_impact",
+    "duration": 0.906,
+    "peak_dbfs": -6.2,
+    "rms_dbfs": -16.16,
+    "hash": "2a7863f89a376c4451b23fa93968e5d4ca522586d8d5b35dcba42338e15dd23f",
+    "bytes": 11900
+  },
+  "boss.encounter.chronos.reversal_domain.after": {
+    "asset": "boss_encounter/chronos/reversal_domain_after",
+    "duration": 1.08,
+    "peak_dbfs": -9.17,
+    "rms_dbfs": -20.89,
+    "hash": "4cf5e92be998f2c05bffddc3340ad07c370545ba01eeb0934e405cfd86cb9e56",
+    "bytes": 13602
+  },
+  "boss.encounter.chronos.broken_timeline.cast": {
+    "asset": "boss_encounter/chronos/broken_timeline_cast",
+    "duration": 1.58,
+    "peak_dbfs": -2.68,
+    "rms_dbfs": -19.67,
+    "hash": "690c1e7f46632e509760557e02f5ba548d2b95cd5c900b6e8aef10f9a3735f6b",
+    "bytes": 19226
+  },
+  "boss.encounter.chronos.broken_timeline.impact": {
+    "asset": "boss_encounter/chronos/broken_timeline_impact",
+    "duration": 0.876,
+    "peak_dbfs": -7.41,
+    "rms_dbfs": -16.16,
+    "hash": "af1cd15f3f5321906addf63609f7e7a88bee9e1a2b9e89004356163f576274d6",
+    "bytes": 12418
+  },
+  "boss.encounter.chronos.broken_timeline.after": {
+    "asset": "boss_encounter/chronos/broken_timeline_after",
+    "duration": 0.746,
+    "peak_dbfs": -5.19,
+    "rms_dbfs": -20.91,
+    "hash": "c3462b7ec64a71377c255928c3dd0bac4b6d0ff6a924052d17eef72eb3e8d40e",
+    "bytes": 12006
+  },
+  "boss.encounter.chronos.cosmic_time_rift.cast": {
+    "asset": "boss_encounter/chronos/cosmic_time_rift_cast",
+    "duration": 1.86,
+    "peak_dbfs": -10.34,
+    "rms_dbfs": -19.56,
+    "hash": "3c0f5747832ac4ec0370056ec843fd4f102386802f25c0bec4ee53b4be503295",
+    "bytes": 20241
+  },
+  "boss.encounter.chronos.cosmic_time_rift.impact": {
+    "asset": "boss_encounter/chronos/cosmic_time_rift_impact",
+    "duration": 1.15,
+    "peak_dbfs": -4.75,
+    "rms_dbfs": -16.2,
+    "hash": "af45c1b9c0ed25c0058597de9ad514544de381893c19997428c395c55610efeb",
+    "bytes": 13998
+  },
+  "boss.encounter.chronos.cosmic_time_rift.after": {
+    "asset": "boss_encounter/chronos/cosmic_time_rift_after",
+    "duration": 1.02,
+    "peak_dbfs": -8.11,
+    "rms_dbfs": -20.89,
+    "hash": "14b7a81c394b80bc54cbf658c7f449eb79378e8d207a4a97f8da8877ca23a9d4",
+    "bytes": 13558
+  },
+  "boss.encounter.chronos.absolute_time_zero.cast": {
+    "asset": "boss_encounter/chronos/absolute_time_zero_cast",
+    "duration": 3.05,
+    "peak_dbfs": -10.09,
+    "rms_dbfs": -19.54,
+    "hash": "c16aaac604e5a7addf86777eda309255c17924f857ffa9bddec0e3e4687e990b",
+    "bytes": 30959
+  },
+  "boss.encounter.chronos.absolute_time_zero.impact": {
+    "asset": "boss_encounter/chronos/absolute_time_zero_impact",
+    "duration": 1.66,
+    "peak_dbfs": -4.07,
+    "rms_dbfs": -16.17,
+    "hash": "fd7e4dc2869c2ee978aed62f3f1f96dc3960e47759f869c84a9d4820ee62269e",
+    "bytes": 20054
+  },
+  "boss.encounter.chronos.absolute_time_zero.after": {
+    "asset": "boss_encounter/chronos/absolute_time_zero_after",
+    "duration": 1.3,
+    "peak_dbfs": -4.63,
+    "rms_dbfs": -20.92,
+    "hash": "30acdbc11adfffbe74c8d6bbf398a0f0da692875c16538e3b44b07a3075316d7",
+    "bytes": 16904
+  },
+  "boss.encounter.chronos.age_erasure.cast": {
+    "asset": "boss_encounter/chronos/age_erasure_cast",
+    "duration": 1.25,
+    "peak_dbfs": -8.27,
+    "rms_dbfs": -19.65,
+    "hash": "83b33b46f372a0c71b41e92c893082f93b529ecf942106a12a1c4df46a2427f5",
+    "bytes": 15397
+  },
+  "boss.encounter.chronos.age_erasure.impact": {
+    "asset": "boss_encounter/chronos/age_erasure_impact",
+    "duration": 0.726,
+    "peak_dbfs": -1.89,
+    "rms_dbfs": -16.21,
+    "hash": "fb0fb0b104a09683e15f5c35782255236ce02d3479ce41504794b78d4eda94b5",
+    "bytes": 10923
+  },
+  "boss.encounter.chronos.age_erasure.after": {
+    "asset": "boss_encounter/chronos/age_erasure_after",
+    "duration": 0.906,
+    "peak_dbfs": -5.95,
+    "rms_dbfs": -20.9,
+    "hash": "fdba3dd01af2dac01608260ba3ef5d544f352ee87103fea1a70ac47858e4a462",
+    "bytes": 13768
+  },
+  "boss.encounter.chronos.infinite_loop.cast": {
+    "asset": "boss_encounter/chronos/infinite_loop_cast",
+    "duration": 1.06,
+    "peak_dbfs": -10.67,
+    "rms_dbfs": -19.55,
+    "hash": "411ea119a9f38936f180eb9a94be05f96f5a8d5639c17b78c0a2801f615a731e",
+    "bytes": 13421
+  },
+  "boss.encounter.chronos.infinite_loop.impact": {
+    "asset": "boss_encounter/chronos/infinite_loop_impact",
+    "duration": 0.85,
+    "peak_dbfs": -1.84,
+    "rms_dbfs": -16.34,
+    "hash": "92b24b60b0623fbea8470fbb27f26dad3ffff842c6fbf1306155f44afd156201",
+    "bytes": 11984
+  },
+  "boss.encounter.chronos.infinite_loop.after": {
+    "asset": "boss_encounter/chronos/infinite_loop_after",
+    "duration": 0.796,
+    "peak_dbfs": -9.66,
+    "rms_dbfs": -20.85,
+    "hash": "97d3d7553e0c04fe8fd31f8204a42089d029929cd159d26cf62c0f481077fe0b",
+    "bytes": 11687
+  },
+  "boss.encounter.chronos.chrono_eclipse.cast": {
+    "asset": "boss_encounter/chronos/chrono_eclipse_cast",
+    "duration": 1.74,
+    "peak_dbfs": -12.75,
+    "rms_dbfs": -19.54,
+    "hash": "5c12de77ebca140c6e8a4212c6e264a4040b734a5ea7789cd13c32d38dfba7c1",
+    "bytes": 18758
+  },
+  "boss.encounter.chronos.chrono_eclipse.impact": {
+    "asset": "boss_encounter/chronos/chrono_eclipse_impact",
+    "duration": 1.1,
+    "peak_dbfs": -4.5,
+    "rms_dbfs": -16.16,
+    "hash": "cfff858f5c8c29cee5785b1d62c3fafb3a0f20ea093c66dd2fc8e42ce44dc58b",
+    "bytes": 14616
+  },
+  "boss.encounter.chronos.chrono_eclipse.after": {
+    "asset": "boss_encounter/chronos/chrono_eclipse_after",
+    "duration": 1.14,
+    "peak_dbfs": -8.08,
+    "rms_dbfs": -20.88,
+    "hash": "57734c846db55d98aa93c8c4bb3ffee7c549ff2d25fc957b9fefc2d41c8a0671",
+    "bytes": 15013
+  },
+  "boss.encounter.chaos.primordial_genesis.cast": {
+    "asset": "boss_encounter/chaos/primordial_genesis_cast",
+    "duration": 1.35,
+    "peak_dbfs": -6.63,
+    "rms_dbfs": -19.56,
+    "hash": "ab229eebddaf0c2dbc1ec7208e1e7cbaecf3bd9c21f02cdc7f7c3a14a9dd8bdb",
+    "bytes": 16994
+  },
+  "boss.encounter.chaos.primordial_genesis.impact": {
+    "asset": "boss_encounter/chaos/primordial_genesis_impact",
+    "duration": 0.826,
+    "peak_dbfs": -3.02,
+    "rms_dbfs": -16.14,
+    "hash": "7c254929df374bb14ffcd2d2808349e52dc421028fddfcf105b038bc4d4513ec",
+    "bytes": 11914
+  },
+  "boss.encounter.chaos.primordial_genesis.after": {
+    "asset": "boss_encounter/chaos/primordial_genesis_after",
+    "duration": 0.676,
+    "peak_dbfs": -7.98,
+    "rms_dbfs": -20.9,
+    "hash": "2b4906d8b09510cd951d2451e35b4dc41ba0803bf4a27232cbd345954767cf55",
+    "bytes": 11219
+  },
+  "boss.encounter.chaos.primordial_genesis.lock": {
+    "asset": "boss_encounter/chaos/primordial_genesis_lock",
+    "duration": 0.276,
+    "peak_dbfs": -7.02,
+    "rms_dbfs": -19.85,
+    "hash": "05a8d174ffade80dfa8bf226c483d6d04783c7305197345189adc27e576d97cb",
+    "bytes": 7326
+  },
+  "boss.encounter.chaos.celestial_ruin.cast": {
+    "asset": "boss_encounter/chaos/celestial_ruin_cast",
+    "duration": 1.48,
+    "peak_dbfs": -9.13,
+    "rms_dbfs": -19.58,
+    "hash": "350d1317961980e04d3e233e85c9732a6e210dc139d227677531b053259194f3",
+    "bytes": 16987
+  },
+  "boss.encounter.chaos.celestial_ruin.impact": {
+    "asset": "boss_encounter/chaos/celestial_ruin_impact",
+    "duration": 0.576,
+    "peak_dbfs": -5.39,
+    "rms_dbfs": -16.14,
+    "hash": "aeb0f9bc8e2171538a4584b9a90c5e17be3c4592861445459f66966c68b35acf",
+    "bytes": 9352
+  },
+  "boss.encounter.chaos.celestial_ruin.after": {
+    "asset": "boss_encounter/chaos/celestial_ruin_after",
+    "duration": 0.626,
+    "peak_dbfs": -8.18,
+    "rms_dbfs": -20.87,
+    "hash": "c2a5a3167bbc50e03ac0c6caddc03319208061dda2ad4d3450deb4cc4aa9cfce",
+    "bytes": 10207
+  },
+  "boss.encounter.chaos.celestial_ruin.lock": {
+    "asset": "boss_encounter/chaos/celestial_ruin_lock",
+    "duration": 0.311,
+    "peak_dbfs": -7.63,
+    "rms_dbfs": -19.84,
+    "hash": "37108148195e413a490a8f981ef51b12b50db2ef474d040d022aee083357ee5d",
+    "bytes": 7670
+  },
+  "boss.encounter.chaos.unstable_creation.cast": {
+    "asset": "boss_encounter/chaos/unstable_creation_cast",
+    "duration": 1.46,
+    "peak_dbfs": -8.88,
+    "rms_dbfs": -19.61,
+    "hash": "9f52738cb9256c3d255518c2253fc877f0547df7506ef66dabeca7ebc5e3c5f1",
+    "bytes": 16864
+  },
+  "boss.encounter.chaos.unstable_creation.impact": {
+    "asset": "boss_encounter/chaos/unstable_creation_impact",
+    "duration": 0.806,
+    "peak_dbfs": -1.55,
+    "rms_dbfs": -16.23,
+    "hash": "425b378530303a4017f2d247449dfa6f960d7714ad77de4107fbdf3800157c21",
+    "bytes": 12106
+  },
+  "boss.encounter.chaos.unstable_creation.after": {
+    "asset": "boss_encounter/chaos/unstable_creation_after",
+    "duration": 0.686,
+    "peak_dbfs": -7.53,
+    "rms_dbfs": -20.9,
+    "hash": "b32d8f8c33af7ce848a943088c3a48ff0593007f44e6ff212e2fa34e00b557b8",
+    "bytes": 11207
+  },
+  "boss.encounter.chaos.unstable_creation.lock": {
+    "asset": "boss_encounter/chaos/unstable_creation_lock",
+    "duration": 0.346,
+    "peak_dbfs": -6.56,
+    "rms_dbfs": -19.85,
+    "hash": "9059c7308db00f1fb7153bdff384e2c10a3546ee51fe26840a9d9e9db19a379c",
+    "bytes": 7820
+  },
+  "boss.encounter.chaos.primordial_pulse.cast": {
+    "asset": "boss_encounter/chaos/primordial_pulse_cast",
+    "duration": 1.1,
+    "peak_dbfs": -8.01,
+    "rms_dbfs": -19.56,
+    "hash": "64710061186eed30f35cc17b9e8da92cf28fced33efdec7f8e9679148cf278cd",
+    "bytes": 13514
+  },
+  "boss.encounter.chaos.primordial_pulse.impact": {
+    "asset": "boss_encounter/chaos/primordial_pulse_impact",
+    "duration": 0.756,
+    "peak_dbfs": -4.68,
+    "rms_dbfs": -16.14,
+    "hash": "c9229d6e21355a5fc04d63f659e2d1b33947614e45919397b3c2479f7d676983",
+    "bytes": 11535
+  },
+  "boss.encounter.chaos.primordial_pulse.after": {
+    "asset": "boss_encounter/chaos/primordial_pulse_after",
+    "duration": 0.606,
+    "peak_dbfs": -9.01,
+    "rms_dbfs": -20.87,
+    "hash": "da3d007ca170674d0599122b821a33804d29d5c382356fc758d236ad94c59e52",
+    "bytes": 9229
+  },
+  "boss.encounter.chaos.eightfold_chaos.cast": {
+    "asset": "boss_encounter/chaos/eightfold_chaos_cast",
+    "duration": 1.29,
+    "peak_dbfs": -10.81,
+    "rms_dbfs": -19.57,
+    "hash": "f83870d13c3bc105eb9b7b0beda10bb60fa723bb731d3460f204ee58b5e8df80",
+    "bytes": 15242
+  },
+  "boss.encounter.chaos.eightfold_chaos.impact": {
+    "asset": "boss_encounter/chaos/eightfold_chaos_impact",
+    "duration": 0.816,
+    "peak_dbfs": -4.46,
+    "rms_dbfs": -16.11,
+    "hash": "f9b9f2783b4cffca0cba1dc8b607f3223e929d557669670d8025dab7f37951ec",
+    "bytes": 11852
+  },
+  "boss.encounter.chaos.eightfold_chaos.after": {
+    "asset": "boss_encounter/chaos/eightfold_chaos_after",
+    "duration": 0.816,
+    "peak_dbfs": -7.7,
+    "rms_dbfs": -20.88,
+    "hash": "5dd99d52764788df800c3b531ac54d5dad681d5d97e4ee4a2090e62c2d87dee8",
+    "bytes": 11537
+  },
+  "boss.encounter.chaos.genesis_cataclysm.cast": {
+    "asset": "boss_encounter/chaos/genesis_cataclysm_cast",
+    "duration": 2.52,
+    "peak_dbfs": -11.57,
+    "rms_dbfs": -19.55,
+    "hash": "51d4f5b0110033965633b00a093ec82ff8764c916763109e593e9c171720f57a",
+    "bytes": 26685
+  },
+  "boss.encounter.chaos.genesis_cataclysm.impact": {
+    "asset": "boss_encounter/chaos/genesis_cataclysm_impact",
+    "duration": 1.18,
+    "peak_dbfs": -2.56,
+    "rms_dbfs": -16.17,
+    "hash": "a87aeab2fb084edff88a1b3484668a2c1bbd5f53ce10cb039c76749912dc5494",
+    "bytes": 15314
+  },
+  "boss.encounter.chaos.genesis_cataclysm.after": {
+    "asset": "boss_encounter/chaos/genesis_cataclysm_after",
+    "duration": 1.03,
+    "peak_dbfs": -7.34,
+    "rms_dbfs": -20.92,
+    "hash": "fd4c8b6591a8a586e7cd3af77273cb96af8bcd3a0c2f850e6553c08c88886905",
+    "bytes": 14243
+  },
+  "boss.encounter.chaos.genesis_cataclysm.lock": {
+    "asset": "boss_encounter/chaos/genesis_cataclysm_lock",
+    "duration": 0.311,
+    "peak_dbfs": -6.94,
+    "rms_dbfs": -19.83,
+    "hash": "b80a34087ed7b10178b88240f766eb6c15511a4de1419a967ecfb9c82099aafd",
+    "bytes": 7682
+  },
+  "boss.encounter.chaos.reality_fracture.cast": {
+    "asset": "boss_encounter/chaos/reality_fracture_cast",
+    "duration": 1.43,
+    "peak_dbfs": -9.96,
+    "rms_dbfs": -19.58,
+    "hash": "630ff453da52d42eea7e3784dea8d4a830f93882b14856ba3588ac805a7f0ca1",
+    "bytes": 25166
+  },
+  "boss.encounter.chaos.reality_fracture.impact": {
+    "asset": "boss_encounter/chaos/reality_fracture_impact",
+    "duration": 0.676,
+    "peak_dbfs": -1.58,
+    "rms_dbfs": -16.23,
+    "hash": "cb7e0c191f77e2b00ad1b0957a7b888127dfc7df498f78e09c6629c2c3fc905a",
+    "bytes": 11100
+  },
+  "boss.encounter.chaos.reality_fracture.after": {
+    "asset": "boss_encounter/chaos/reality_fracture_after",
+    "duration": 0.646,
+    "peak_dbfs": -4.85,
+    "rms_dbfs": -20.9,
+    "hash": "994a766054d02e0408dd91a141051ad276410d3f35fd681e0b7bf1f97bd71455",
+    "bytes": 10823
+  },
+  "boss.encounter.chaos.reality_fracture.lock": {
+    "asset": "boss_encounter/chaos/reality_fracture_lock",
+    "duration": 0.346,
+    "peak_dbfs": -6.83,
+    "rms_dbfs": -19.91,
+    "hash": "04d2880a9372372bea31bc4d2d66dc35d60e5ed38600f26dfdab9809c7476120",
+    "bytes": 7907
+  },
+  "boss.encounter.chaos.abyssal_singularity.cast": {
+    "asset": "boss_encounter/chaos/abyssal_singularity_cast",
+    "duration": 2.05,
+    "peak_dbfs": -8.86,
+    "rms_dbfs": -19.55,
+    "hash": "a57a622fee8430799ce356a4a4664faae91c358f231d0ab4224e22aaea30b7d3",
+    "bytes": 21886
+  },
+  "boss.encounter.chaos.abyssal_singularity.impact": {
+    "asset": "boss_encounter/chaos/abyssal_singularity_impact",
+    "duration": 1.43,
+    "peak_dbfs": -4.94,
+    "rms_dbfs": -16.16,
+    "hash": "e49349c4139f0bc8f57264ae41b5708e4ffe716c5fad98c719f4814c23266e60",
+    "bytes": 16465
+  },
+  "boss.encounter.chaos.abyssal_singularity.after": {
+    "asset": "boss_encounter/chaos/abyssal_singularity_after",
+    "duration": 1.28,
+    "peak_dbfs": -10.27,
+    "rms_dbfs": -20.89,
+    "hash": "9e0b523304bb15f6feae4665dd5bcb3360db7a7870c256e9f86e61199193a007",
+    "bytes": 14993
+  },
+  "boss.encounter.chaos.dimensional_inversion.cast": {
+    "asset": "boss_encounter/chaos/dimensional_inversion_cast",
+    "duration": 1.62,
+    "peak_dbfs": -7.91,
+    "rms_dbfs": -19.55,
+    "hash": "5117be003f926df0d5f25560089be6f04bbeb31a62c91a9c6bb7307c625953c9",
+    "bytes": 18226
+  },
+  "boss.encounter.chaos.dimensional_inversion.impact": {
+    "asset": "boss_encounter/chaos/dimensional_inversion_impact",
+    "duration": 0.886,
+    "peak_dbfs": -6.32,
+    "rms_dbfs": -16.13,
+    "hash": "0a31a72ce18293bc8943547026bde106fdf861eda4ef5f03aef8820072fd2dbe",
+    "bytes": 12582
+  },
+  "boss.encounter.chaos.dimensional_inversion.after": {
+    "asset": "boss_encounter/chaos/dimensional_inversion_after",
+    "duration": 0.83,
+    "peak_dbfs": -9.12,
+    "rms_dbfs": -21.05,
+    "hash": "12d0f9e1d461c7411a3eed7b139990c14d5d1ff7466373d9af620791dfb58d8b",
+    "bytes": 11247
+  },
+  "boss.encounter.chaos.dimensional_inversion.lock": {
+    "asset": "boss_encounter/chaos/dimensional_inversion_lock",
+    "duration": 0.276,
+    "peak_dbfs": -6.95,
+    "rms_dbfs": -19.79,
+    "hash": "f0fa26fbb7b74000d29b0d8205ab084566237e84bb4452f06d0ee19baf86ff14",
+    "bytes": 7289
+  },
+  "boss.encounter.chaos.spatial_cataclysm.cast": {
+    "asset": "boss_encounter/chaos/spatial_cataclysm_cast",
+    "duration": 2.3,
+    "peak_dbfs": -10.79,
+    "rms_dbfs": -19.57,
+    "hash": "1c9095c2ccae41cbe4a3e4e0cc57e5fae53b85fd68f5e76b15a31b18c23ec7d1",
+    "bytes": 24211
+  },
+  "boss.encounter.chaos.spatial_cataclysm.impact": {
+    "asset": "boss_encounter/chaos/spatial_cataclysm_impact",
+    "duration": 1.08,
+    "peak_dbfs": -5.47,
+    "rms_dbfs": -16.18,
+    "hash": "9bec3567c5360c13b13bc826a9d81af4efe79a5021efc745ff9d1a17a2a17a72",
+    "bytes": 14734
+  },
+  "boss.encounter.chaos.spatial_cataclysm.after": {
+    "asset": "boss_encounter/chaos/spatial_cataclysm_after",
+    "duration": 0.956,
+    "peak_dbfs": -8.26,
+    "rms_dbfs": -20.85,
+    "hash": "0e39b7cb0da06a4cced80602854b75f9a10a9620791d0c27b8e410a80457e2d6",
+    "bytes": 12876
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.cast": {
+    "asset": "boss_encounter/chaos/mirror_of_possibilities_cast",
+    "duration": 1.76,
+    "peak_dbfs": -5.24,
+    "rms_dbfs": -19.64,
+    "hash": "16e54f05f5f22540d53399f402b51ed740252ca336b178b0c59dab2c1e411395",
+    "bytes": 20146
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.impact": {
+    "asset": "boss_encounter/chaos/mirror_of_possibilities_impact",
+    "duration": 0.906,
+    "peak_dbfs": -3.46,
+    "rms_dbfs": -19.61,
+    "hash": "92b4ff38751f3d020e592f8c33dae2a5b0956e0ba09399936db993fe633f936a",
+    "bytes": 13120
+  },
+  "boss.encounter.chaos.mirror_of_possibilities.after": {
+    "asset": "boss_encounter/chaos/mirror_of_possibilities_after",
+    "duration": 0.846,
+    "peak_dbfs": -7.25,
+    "rms_dbfs": -20.98,
+    "hash": "e739810bed7a97dd3b9bfd0ee6b1ab8c047df2b580c005902bd2bc969fb2d15c",
+    "bytes": 12679
+  },
+  "boss.encounter.chaos.world_devourer.cast": {
+    "asset": "boss_encounter/chaos/world_devourer_cast",
+    "duration": 3.0,
+    "peak_dbfs": -9.76,
+    "rms_dbfs": -19.56,
+    "hash": "be9567e04cc60af17e9420231381ca703be00a7fdbc0749dbe471f0b859b1abd",
+    "bytes": 29783
+  },
+  "boss.encounter.chaos.world_devourer.impact": {
+    "asset": "boss_encounter/chaos/world_devourer_impact",
+    "duration": 1.34,
+    "peak_dbfs": -4.36,
+    "rms_dbfs": -16.18,
+    "hash": "c660b4718d730966a0e96e3fb63e4872ba964d52a1ce6a9b805efe41b84ff6c0",
+    "bytes": 15569
+  },
+  "boss.encounter.chaos.world_devourer.after": {
+    "asset": "boss_encounter/chaos/world_devourer_after",
+    "duration": 1.2,
+    "peak_dbfs": -7.9,
+    "rms_dbfs": -20.89,
+    "hash": "82616b87322a3c599409b238c78101012e5bcc6a5e4338b9a79e35395c1c7e77",
+    "bytes": 15264
+  },
+  "boss.encounter.chaos.chaos_sea.cast": {
+    "asset": "boss_encounter/chaos/chaos_sea_cast",
+    "duration": 1.5,
+    "peak_dbfs": -6.96,
+    "rms_dbfs": -19.62,
+    "hash": "703392e25856ccb4d525117f284c13a8acab8d7e4c3a1f7a0c1e584e70849cee",
+    "bytes": 17438
+  },
+  "boss.encounter.chaos.chaos_sea.impact": {
+    "asset": "boss_encounter/chaos/chaos_sea_impact",
+    "duration": 1.14,
+    "peak_dbfs": -2.54,
+    "rms_dbfs": -16.17,
+    "hash": "19df54f197be29f4556b46146ad0842924d6ea8bde1157e70b21707a04a67c69",
+    "bytes": 14152
+  },
+  "boss.encounter.chaos.chaos_sea.after": {
+    "asset": "boss_encounter/chaos/chaos_sea_after",
+    "duration": 1.12,
+    "peak_dbfs": -8.02,
+    "rms_dbfs": -20.97,
+    "hash": "6c7c2081b63897670befafdce751847706470e073f6a06dd802d2323f1b4a288",
+    "bytes": 14208
+  },
+  "boss.encounter.chaos.law_dissolution.cast": {
+    "asset": "boss_encounter/chaos/law_dissolution_cast",
+    "duration": 1.56,
+    "peak_dbfs": -7.58,
+    "rms_dbfs": -19.56,
+    "hash": "9c1a44809fd3a4c2959647e05cf87cfe81603304ea9d5b5479d93233e903ecd3",
+    "bytes": 18344
+  },
+  "boss.encounter.chaos.law_dissolution.impact": {
+    "asset": "boss_encounter/chaos/law_dissolution_impact",
+    "duration": 0.936,
+    "peak_dbfs": -3.76,
+    "rms_dbfs": -20.23,
+    "hash": "966eb7ab33195b870be626d486c6e58650e5bd929bca7eadf413340db5a3d3a8",
+    "bytes": 13394
+  },
+  "boss.encounter.chaos.law_dissolution.after": {
+    "asset": "boss_encounter/chaos/law_dissolution_after",
+    "duration": 0.916,
+    "peak_dbfs": -4.29,
+    "rms_dbfs": -21.02,
+    "hash": "0f669e215b21746063c397ffed1d24f761b4381fcb503a0941126c6c75eb0584",
+    "bytes": 13023
+  },
+  "boss.encounter.chaos.causality_break.cast": {
+    "asset": "boss_encounter/chaos/causality_break_cast",
+    "duration": 1.72,
+    "peak_dbfs": -10.2,
+    "rms_dbfs": -19.55,
+    "hash": "5b90d01e09982cf7e6e17197f8f429feca1cfb92444b62e04b451f83156ec95c",
+    "bytes": 19368
+  },
+  "boss.encounter.chaos.causality_break.impact": {
+    "asset": "boss_encounter/chaos/causality_break_impact",
+    "duration": 0.576,
+    "peak_dbfs": -3.12,
+    "rms_dbfs": -16.19,
+    "hash": "81a381cf68a5c790c6bd44229e538cb2dd29f3dcc61a4b83c8c348746997b9ab",
+    "bytes": 9683
+  },
+  "boss.encounter.chaos.causality_break.after": {
+    "asset": "boss_encounter/chaos/causality_break_after",
+    "duration": 0.716,
+    "peak_dbfs": -9.58,
+    "rms_dbfs": -20.87,
+    "hash": "877b8fbcf1f5fe5c92faced585f1459b9b1d8ead1fe2898477bcbb2c1068111e",
+    "bytes": 10525
+  },
+  "boss.encounter.chaos.causality_break.lock": {
+    "asset": "boss_encounter/chaos/causality_break_lock",
+    "duration": 0.346,
+    "peak_dbfs": -7.21,
+    "rms_dbfs": -19.84,
+    "hash": "d4247a8a2ce11e721e4707743177acc374296ed498d748bca5602cc8bbcc39f8",
+    "bytes": 7864
+  },
+  "boss.encounter.chaos.probability_collapse.cast": {
+    "asset": "boss_encounter/chaos/probability_collapse_cast",
+    "duration": 1.46,
+    "peak_dbfs": -6.61,
+    "rms_dbfs": -19.78,
+    "hash": "9a23d255e51fc84641222047acc87ff890bfeef49e5feae1cf08a7754da210d6",
+    "bytes": 25666
+  },
+  "boss.encounter.chaos.probability_collapse.impact": {
+    "asset": "boss_encounter/chaos/probability_collapse_impact",
+    "duration": 0.956,
+    "peak_dbfs": -5.94,
+    "rms_dbfs": -16.14,
+    "hash": "c479bf044ebbf4665af9635c14b87efb921483bea63aa72b607ce1f82b6b1e2b",
+    "bytes": 12332
+  },
+  "boss.encounter.chaos.probability_collapse.after": {
+    "asset": "boss_encounter/chaos/probability_collapse_after",
+    "duration": 0.826,
+    "peak_dbfs": -3.89,
+    "rms_dbfs": -21.03,
+    "hash": "519df0b9d182603732f89ba904ebe7ac0a86ca5b51340cf0cf0c3ce0d5b17a43",
+    "bytes": 12377
+  },
+  "boss.encounter.chaos.entropy_storm.cast": {
+    "asset": "boss_encounter/chaos/entropy_storm_cast",
+    "duration": 1.64,
+    "peak_dbfs": -7.08,
+    "rms_dbfs": -19.66,
+    "hash": "8e5136b48ea43192df7f4aea9dd4850cae46d8827553e492666a11428b6dc632",
+    "bytes": 18811
+  },
+  "boss.encounter.chaos.entropy_storm.impact": {
+    "asset": "boss_encounter/chaos/entropy_storm_impact",
+    "duration": 0.816,
+    "peak_dbfs": -3.85,
+    "rms_dbfs": -16.3,
+    "hash": "79ea25569e6d17d7cc56f6bb3b9d9425b9b8520124ecf7d696167c10e4097a84",
+    "bytes": 11665
+  },
+  "boss.encounter.chaos.entropy_storm.after": {
+    "asset": "boss_encounter/chaos/entropy_storm_after",
+    "duration": 0.926,
+    "peak_dbfs": -6.33,
+    "rms_dbfs": -20.9,
+    "hash": "cb475ea31ab6d98281b525099530a99f195695adf7fadf95ee4cdbf0e2ce40c7",
+    "bytes": 13982
+  },
+  "boss.encounter.chaos.formless_incarnation.cast": {
+    "asset": "boss_encounter/chaos/formless_incarnation_cast",
+    "duration": 1.92,
+    "peak_dbfs": -9.54,
+    "rms_dbfs": -19.6,
+    "hash": "2a57f9a71a71da4a99a4f40236409ccf8e2eceaf8c0a847d520824187e2b5d16",
+    "bytes": 21045
+  },
+  "boss.encounter.chaos.formless_incarnation.impact": {
+    "asset": "boss_encounter/chaos/formless_incarnation_impact",
+    "duration": 0.906,
+    "peak_dbfs": -1.58,
+    "rms_dbfs": -16.18,
+    "hash": "63309541d990ba708878986918625f15305c8eca53c0c0332b4a2b86e29460c2",
+    "bytes": 12445
+  },
+  "boss.encounter.chaos.formless_incarnation.after": {
+    "asset": "boss_encounter/chaos/formless_incarnation_after",
+    "duration": 0.906,
+    "peak_dbfs": -10.53,
+    "rms_dbfs": -20.91,
+    "hash": "1bf97762132c3fe8690331993ececa31010546763249d11146ee479f112680d2",
+    "bytes": 12349
+  },
+  "boss.encounter.chaos.formless_incarnation.lock": {
+    "asset": "boss_encounter/chaos/formless_incarnation_lock",
+    "duration": 0.311,
+    "peak_dbfs": -7.14,
+    "rms_dbfs": -19.85,
+    "hash": "ae182f66b75da9a31827eab6d3038c5157669fe9d1c65c22c6e5a76f83d7124b",
+    "bytes": 7580
+  },
+  "boss.encounter.chaos.return_to_origin.cast": {
+    "asset": "boss_encounter/chaos/return_to_origin_cast",
+    "duration": 2.65,
+    "peak_dbfs": -8.98,
+    "rms_dbfs": -19.55,
+    "hash": "3e208940595901b742cf5bffaa71baa81ac9473b0db11bc4b311b74e73e6a4b9",
+    "bytes": 26654
+  },
+  "boss.encounter.chaos.return_to_origin.impact": {
+    "asset": "boss_encounter/chaos/return_to_origin_impact",
+    "duration": 1.15,
+    "peak_dbfs": -5.98,
+    "rms_dbfs": -16.15,
+    "hash": "0d38ebba24c4a3acde78afd247809a1690bf4486ea6a085c9e3c2e1f11c60929",
+    "bytes": 14830
+  },
+  "boss.encounter.chaos.return_to_origin.after": {
+    "asset": "boss_encounter/chaos/return_to_origin_after",
+    "duration": 1.13,
+    "peak_dbfs": -9.18,
+    "rms_dbfs": -20.89,
+    "hash": "83c1a7d45f4035cd5756f64ca21d82fa09886eaf40e48ef99bf2dcc58593f503",
+    "bytes": 12368
+  },
+  "boss.encounter.chaos.void_bloom.cast": {
+    "asset": "boss_encounter/chaos/void_bloom_cast",
+    "duration": 1.75,
+    "peak_dbfs": -6.42,
+    "rms_dbfs": -19.56,
+    "hash": "4ace19ff3555cc58ee5d3eeb6716ef0096f45a93968181a7a2c73adaafa9cb1f",
+    "bytes": 20546
+  },
+  "boss.encounter.chaos.void_bloom.impact": {
+    "asset": "boss_encounter/chaos/void_bloom_impact",
+    "duration": 0.716,
+    "peak_dbfs": -2.83,
+    "rms_dbfs": -16.2,
+    "hash": "67e60d3b6905c9dc0c19170308d318f2cc9ff45b19f37b69eb60452a0fea52fe",
+    "bytes": 11273
+  },
+  "boss.encounter.chaos.void_bloom.after": {
+    "asset": "boss_encounter/chaos/void_bloom_after",
+    "duration": 0.756,
+    "peak_dbfs": -7.9,
+    "rms_dbfs": -20.88,
+    "hash": "25432e4ea13a077079ece22480ff8c4943619134d7f1e7690030ff6c7391c409",
+    "bytes": 11766
+  },
+  "boss.encounter.chaos.void_bloom.lock": {
+    "asset": "boss_encounter/chaos/void_bloom_lock",
+    "duration": 0.381,
+    "peak_dbfs": -7.12,
+    "rms_dbfs": -19.84,
+    "hash": "e5fd84e6fa6760d45efa1ce7f7e31a940a3cd390e39fba9f0fd25248fd70f390",
+    "bytes": 8323
+  },
+  "boss.encounter.chaos.primordial_convergence.cast": {
+    "asset": "boss_encounter/chaos/primordial_convergence_cast",
+    "duration": 2.38,
+    "peak_dbfs": -8.4,
+    "rms_dbfs": -19.57,
+    "hash": "1a4b62bfe33a478377ca3abb4af30201a2e29db9eecda979a4c288d7691d70c9",
+    "bytes": 24510
+  },
+  "boss.encounter.chaos.primordial_convergence.impact": {
+    "asset": "boss_encounter/chaos/primordial_convergence_impact",
+    "duration": 1.22,
+    "peak_dbfs": -4.0,
+    "rms_dbfs": -16.18,
+    "hash": "f054ed8895e225cbe03379509bda0bd8df33dae1794119b94e49dde16fd8dcf3",
+    "bytes": 15823
+  },
+  "boss.encounter.chaos.primordial_convergence.after": {
+    "asset": "boss_encounter/chaos/primordial_convergence_after",
+    "duration": 1.15,
+    "peak_dbfs": -7.71,
+    "rms_dbfs": -20.9,
+    "hash": "9a265fe2071cb0ee4fbc97a6d2c23f341fa31aed0ecf31d8c77a450597b95dd5",
+    "bytes": 15148
+  },
+  "boss.encounter.chaos.annihilation_of_laws.cast": {
+    "asset": "boss_encounter/chaos/annihilation_of_laws_cast",
+    "duration": 2.25,
+    "peak_dbfs": -10.1,
+    "rms_dbfs": -19.55,
+    "hash": "6ba5d37b9298afbe45d6430eead4e4573d4ea753c45a4456ae96413bc5ffb87e",
+    "bytes": 24044
+  },
+  "boss.encounter.chaos.annihilation_of_laws.impact": {
+    "asset": "boss_encounter/chaos/annihilation_of_laws_impact",
+    "duration": 1.12,
+    "peak_dbfs": -1.18,
+    "rms_dbfs": -18.25,
+    "hash": "10f5e1eb4b071d2ca4edbffda597d00526019ccea96d394c6cdd34043923a0eb",
+    "bytes": 14786
+  },
+  "boss.encounter.chaos.annihilation_of_laws.after": {
+    "asset": "boss_encounter/chaos/annihilation_of_laws_after",
+    "duration": 0.936,
+    "peak_dbfs": -4.87,
+    "rms_dbfs": -20.89,
+    "hash": "29a4e57528b913d63fce6d0c72d3eecdf1c7120669fddd415262ce3a19442ac5",
+    "bytes": 13440
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.cast": {
+    "asset": "boss_encounter/chaos/rebirth_of_cosmos_cast",
+    "duration": 2.45,
+    "peak_dbfs": -7.3,
+    "rms_dbfs": -19.55,
+    "hash": "2ec11083cd516b82a5dc729de219e8924b9b382fceb45f1bc82c658c411fb97d",
+    "bytes": 26276
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.impact": {
+    "asset": "boss_encounter/chaos/rebirth_of_cosmos_impact",
+    "duration": 1.21,
+    "peak_dbfs": -2.66,
+    "rms_dbfs": -16.21,
+    "hash": "1e579a710f62ea75cdd8f3d90ab5b117ba4f790b0803fc4db325074d6a95e25c",
+    "bytes": 15603
+  },
+  "boss.encounter.chaos.rebirth_of_cosmos.after": {
+    "asset": "boss_encounter/chaos/rebirth_of_cosmos_after",
+    "duration": 1.24,
+    "peak_dbfs": -7.53,
+    "rms_dbfs": -20.91,
+    "hash": "a49b2db67eb82c811cd72a341c8cd8a17ff91c3f2f0a05072c3d9d58649a47f2",
+    "bytes": 15977
+  },
+  "boss.encounter.chaos.before_existence.cast": {
+    "asset": "boss_encounter/chaos/before_existence_cast",
+    "duration": 3.3,
+    "peak_dbfs": -11.99,
+    "rms_dbfs": -19.54,
+    "hash": "3a9786e47dd5f8fb0e3ac1ba43f018b96ab0e00cdd11e32c9be4f2bd1d4bf1fa",
+    "bytes": 32106
+  },
+  "boss.encounter.chaos.before_existence.impact": {
+    "asset": "boss_encounter/chaos/before_existence_impact",
+    "duration": 1.72,
+    "peak_dbfs": -4.15,
+    "rms_dbfs": -16.15,
+    "hash": "3c4aff95981c6e5cbd1846794d9931c3997512fd2d82b31c5cbdd6369204294e",
+    "bytes": 20257
+  },
+  "boss.encounter.chaos.before_existence.after": {
+    "asset": "boss_encounter/chaos/before_existence_after",
+    "duration": 1.7,
+    "peak_dbfs": -8.49,
+    "rms_dbfs": -20.86,
+    "hash": "f8060783d77b3517b2a1086b479c43264781b84959b1586dd88fbb21facd8d04",
+    "bytes": 19574
+  },
+  "boss.encounter.chaos.before_existence.lock": {
+    "asset": "boss_encounter/chaos/before_existence_lock",
+    "duration": 0.381,
+    "peak_dbfs": -6.14,
+    "rms_dbfs": -19.81,
+    "hash": "dbad5807f4d77cc1543be1b5e6563a53a603e05247fe92e35f6ef555b0e5b087",
+    "bytes": 8279
+  },
+  "boss.encounter.chronos.offering": {
+    "asset": "boss_encounter/chronos/offering",
+    "duration": 0.306,
+    "peak_dbfs": -6.65,
+    "rms_dbfs": -19.51,
+    "hash": "a87ff7106d65a1e9bbd4abbf5b9342a35abf040a038f62a432581740e2a52620",
+    "bytes": 7175
+  },
+  "boss.encounter.chronos.awakening_0": {
+    "asset": "boss_encounter/chronos/awakening_0",
+    "duration": 0.926,
+    "peak_dbfs": -8.79,
+    "rms_dbfs": -19.51,
+    "hash": "f9ae7c43e983904dcec08eb9078a783452e9d5e235a7708a5c1dc9298804a81d",
+    "bytes": 13149
+  },
+  "boss.encounter.chronos.awakening_1": {
+    "asset": "boss_encounter/chronos/awakening_1",
+    "duration": 1.03,
+    "peak_dbfs": -10.4,
+    "rms_dbfs": -19.54,
+    "hash": "2d14ef4fe97b96e9bf9ade53b3fd8570c6ed956da54cb41f647a61ffd7a6f680",
+    "bytes": 13496
+  },
+  "boss.encounter.chronos.awakening_2": {
+    "asset": "boss_encounter/chronos/awakening_2",
+    "duration": 0.906,
+    "peak_dbfs": -6.49,
+    "rms_dbfs": -19.54,
+    "hash": "30f9a736a853e9f7f1c177d1f335422fd68619f95e0d58c42f212a628cb8f22d",
+    "bytes": 12330
+  },
+  "boss.encounter.chronos.awakening_3": {
+    "asset": "boss_encounter/chronos/awakening_3",
+    "duration": 1.07,
+    "peak_dbfs": -7.83,
+    "rms_dbfs": -19.53,
+    "hash": "9fdd7bbb29c3854766cd6cfb332d49858e3943e30b307cd8ebd2896416f78ab5",
+    "bytes": 14366
+  },
+  "boss.encounter.chronos.phase_2": {
+    "asset": "boss_encounter/chronos/phase_2",
+    "duration": 1.03,
+    "peak_dbfs": -7.4,
+    "rms_dbfs": -19.57,
+    "hash": "465eea587fd6b701831e0c0147ee1edfc782f27c8aee8b3124e9cbf529f24c90",
+    "bytes": 14081
+  },
+  "boss.encounter.chronos.phase_3": {
+    "asset": "boss_encounter/chronos/phase_3",
+    "duration": 1.1,
+    "peak_dbfs": -10.36,
+    "rms_dbfs": -19.55,
+    "hash": "e7fe055738491a5ff2f738a4cacfb1057e9bf3555e3f97e662694c71a52cf2d5",
+    "bytes": 13905
+  },
+  "boss.encounter.chronos.phase_4": {
+    "asset": "boss_encounter/chronos/phase_4",
+    "duration": 1.31,
+    "peak_dbfs": -7.7,
+    "rms_dbfs": -19.53,
+    "hash": "affb13c179505c30bcaaea19f06ba706c8b39616ab7e1a68c8ec67baf4db90ca",
+    "bytes": 15928
+  },
+  "boss.encounter.chronos.stagger": {
+    "asset": "boss_encounter/chronos/stagger",
+    "duration": 0.536,
+    "peak_dbfs": -6.13,
+    "rms_dbfs": -19.6,
+    "hash": "f3f056b7772014295ac2f32a6b1b1198da10141cdc8af997874f9c0928c3ab2f",
+    "bytes": 9374
+  },
+  "boss.encounter.chronos.hurt": {
+    "asset": "boss_encounter/chronos/hurt",
+    "duration": 0.266,
+    "peak_dbfs": -8.93,
+    "rms_dbfs": -19.49,
+    "hash": "ff0be38480baddd4b38bb8a655e6b740e4997defc710acabdad3b79beed9c123",
+    "bytes": 6724
+  },
+  "boss.encounter.chronos.death": {
+    "asset": "boss_encounter/chronos/death",
+    "duration": 2.48,
+    "peak_dbfs": -8.91,
+    "rms_dbfs": -19.53,
+    "hash": "6d7ecdee955343df6ef50667b243a71ed71c137bb517004b2118a9b059ed0321",
+    "bytes": 26925
+  },
+  "boss.encounter.chronos.movement": {
+    "asset": "boss_encounter/chronos/movement",
+    "duration": 0.39,
+    "peak_dbfs": -10.6,
+    "rms_dbfs": -19.86,
+    "hash": "cf76b3c4acf9c2c3281b64d890c07e3ebf13b9e19bd797ab2e2ad9433ade1825",
+    "bytes": 7407
+  },
+  "boss.encounter.chronos.shift_depart": {
+    "asset": "boss_encounter/chronos/shift_depart",
+    "duration": 0.476,
+    "peak_dbfs": -8.09,
+    "rms_dbfs": -19.54,
+    "hash": "43bfdc66e16ab8a2feb4a2cbf9d05b7e196c97d6a4b945f96066a75b72b29033",
+    "bytes": 8454
+  },
+  "boss.encounter.chronos.shift_arrive": {
+    "asset": "boss_encounter/chronos/shift_arrive",
+    "duration": 0.436,
+    "peak_dbfs": -10.01,
+    "rms_dbfs": -19.49,
+    "hash": "7194842e1db0060c697068a5e9dec736f151ce37df1aec107ebb423243b14f0f",
+    "bytes": 7991
+  },
+  "boss.encounter.chaos.offering": {
+    "asset": "boss_encounter/chaos/offering",
+    "duration": 0.356,
+    "peak_dbfs": -6.18,
+    "rms_dbfs": -19.54,
+    "hash": "f185bc6ca18a7104acc315be2bbb0cb8288c424aaa8a1ea70bd36ac34afe7e66",
+    "bytes": 7904
+  },
+  "boss.encounter.chaos.awakening_0": {
+    "asset": "boss_encounter/chaos/awakening_0",
+    "duration": 1.48,
+    "peak_dbfs": -9.0,
+    "rms_dbfs": -19.55,
+    "hash": "1fac65425160929657031c04708842b5f0893d8f0d67cad2eb77e86d977f6c06",
+    "bytes": 16819
+  },
+  "boss.encounter.chaos.awakening_1": {
+    "asset": "boss_encounter/chaos/awakening_1",
+    "duration": 1.37,
+    "peak_dbfs": -8.46,
+    "rms_dbfs": -19.54,
+    "hash": "f27562a7d020e3189ab8ef104a8865c152157659b4fb85114fd10e731bd1116c",
+    "bytes": 15799
+  },
+  "boss.encounter.chaos.awakening_2": {
+    "asset": "boss_encounter/chaos/awakening_2",
+    "duration": 1.54,
+    "peak_dbfs": -11.04,
+    "rms_dbfs": -19.54,
+    "hash": "12b66e74bd73f3741ec495ff1283f14c565ae81222d98c80c307d906622c7756",
+    "bytes": 17654
+  },
+  "boss.encounter.chaos.awakening_3": {
+    "asset": "boss_encounter/chaos/awakening_3",
+    "duration": 1.65,
+    "peak_dbfs": -6.83,
+    "rms_dbfs": -19.55,
+    "hash": "8e14617a70c19b47ffaf78d9353c1ae62aa8ea6a5a913f4361bd0cef9602279a",
+    "bytes": 19078
+  },
+  "boss.encounter.chaos.phase_2": {
+    "asset": "boss_encounter/chaos/phase_2",
+    "duration": 1.49,
+    "peak_dbfs": -2.92,
+    "rms_dbfs": -19.59,
+    "hash": "17023ca60f9b159d0d3de31be66600de989bc31155e2fb32a025ed323c517aa4",
+    "bytes": 14218
+  },
+  "boss.encounter.chaos.phase_3": {
+    "asset": "boss_encounter/chaos/phase_3",
+    "duration": 1.78,
+    "peak_dbfs": -8.68,
+    "rms_dbfs": -19.55,
+    "hash": "2883f4bb38382e890d9856aac7a15d3cb919a08a5adaffbd0b2a41eb4b7a7484",
+    "bytes": 19424
+  },
+  "boss.encounter.chaos.phase_4": {
+    "asset": "boss_encounter/chaos/phase_4",
+    "duration": 1.97,
+    "peak_dbfs": -12.39,
+    "rms_dbfs": -19.54,
+    "hash": "ac0b5966f665cd166b9ed9def68732cabaf813cc08585da90987078b43254b3f",
+    "bytes": 20695
+  },
+  "boss.encounter.chaos.stagger": {
+    "asset": "boss_encounter/chaos/stagger",
+    "duration": 0.606,
+    "peak_dbfs": -4.94,
+    "rms_dbfs": -19.58,
+    "hash": "ba04ccb17b4071b85e874508ce8f06c0146a7d2c9c0ba96fa3e45ff3620d13f6",
+    "bytes": 9956
+  },
+  "boss.encounter.chaos.hurt": {
+    "asset": "boss_encounter/chaos/hurt",
+    "duration": 0.306,
+    "peak_dbfs": -7.32,
+    "rms_dbfs": -19.51,
+    "hash": "1abe5da99f2bc0bc2849105c81404c7ef4dd91c19055d594b3adc8a680ef737b",
+    "bytes": 7091
+  },
+  "boss.encounter.chaos.death": {
+    "asset": "boss_encounter/chaos/death",
+    "duration": 3.18,
+    "peak_dbfs": -7.61,
+    "rms_dbfs": -19.53,
+    "hash": "98999e057fb9f35f20a44e9799d030bc4246b529aabfead965e5ea7d969a0a93",
+    "bytes": 31836
+  },
+  "boss.encounter.chaos.movement": {
+    "asset": "boss_encounter/chaos/movement",
+    "duration": 0.566,
+    "peak_dbfs": -9.26,
+    "rms_dbfs": -19.54,
+    "hash": "547d6603cc354b9d126f584395286f06aa2b11b8f652a64cf6c0e35e9dc67dab",
+    "bytes": 9254
+  },
+  "boss.encounter.chaos.shift_depart": {
+    "asset": "boss_encounter/chaos/shift_depart",
+    "duration": 0.776,
+    "peak_dbfs": -10.24,
+    "rms_dbfs": -19.54,
+    "hash": "71ebbf4fc9149881b952f33d0f45b6060e07b6faa217695e2be86bb24e12f68e",
+    "bytes": 11194
+  },
+  "boss.encounter.chaos.shift_arrive": {
+    "asset": "boss_encounter/chaos/shift_arrive",
+    "duration": 0.676,
+    "peak_dbfs": -10.48,
+    "rms_dbfs": -19.5,
+    "hash": "3e59a533902dcc5ccfd499d5d249f0d36dea39eb371e88e39aa657386c3d9b94",
+    "bytes": 9715
+  }
+}

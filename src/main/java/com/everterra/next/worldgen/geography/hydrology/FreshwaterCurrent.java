@@ -428,10 +428,19 @@ public final class FreshwaterCurrent {
                         Direction.getApproximateNearest(cascade.edge().getX() - water.getX(), 0, cascade.edge().getZ() - water.getZ())));
             }
             var impact = cascade.impact();
+            if(player.blockPosition().distSqr(impact)<26*26)
+                com.everterra.next.worldgen.WorldSounds.cascade(level,impact,true);
             double y = impact.getY() + level.getFluidState(impact).getHeight(level, impact) + 0.04;
             level.sendParticles(player, ParticleTypes.SPLASH, false, false,
                     impact.getX() + 0.5, y, impact.getZ() + 0.5, 4, 0.15, 0.04, 0.15, 0.12);
             return true;
+        }
+        if(player.blockPosition().distSqr(water)<22*22){
+            // Reuse the already sampled, loaded river reach in both networking paths.
+            double observedRapid=rapidStrength(level,water,current,RiverWeatherWorld.speed(level,water,current.speed()));
+            if(observedRapid>=.06)com.everterra.next.worldgen.WorldSounds.rapid(level,water,observedRapid);
+            else if(waterStep(level,generator,water,current)!=null)
+                com.everterra.next.worldgen.WorldSounds.cascade(level,water,false);
         }
         return (canAnimateCascade && sendWaterStep(level, player, generator, water, current))
                 || (legacySurface && sendStreak(level, player, water, current, generator, random));

@@ -47,7 +47,8 @@ public final class OlympianLegendarySkills {
     }
     public static void hit(ServerLevel l,ServerPlayer p,LivingEntity target,ItemStack stack,int kind,int charge){
         if(kind<ZEUS||kind>HADES||!valid(p,target))return;
-        if(kind==HADES)mark(l,p,target,200);
+        if(kind==HADES){mark(l,p,target,200);LegendarySounds.play(l,mid(target),"hades.bident_hit",.78f);}
+        else if(kind==POSEIDON)LegendarySounds.play(l,mid(target),"poseidon.trident_hit",.72f);
     }
     public static void kill(ServerLevel l,ServerPlayer p,LivingEntity target,ItemStack stack,int kind){
         if(kind==HADES&&marked(l,p,target)){
@@ -98,8 +99,7 @@ public final class OlympianLegendarySkills {
             int strikes=4+charge;
             Map<UUID,Integer> hitCounts=new HashMap<>();
             visual(l,p,ZEUS,1,center,DOWN,radius,12+strikes*7);
-            cue(l,p.position(),SoundEvents.BEACON_POWER_SELECT,1.3f,.55f);
-            cue(l,center,SoundEvents.LIGHTNING_BOLT_THUNDER,1.3f,.65f);
+            LegendarySounds.play(l,center,"zeus.celestial_storm.cast",1.08f);
             for(int i=0;i<strikes;i++){
                 int index=i;
                 OlympianAbilities.schedule(l,8+i*7,()->skyStrike(l,p,center,radius,charge,index,hitCounts));
@@ -114,12 +114,12 @@ public final class OlympianLegendarySkills {
         Vec3 to=end;int steps=Math.clamp((int)Math.ceil(from.distanceTo(to)/2.3),1,14);
         Vec3 axis=to.subtract(from).normalize();
         visual(l,p,ZEUS,0,from,axis,2.15f,9);
-        cue(l,from,SoundEvents.WARDEN_SONIC_CHARGE,.9f,1.15f);
+        LegendarySounds.play(l,from,"zeus.thunderbolt.cast",.95f);
         // Flash the charging weapon first, then release the heavy lance.
         OlympianAbilities.schedule(l,6,()->{
             if(!active(l,p,from))return;
             visual(l,p,ZEUS,2,from,axis,(float)from.distanceTo(to),steps);
-            cue(l,from,SoundEvents.CONDUIT_ATTACK_TARGET,1.4f,.73f);
+            LegendarySounds.play(l,from,"zeus.thunderbolt.release",.9f);
             lance(l,p,stack,from,to,steps,0,new HashSet<>());
         });
         return true;
@@ -132,9 +132,11 @@ public final class OlympianLegendarySkills {
         Vec3 a=from.lerp(to,i/(double)steps),b=from.lerp(to,(i+1)/(double)steps);
         if(!active(l,p,b))return;
         Vec3 d=b.subtract(a).normalize();
+        boolean firstPierceThisSegment=false;
         for(LivingEntity e:nearby(l,p,a.lerp(b,.5),3)){
             if(hit.size()>=6||hit.contains(e.getUUID())||distanceToSegment(mid(e),a,b)>Math.max(1.1,e.getBbWidth()*.72))continue;
             boolean first=hit.isEmpty();hit.add(e.getUUID());
+            if(first){firstPierceThisSegment=true;LegendarySounds.play(l,mid(e),"zeus.thunderbolt.impact",.90f);}
             OlympianAbilities.damage(l,p,e,first?38:27);
             e.igniteForSeconds(5);
             if(e.isInWater())thermalImpact(l,p,mid(e),3.5);
@@ -145,7 +147,7 @@ public final class OlympianLegendarySkills {
             visual(l,p,ZEUS,3,b,d,4.5f,25);
             thermalImpact(l,p,b,5);
             for(LivingEntity e:nearby(l,p,b,5))OlympianAbilities.push(e,e.position().subtract(b),.6,.28);
-            cue(l,b,SoundEvents.LIGHTNING_BOLT_IMPACT,1.45f,.92f);
+            if(!firstPierceThisSegment)LegendarySounds.play(l,b,"zeus.thunderbolt.impact",1.15f);
             // At most two nearby residual arcs, never a second damage to pierced targets.
             int chains=0;
             for(LivingEntity e:nearby(l,p,b,4.0)){
@@ -173,7 +175,8 @@ public final class OlympianLegendarySkills {
         OlympianAbilities.schedule(l,3,()->{
             if(!active(l,p,at))return;
             visual(l,p,ZEUS,3,at,DOWN,2.3f+energy*.18f,18);
-            cue(l,at,SoundEvents.LIGHTNING_BOLT_IMPACT,1.25f,.91f+(index%3)*.07f);
+            LegendarySounds.play(l,at,"zeus.celestial_storm.strike",.92f);
+            if(index==3+energy)LegendarySounds.play(l,at,"zeus.celestial_storm.tail",.82f);
             thermalImpact(l,p,at,4.5+energy*.35);
             int victims=0;
             for(LivingEntity e:nearby(l,p,at,2.9+energy*.12)){
@@ -200,7 +203,7 @@ public final class OlympianLegendarySkills {
             if(l.hasChunkAt(q)&&l.getFluidState(q).is(FluidTags.WATER))wet=true;
         }
         if(!wet)return;
-        cue(l,at,SoundEvents.GENERIC_EXTINGUISH_FIRE,1.4f,.64f);
+        LegendarySounds.steam(l,p,at);
         for(int i=0;i<4;i++){
             final int pulse=i;
             OlympianAbilities.schedule(l,1+i*8,()->{

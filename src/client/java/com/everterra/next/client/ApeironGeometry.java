@@ -60,13 +60,15 @@ final class ApeironGeometry {
             float u=(tx+(corner==0||corner==3?.035f:.965f))/4f;
             float w=(ty+(corner==0||corner==1?.035f:.965f))/4f;
             if(worldMaterial){Vec3 q=p.add(uvOffset); double ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z),s=ay>ax&&ay>az?q.x:ax>az?q.z:q.x,t=ay>ax&&ay>az?q.z:q.y; double su=s*.072+uvTime*.004,tv=t*.072-uvTime*.003;u=(float)((tx+.05+.90*(su-Math.floor(su)))/4);w=(float)((ty+.05+.90*(tv-Math.floor(tv)))/4);}
-            int tint=worldMaterial?glossTint(worldTint(c,tile),tile,sheen(p,n)):materialTint(c,tile),argb=(Math.round(255*Math.clamp(a*opacity,0,1))<<24)|tint;
+            int tint=worldMaterial?glossTint(worldTint(c,tile),tile,sheen(p,n)):materialTint(c,tile);
+            float local=worldMaterial?(float)(.14+.86*ease((p.length()-1.05)/2.65)):1;
+            int argb=(Math.round(255*Math.clamp(a*opacity*local,0,1))<<24)|tint;
             v.addVertex(materialPose,(float)p.x,(float)p.y,(float)p.z).setColor(argb)
                 .setUv(u,w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(materialPose,(float)n.x,(float)n.y,(float)n.z);
         }
         private void materialQuad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int col,int col2,float opacity,float opacity2){
-            int peak=Math.max(col>>16&255,Math.max(col>>8&255,col&255)); int tile=worldMaterial?(peak>=185?10:spellTile(col)):material(col);Vec3 normal=unit(b.subtract(a).cross(d.subtract(a)));
+            int peak=Math.max(col>>16&255,Math.max(col>>8&255,col&255)); int tile=worldMaterial?(peak>=195?10:spellTile(col)):material(col);Vec3 normal=unit(b.subtract(a).cross(d.subtract(a)));
             materialVertex(a,col,opacity,tile,0,normal);materialVertex(b,col,opacity,tile,1,normal);
             materialVertex(c,col2,opacity2,tile,2,normal);materialVertex(d,col2,opacity2,tile,3,normal);
             Vec3 back=normal.scale(-1);
@@ -94,18 +96,19 @@ final class ApeironGeometry {
             return mix(c,WHITE,.54);
         }
         private int glossTint(int tint,int tile,double shine){
-            if(tile==15)return tint;
+            if(tile==15||tile==11)return tint;
             // Preserve saturated dark matter away from glints and avoid
             // whitening starfield interiors. Blue plasma gets an icy edge,
             // gold amber, red a warm rose-white grazing highlight.
             int hot=tile==10?mix(tint,WHITE,.77):tile==4||tile==13?0xffdaad:tile==7||tile==14?0xfde2ff:0xdff8ff;
-            double strength=(tile==0||tile==1||tile==3||tile==8||tile==11||tile==12?.17:.36);
+            double strength=(tile==0||tile==1||tile==3||tile==8||tile==11||tile==12?.22:.44);
             return mix(tint,hot,shine*strength);
         }
         // Explicit UVs preserve continuous features on curved surfaces; atlas tiles
         // are sampled with 2% padding to prevent cross-tile bleeding.
         private void uvVertex(Vec3 p,int tint,float a,int tile,double u,double w,Vec3 n){
-            int argb=(Math.round(255*Math.clamp(a*opacity,0,1))<<24)|tint;
+            float local=(float)(.14+.86*ease((p.length()-1.05)/2.65));
+            int argb=(Math.round(255*Math.clamp(a*opacity*local,0,1))<<24)|tint;
             v.addVertex(materialPose,(float)p.x,(float)p.y,(float)p.z).setColor(argb)
               .setUv((float)((tile%4+.02+.96*sat(u))/4),(float)((tile/4+.02+.96*sat(w))/4))
               .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT)
@@ -140,7 +143,7 @@ final class ApeironGeometry {
          * a narrow luminous seam, not disconnected beam cubes. */
         void sweep(Vec3[] path,Plane p,double[] widths,int col,float alpha){
             int n=path.length-1; if(!worldMaterial){for(int i=0;i<n;i++)beam(path[i],path[i+1],widths[i],col,alpha,5);return;}
-            int tile=spellTile(col),dark=mix(0x171125,col,.42),lit=mix(col,WHITE,.44);
+            int tile=spellTile(col),dark=mix(0x100b20,col,.28),lit=mix(col,WHITE,.63);
             Vec3[][] ring=new Vec3[path.length][8];
             for(int i=0;i<=n;i++){
                 Vec3 tangent=unit(path[Math.min(n,i+1)].subtract(path[Math.max(0,i-1)]));
@@ -155,7 +158,7 @@ final class ApeironGeometry {
                 float a=alpha*(float)(.40+.60*envelope((i+.5)/n));
                 for(int j=0;j<8;j++){
                     int k=(j+1)%8;
-                    int t=j==1||j==2?mix(col,WHITE,.27):j==5||j==6?dark:mix(col,WHITE,.10);
+                    int t=j==1||j==2?mix(col,WHITE,.48):j==5||j==6?dark:mix(col,WHITE,.22);
                     int faceTile=j==1||j==2?10:tile;
                     uvQuad(ring[i][j],ring[i+1][j],ring[i+1][k],ring[i][k],faceTile,t,t,a,a,u0,u1,j/8.,(j+1)/8.);
                 }
@@ -163,7 +166,7 @@ final class ApeironGeometry {
                 {
                     Vec3 a0=ring[i][1],a1=ring[i+1][1];
                     double pulse=Math.pow(.5+.5*Math.sin(u0*TAU*2-uvTime*.12),4);
-                    beam(a0,a1,Math.max(.004,Math.min(widths[i],widths[i+1])*(.035+.038*pulse)),mix(col,lit,.30+.70*pulse),a*(float)(.44+.48*pulse),4);
+                    beam(a0,a1,Math.max(.007,Math.min(widths[i],widths[i+1])*(.050+.044*pulse)),mix(col,lit,.48+.52*pulse),a*(float)(.55+.44*pulse),4);
                 }
             }
         }
@@ -183,16 +186,49 @@ final class ApeironGeometry {
         /** Opaque event horizon and a thick spiraling accretion sheet with layered
          * optically bright filaments. Non-lensing geometry, real depth. */
         private Vec3 diskPoint(Vec3 c,Plane p,double inner,double outer,double a,double v,double age){
-            double ripple=.045*Math.sin(a*7+age*.08)+.025*Math.sin(a*19-age*.04);
+            double ripple=(.010+.038*v)*Math.sin(a*7+age*.08)+.018*v*Math.sin(a*19-age*.04);
             double r=(inner+(outer-inner)*v)*(1+ripple);
-            double h=(outer-inner)*.12*Math.sin(v*Math.PI)*(1+.5*Math.sin(a*3+age*.08));
+            double h=(outer-inner)*(.17*Math.sin(v*Math.PI)*(1+.43*Math.sin(a*3+age*.08))+.08*v*Math.sin(a*2-age*.03));
             return c.add(p.point(a,r,h));
         }
+        /** Connected four-sided luminous tube for smaller or distant details.
+         * Uses continuously welded cross-sections, no doubled ribbon/beam seam.
+         * Preserves depth with about 1/3 the vertices of the wide swept ribbons. */
+        void filament(Vec3[] path,Plane p,double[] width,int col,float a){
+            int n=path.length-1;if(!worldMaterial){for(int i=0;i<n;i++)beam(path[i],path[i+1],width[i],col,a,4);return;}
+            Vec3[][] ring=new Vec3[n+1][4];
+            for(int i=0;i<=n;i++){
+                Vec3 tangent=unit(path[Math.min(n,i+1)].subtract(path[Math.max(0,i-1)]));
+                Vec3 side=unit(tangent.cross(p.n())),normal=unit(side.cross(tangent));
+                for(int j=0;j<4;j++){
+                    double q=(j+.5)*TAU/4;ring[i][j]=path[i].add(side.scale(width[i]*Math.cos(q))).add(normal.scale(width[i]*.67*Math.sin(q)));
+                }
+            }
+            for(int i=0;i<n;i++){
+                double u=i/(double)n,U=(i+1)/(double)n;
+                for(int j=0;j<4;j++){
+                    int k=(j+1)%4,tint=mix(col,WHITE,j==0?.67:j==2?.10:.34);
+                    uvQuad(ring[i][j],ring[i+1][j],ring[i+1][k],ring[i][k],10,tint,tint,a,a,u,U,j/4.,(j+1)/4.);
+                }
+            }
+        }
+        void filamentArc(Vec3 c,Plane p,double radius,double width,double phase,double span,double age,int col,float alpha,int steps){
+            if(radius<.01||width<.001)return;
+            int n=Math.max(12,(int)(steps*detail));
+            Vec3[] path=new Vec3[n+1];double[] w=new double[n+1];
+            for(int i=0;i<=n;i++){
+                double f=i/(double)n,t=phase+span*f;
+                path[i]=c.add(p.point(t,radius*(1+.035*Math.sin(t*5+age*.06)),width*1.5*Math.sin(t*3-age*.03)));
+                w[i]=width*(.32+.70*envelope(f));
+            }
+            filament(path,p,w,col,alpha);
+        }
+        /** Thin hot photon band, uneven spiral streams and diffuse low-alpha corona.
+         * The solid opaque black core is drawn independently; no fake lensing claim. */
         void accretion(Vec3 c,Plane p,double inner,double outer,double phase,double age,int col,float a){
             if(inner<.02||outer<=inner||!worldMaterial)return;
-            int n=Math.max(32,(int)(72*detail)),tile=spellTile(col);
-            // Thin hot inner photon band, then wider progressively darkening dust.
-            double[] edges={0,.085,.22,.45,.72,1};
+            int n=Math.max(34,(int)(72*detail)),tile=spellTile(col);
+            double[] edges={0,.044,.115,.24,.42,.58,.77,1};
             if(tile==6||tile==8||tile==9)tile=9;
             for(int i=0;i<n;i++){
                 double t0=i/(double)n,t1=(i+1)/(double)n,a0=t0*TAU+phase,a1=t1*TAU+phase;
@@ -200,17 +236,86 @@ final class ApeironGeometry {
                     double v0=edges[j],v1=edges[j+1];
                     Vec3 A=diskPoint(c,p,inner,outer,a0,v0,age),B=diskPoint(c,p,inner,outer,a1,v0,age);
                     Vec3 C=diskPoint(c,p,inner,outer,a1,v1,age),D=diskPoint(c,p,inner,outer,a0,v1,age);
-                    float av0=a*(float)(.42+.53*Math.sin(Math.PI*(v0+.09))),av1=a*(float)(.14+.79*Math.max(0,Math.sin(Math.PI*(v1+.05))));
-                    if(j==0){
-                        int hot=mix(col,WHITE,.61),cool=mix(col,WHITE,.13);
-                        uvQuad(A,B,C,D,10,hot,cool,a*.94f,a*.58f,t0,t1,.12,.82);
+                    double swirl=.5+.5*Math.sin(a0*3-v0*15+age*.08),streak=.5+.5*Math.sin(a0*9+v0*24-age*.11);
+                    float av0=a*(float)((.38+.54*Math.sin(Math.PI*(v0+.08)))*(.74+.26*swirl));
+                    float av1=a*(float)((.11+.77*Math.max(0,Math.sin(Math.PI*(v1+.05))))*(.74+.26*swirl));
+                    if(j==0||j==1){
+                        int hot=mix(col,WHITE,j==0?.94:.66),cool=mix(col,WHITE,j==0?.68:.21);
+                        uvQuad(A,B,C,D,10,hot,cool,a*(j==0?.99f:.91f),a*(j==0?.95f:.61f),t0,t1,.12,.82);
+                    }else if((j==3||j==5)&&swirl>.30){
+                        int hot=mix(col,WHITE,.36+.32*streak);
+                        int ion=mix(col,0x784cff,.40+.16*Math.sin(a0*2));
+                        uvQuad(A,B,C,D,10,ion,hot,av0*.63f,av1*.93f,t0,t1,.1,.9);
                     }else{
-                        int tone=mix(col,WHITE,.22+.30*Math.sin(Math.PI*(v0+.08)));
-                        uvQuad(A,B,C,D,tile,tone,mix(tone,0x151028,.22),av0,av1,t0,t1,v0,v1);
+                        int tone=mix(col,WHITE,.29+.38*swirl);
+                        uvQuad(A,B,C,D,tile,tone,mix(tone,0x151028,.19),av0,av1,t0,t1,v0,v1);
                     }
                 }
+                // Double-sided feather from disk rim into optically thin gas. Not an
+                // opaque textured plate; overlapping bands stay close to the event horizon.
+                Vec3 A=diskPoint(c,p,inner,outer,a0,.84,age),B=diskPoint(c,p,inner,outer,a1,.84,age);
+                Vec3 C=diskPoint(c,p,inner,outer,a1,1.22,age),D=diskPoint(c,p,inner,outer,a0,1.22,age);
+                grad(A,B,C,D,mix(col,WHITE,.18),col,a*.32f,0);
             }
-            for(int i=0;i<3;i++)spiral(c,p,outer*(1-i*.08),(outer-inner)*.14,phase+i*2.09+age*.005,1.17,(outer-inner)*(.025+i*.011),i==0?mix(col,WHITE,.48):col,a*.83f,54,true);
+            for(int i=0;i<3;i++)spiral(c,p,outer*(1-i*.08),(outer-inner)*.18,phase+i*2.09+age*.005,1.22,(outer-inner)*(.019+i*.010),i==0?mix(col,WHITE,.58):col,a*.82f,48,true);
+            for(int band=0;band<3;band++){
+                int steps=Math.max(30,(int)(54*detail));Vec3[] curve=new Vec3[steps+1];double[] widths=new double[steps+1];
+                double vf=band==0?.021:band==1?.19:.44,span=band==0?TAU:band==1?TAU*.85:TAU*.76;
+                for(int i=0;i<=steps;i++){
+                    double f=i/(double)steps,theta=phase+band*2.04+span*f;
+                    double v=vf+(band==0?.004:.032)*Math.sin(theta*3+age*.055);
+                    curve[i]=diskPoint(c,p,inner,outer,theta,v,age).add(p.n().scale((outer-inner)*.023));
+                    widths[i]=(outer-inner)*(band==0?.031:.018)*(.72+.28*envelope(f));
+                }
+                int color=band==0?mix(col,WHITE,.84):band==1?mix(col,WHITE,.32):mix(col,0xb48aff,.63);
+                filament(curve,p,widths,color,a*(band==0?.99f:.91f));
+            }
+            // Gravitational arc seen above the main disk; not a perfectly circular
+            // white outline. Different inclination exposes a real 3D silhouette.
+            for(int arm=0;arm<2;arm++){
+                double start=phase+Math.PI*arm+.36,span=Math.PI*.86;
+                Vec3[] path=new Vec3[33];double[] widths=new double[33];
+                for(int i=0;i<path.length;i++){double f=i/32.,theta=start+span*f;
+                    path[i]=c.add(p.point(theta,inner*(1.04+.08*envelope(f)),(outer-inner)*.28*envelope(f)*(arm==0?1:-1)));
+                    widths[i]=Math.max(.009,inner*(.010+.042*envelope(f)));
+                }
+                filament(path,p,widths,mix(col,WHITE,.72),a*.89f);
+            }
+        }
+        /** Luminous stellar corona around a dark, textured body. A pair of
+         * inclined, tapered magnetic arcs and localized starlight rather than
+         * a solid saturated ball. */
+        void stellarBody(Vec3 c,double radius,double spin,int seed,int matter,int light,float a){
+            if(radius<.012)return;
+            int tone=mix(0x20102e,matter,.44);
+            int bodySlices=radius<.55?14:radius<1.1?19:30,bodyStacks=radius<.55?7:radius<1.1?9:15;
+            sphere(c,radius,tone,a,bodySlices,bodyStacks,spin*.34);
+            if(!worldMaterial)return;
+            Plane p=tilt(seed*.021+spin*.10,.70+.17*Math.sin(spin*.2));
+            int arcCount=radius<.75?1:2;
+            for(int arm=0;arm<arcCount;arm++){
+                double phase=spin*(arm==0?1:-.74)+arm*Math.PI;
+                Plane q=arm==0?p:tilt(seed*.021+2.1-spin*.09,1.32);
+                double size=radius*(1.12+arm*.13);
+                int points=radius<.75?20:radius<1.5?28:38;
+                Vec3[] route=new Vec3[points];double[] widths=new double[points];
+                for(int j=0;j<route.length;j++){
+                    double f=j/(double)(route.length-1),angle=phase+TAU*.76*f;
+                    route[j]=c.add(q.point(angle,size*(1+.045*Math.sin(angle*4)),radius*.17*Math.sin(f*Math.PI*2)));
+                    widths[j]=radius*(.024+.059*envelope(f));
+                }
+                filament(route,q,widths,mix(light,matter,.14+arm*.33),a*.96f);
+            }
+            // Distant stars are small but raised above the actual surface.
+            int starCount=radius<.75?3:radius<1.5?5:9;
+            for(int j=0;j<starCount;j++){
+                double y=1-2*(j+.5)/starCount,angle=j*GOLDEN+spin*.34+seed*.031;
+                Vec3 d=dir(angle,y),at=c.add(d.scale(radius*1.045));
+                float v=a*(float)(.40+.57*Math.pow(.5+.5*Math.sin(j*2.4+spin*.38),2));
+                double r=radius*(.014+.016*hash(seed,j));
+                beam(at.subtract(p.u().scale(r)),at.add(p.u().scale(r)),r*.27,mix(light,WHITE,.61),v,4);
+                beam(at.subtract(p.v().scale(r)),at.add(p.v().scale(r)),r*.27,mix(light,WHITE,.61),v,4);
+            }
         }
         /** Stable nonuniform stone-plasma body, eight longitudinal layers and
          * faceted raised shoulders. Wavelengths are periodic for a sealed seam.
@@ -232,13 +337,13 @@ final class ApeironGeometry {
             for(int j=0;j<m;j++)for(int i=0;i<n;i++){
                 Vec3 A=edge[j][i],B=edge[j][i+1],C=edge[j+1][i+1],D=edge[j+1][i];
                 double u0=i/(double)n,u1=(i+1)/(double)n,q0=j/(double)m,q1=(j+1)/(double)m;
-                double fac=.17+.36*hash(i+seed,j);
-                int tint=mix(hue,WHITE,fac),shade=mix(tint,0x1d1832,.18);
+                double fac=.25+.42*hash(i+seed,j);
+                int tint=mix(hue,WHITE,fac),shade=mix(tint,0x1d1832,.20);
                 uvQuad(A,B,C,D,tile,tint,shade,alpha,alpha,u0,u1,q0,q1);
                 // A few coherent diagonal hot plasma fissures welded to the body.
                 if((i+2*j+seed)%9==0&&j>0&&j<m-1){
                     Vec3 a=A.lerp(C,.13),b=A.lerp(C,.78);
-                    beam(a,b,size*.026,mix(hot,WHITE,.43),alpha*.92f,4);
+                    beam(a,b,size*.035,mix(hot,WHITE,.67),alpha*.97f,4);
                 }
             }
             // Raised faceted chunks wrapped in a narrow blue-white ablation glow.
@@ -294,8 +399,17 @@ final class ApeironGeometry {
             for(int k=0;k<6;k++)edge[k]=c.add(p.point(spin+k*TAU/6,w*(.70+.40*hash(seed,k)),(.18*hash(k,seed)-.09)*h));
             for(int k=0;k<6;k++){
                 Vec3 e=edge[k],next=edge[(k+1)%6];int shade=mix(dark,bright,.17+.32*hash(seed,k+8));
-                q(top,e,next,next,shade,a);q(bottom,next,e,e,mix(dark,shade,.56),a);
-                if(k%2==0){Vec3 A=top.lerp(e,.27),B=e.lerp(next,.20);beam(A,B,w*.042,bright,a*.88f,4);}
+                if(worldMaterial){
+                    Vec3 a0=top.lerp(e,.40),b0=top.lerp(next,.40),a1=bottom.lerp(e,.48),b1=bottom.lerp(next,.48);
+                    grad(top,top,b0,a0,mix(dark,shade,.62),mix(shade,bright,.48),a,a);
+                    q(a0,b0,next,e,mix(shade,bright,.12+.16*hash(seed,k+19)),a);
+                    grad(e,next,b1,a1,mix(shade,bright,.10),mix(dark,shade,.48),a,a);
+                    q(a1,b1,bottom,bottom,mix(dark,shade,.35),a);
+                    if(k%2==0){beam(top.lerp(e,.14),e.lerp(next,.17),w*.033,mix(bright,WHITE,.28),a*.95f,4);}
+                }else{
+                    q(top,e,next,next,shade,a);q(bottom,next,e,e,mix(dark,shade,.56),a);
+                    if(k%2==0){Vec3 A=top.lerp(e,.27),B=e.lerp(next,.20);beam(A,B,w*.042,bright,a*.88f,4);}
+                }
             }
         }
         void beam(Vec3 a,Vec3 b,double radius,int col,float alpha,int n){
@@ -348,13 +462,19 @@ final class ApeironGeometry {
                     double u0=i/(double)n,u1=(i+1)/(double)n,a0=phase+TAU*u0,a1=phase+TAU*u1;
                     double rr=radius*(1-j*.095);
                     double q0=1+.035*Math.sin(a0*8+f*8)+.025*Math.sin(a0*21),q1=1+.035*Math.sin(a1*8+f*8)+.025*Math.sin(a1*21);
-                    double h0=h*(.62+.38*Math.sin(a0*5+f*4+j))* (1-j*.2),h1=h*(.62+.38*Math.sin(a1*5+f*4+j))*(1-j*.2);
+                    double h0=h*(.69+.24*Math.sin(a0*5+f*4+j)+.07*Math.sin(a0*17+j))* (1-j*.2),h1=h*(.69+.24*Math.sin(a1*5+f*4+j)+.07*Math.sin(a1*17+j))*(1-j*.2);
                     Vec3 A=c.add(Math.cos(a0)*rr*q0,0,Math.sin(a0)*rr*q0),B=c.add(Math.cos(a1)*rr*q1,0,Math.sin(a1)*rr*q1);
                     Vec3 C=c.add(Math.cos(a1)*(rr-h*.28)*q1,h1,Math.sin(a1)*(rr-h*.28)*q1),D=c.add(Math.cos(a0)*(rr-h*.28)*q0,h0,Math.sin(a0)*(rr-h*.28)*q0);
                     Vec3 E=c.add(Math.cos(a1)*(rr-h*.65)*q1,h1*.20,Math.sin(a1)*(rr-h*.65)*q1),F=c.add(Math.cos(a0)*(rr-h*.65)*q0,h0*.20,Math.sin(a0)*(rr-h*.65)*q0);
-                    uvQuad(A,B,C,D,tile,mix(fill,0x191123,.28),mix(rim,WHITE,.4),alpha*.30f,alpha*.78f,u0,u1,0,.48);
-                    uvQuad(D,C,E,F,tile,mix(rim,WHITE,.36),fill,alpha*.76f,alpha*.07f,u0,u1,.48,1);
-                    if(j==0&&i%11!=10)beam(D,C,Math.max(.008,h*.027),mix(rim,WHITE,.5),alpha*.80f,4);
+                    double pulse=.5+.5*Math.sin(a0*9-f*13+j);
+                    int bright=mix(rim,WHITE,.51+.26*pulse);
+                    uvQuad(A,B,C,D,tile,mix(fill,0x100a27,.29),bright,alpha*.29f,alpha*.77f,u0,u1,0,.48);
+                    uvQuad(D,C,E,F,tile,bright,fill,alpha*.78f,alpha*.04f,u0,u1,.48,1);
+                    if(j==0){
+                        Vec3 Q=D.add(Math.cos(a0)*h*.24,h*.13,Math.sin(a0)*h*.24),R=C.add(Math.cos(a1)*h*.24,h*.13,Math.sin(a1)*h*.24);
+                        uvQuad(D,C,R,Q,10,bright,rim,alpha*.91f,0,u0,u1,.10,.85);
+                        if(i%11!=10)beam(D,C,Math.max(.008,h*.035),bright,alpha*.92f,4);
+                    }
                 }
                 return;
             }slices=Math.max(16,(int)(slices*detail));
@@ -375,50 +495,78 @@ final class ApeironGeometry {
         void rift(Vec3 c,Plane p,double length,double width,double open,double t,int edge,int inner,float a,int seed){
             if(open<.01||length<.02)return;
             if(worldMaterial){
-                int n=Math.max(24,(int)(58*detail));int tile=spellTile(inner);if(tile==6||tile==8)tile=9;
-                Vec3[] l=new Vec3[n+1],rr=new Vec3[n+1],outerL=new Vec3[n+1],outerR=new Vec3[n+1],mid=new Vec3[n+1];
-                double[] widths=new double[n+1];double breadth=width*Math.sqrt(open);
+                int n=Math.max(28,(int)(62*detail));int tile=11; // dedicated black star aperture
+                Vec3[] l=new Vec3[n+1],rr=new Vec3[n+1],mid=new Vec3[n+1];
+                double[] widths=new double[n+1],rimWidths=new double[n+1];
+                double breadth=width*Math.sqrt(open),reach=length*(.35+.65*Math.sqrt(open));
+                int neon=mix(edge,0x855bff,.38),ice=mix(0xded4ff,edge,.19),hot=mix(ice,WHITE,.66);
                 for(int i=0;i<=n;i++){
-                    double f=i/(double)n,u=f*2-1,e=Math.pow(Math.max(0,Math.sin(f*Math.PI)),.46);
-                    double micro=hash(seed,i)*2-1;
-                    double w=breadth*e*(.76+.22*Math.sin(u*13+seed)+.13*Math.sin(u*31+t*.07)+.11*micro);
-                    mid[i]=c.add(p.u().scale(u*length)).add(p.v().scale(breadth*e*(.23*Math.sin(u*5+seed)+.19*Math.sin(u*13+t*.04))))
-                        .add(p.n().scale(breadth*.23*Math.sin(u*12+t*.055)));
-                    l[i]=mid[i].subtract(p.v().scale(w*(.86+.15*micro)));rr[i]=mid[i].add(p.v().scale(w*(1.03-.10*micro)));
-                    outerL[i]=l[i].subtract(p.v().scale(w*(.20+.22*hash(i,seed+9)))).add(p.n().scale(w*(.31+.14*micro)));
-                    outerR[i]=rr[i].add(p.v().scale(w*(.25+.18*hash(i,seed+13)))).add(p.n().scale(w*(.30-.12*micro)));
-                    widths[i]=w;
+                    double f=i/(double)n,u=f*2-1,e=Math.pow(Math.max(0,Math.sin(f*Math.PI)),.49);
+                    // A torn slit with connected banks, not folded glossy cloth.
+                    // Keep the black aperture broad and its depth shallow enough
+                    // that the opposite bank cannot occlude the starfield.
+                    double coscorr=.66*Math.sin(u*29+seed*.39)+.22*Math.sin(u*59-t*.08+seed*.13);
+                    double w=breadth*e*(.95+.16*Math.sin(u*8+seed)+.095*Math.sin(u*19+t*.07)+.040*coscorr);
+                    mid[i]=c.add(p.u().scale(u*reach)).add(p.v().scale(breadth*e*(.20*Math.sin(u*4+seed)+.074*Math.sin(u*12+t*.04))))
+                        .add(p.n().scale(breadth*.057*e*Math.sin(u*7+t*.055)));
+                    l[i]=mid[i].subtract(p.v().scale(w*(.91+.056*coscorr)));rr[i]=mid[i].add(p.v().scale(w*(1.04-.052*coscorr)));
+                    widths[i]=w;rimWidths[i]=Math.max(.005,w*.043);
                 }
                 for(int i=0;i<n;i++){
-                    double f0=i/(double)n,f1=(i+1)/(double)n,w=widths[i];
-                    Vec3 depth=p.n().scale(Math.max(.02,w*.28)),back=p.n().scale(-Math.max(.03,w*.38));
-                    // Recessed star field, luminous fractured banks, deep shadow lips.
-                    uvQuad(l[i].add(back),l[i+1].add(back),rr[i+1].add(back),rr[i].add(back),tile,0xf4edff,0xc4c9ff,a*.98f,a*.98f,f0,f1,0,1);
-                    uvQuad(l[i],l[i+1],mid[i+1].add(back),mid[i].add(back),tile,0xd5e6ff,0x6259a1,a*.85f,a*.23f,f0,f1,0,.5);
-                    uvQuad(mid[i].add(back),mid[i+1].add(back),rr[i+1],rr[i],tile,0x7864c2,0xe9e1ff,a*.22f,a*.89f,f0,f1,.5,1);
-                    uvQuad(outerL[i],outerL[i+1],l[i+1].add(back),l[i].add(back),3,0x3d3d64,mix(edge,WHITE,.55),a*.84f,a*.96f,f0,f1,0,1);
-                    uvQuad(rr[i].add(back),rr[i+1].add(back),outerR[i+1],outerR[i],3,mix(edge,WHITE,.55),0x38334f,a*.96f,a*.84f,f0,f1,0,1);
-                    uvQuad(l[i],l[i+1],outerL[i+1],outerL[i],10,mix(edge,WHITE,.46),0x2e2147,a*.98f,a*.13f,f0,f1,0,.75);
-                    uvQuad(outerR[i],outerR[i+1],rr[i+1],rr[i],10,0x2e2147,mix(edge,WHITE,.46),a*.13f,a*.98f,f0,f1,.25,1);
-                    double glint=Math.pow(.5+.5*Math.sin(f0*TAU*3-t*.15+seed*.1),5);
-                    // Both sides get the same bright fracture seam. Recessed back
-                    // edge follows actual rear plane; small collar strips, not slabs.
-                    Vec3 l0=l[i].add(back),l1=l[i+1].add(p.n().scale(-Math.max(.03,widths[i+1]*.38)));
-                    Vec3 r0=rr[i].add(back),r1=rr[i+1].add(p.n().scale(-Math.max(.03,widths[i+1]*.38)));
-                    int neon=mix(edge,WHITE,.46);
-                    uvQuad(l0,l1,l1.lerp(rr[i+1],.045),l0.lerp(rr[i],.045),10,neon,edge,a*.98f,a*.65f,f0,f1,.12,.65);
-                    uvQuad(r0.lerp(l[i],.045),r1.lerp(l[i+1],.045),r1,r0,10,edge,neon,a*.65f,a*.98f,f0,f1,.12,.65);
-
-                    // Saturated beveled lip plus a much narrower migrating bright seam.
-                    beam(l[i].add(depth.scale(.35)),l[i+1].add(depth.scale(.35)),Math.max(.007,w*.066),mix(edge,WHITE,.30+glint*.50),a*.95f,5);
-                    beam(rr[i].add(depth.scale(.26)),rr[i+1].add(depth.scale(.26)),Math.max(.007,w*.059),mix(edge,WHITE,.29+glint*.45),a*.95f,5);
-                    if(i%7==2&&w>.05){
-                        Vec3 root=outerR[i],tip=root.add(p.v().scale(w*(.45+hash(i,seed)*.7))).add(p.u().scale(length*.065)).add(p.n().scale(w*.42));
-                        Vec3 fork=root.lerp(tip,.55).add(p.u().scale(length*.027));
-                        beam(root,fork,w*.018,edge,a*.7f,4);beam(fork,tip,w*.010,mix(edge,WHITE,.58),a*.65f,4);
-                        crystal(tip,p.n(),w*.08,w*.19,t*.055,seed+i,OBSIDIAN,edge,a*.78f);
+                    double f0=i/(double)n,f1=(i+1)/(double)n,w=widths[i],w1=widths[i+1];
+                    Vec3 L=l[i],L1=l[i+1],R=rr[i],R1=rr[i+1];
+                    // Contiguous 512px black galaxy; near-black remains dark
+                    // at midday. Do not tint or gloss the stars.
+                    uvQuad(L,L1,R1,R,tile,WHITE,WHITE,a*.99f,a*.99f,f0,f1,0,1);
+                    // Narrow dark-violet thickness physically set in front and
+                    // behind the aperture. Distinct rim depth without a giant
+                    // opaque lip which used to read as metal cloth.
+                    for(int sign:new int[]{-1,1}){
+                        Vec3 z0=p.n().scale(sign*w*.067),z1=p.n().scale(sign*w1*.067);
+                        Vec3 lipL=L.add(z0),lipL1=L1.add(z1),lipR=R.add(z0),lipR1=R1.add(z1);
+                        uvQuad(L,L1,lipL1,lipL,tile,0xb6b2eb,neon,a*.86f,a*.85f,f0,f1,.1,.36);
+                        uvQuad(lipR,lipR1,R1,R,tile,neon,0xb6b2eb,a*.85f,a*.86f,f0,f1,.64,.9);
+                        Vec3 il=lipL.lerp(lipR,.038),il1=lipL1.lerp(lipR1,.038),ir=lipR.lerp(lipL,.038),ir1=lipR1.lerp(lipL1,.038);
+                        uvQuad(lipL,lipL1,il1,il,10,hot,neon,a*.99f,a*.08f,f0,f1,.09,.91);
+                        uvQuad(ir,ir1,lipR1,lipR,10,neon,hot,a*.08f,a*.99f,f0,f1,.09,.91);
+                    }
+                    // Saturated outer corona, feathered with vertex alpha so it
+                    // resembles a light emission rather than a luminous slab.
+                    Vec3 lo=L.subtract(p.v().scale(w*.28)),lo1=L1.subtract(p.v().scale(w1*.28));
+                    Vec3 ro=R.add(p.v().scale(w*.28)),ro1=R1.add(p.v().scale(w1*.28));
+                    uvQuad(lo,lo1,L1,L,10,neon,ice,0,a*.71f,f0,f1,.1,.8);
+                    uvQuad(R,R1,ro1,ro,10,ice,neon,a*.71f,0,f0,f1,.1,.8);
+                    // Irregular, hot lightning twigs leave the rim and end in
+                    // space. Four independent gleams per fissure side.
+                    if(i%7==3&&w>.06){
+                        for(int sign:new int[]{-1,1}){
+                            Vec3 root=sign<0?L:R;
+                            double reachOut=w*(.58+.95*hash(i+sign,seed));
+                            Vec3 tip=root.add(p.v().scale(sign*reachOut)).add(p.u().scale(reach*.072*(hash(i,seed)-.38))).add(p.n().scale(w*.21));
+                            Vec3 fork=root.lerp(tip,.45).add(p.u().scale(reach*.030));
+                            Vec3 next=fork.lerp(tip,.47).add(p.u().scale(-reach*.015));
+                            beam(root,fork,Math.max(.006,w*.030),neon,a*.88f,4);
+                            beam(root,fork,Math.max(.003,w*.011),hot,a*.97f,4);
+                            beam(fork,next,Math.max(.004,w*.017),ice,a*.95f,4);
+                            beam(next,tip,Math.max(.004,w*.009),ice,a*.84f,4);
+                        }
+                    }
+                    if(i%5==2&&w>.06){
+                        // Real minute parallax sparks above both faces; stars
+                        // remain visible regardless of the camera side.
+                        Vec3 at=L.lerp(R,.15+.70*hash(i,seed+11));
+                        double q=Math.max(.017,breadth*(.022+.025*hash(seed,i)));
+                        for(int sign:new int[]{-1,1}){
+                            Vec3 star=at.add(p.n().scale(sign*w*.092));
+                            beam(star.subtract(p.u().scale(q)),star.add(p.u().scale(q)),q*.17,WHITE,a*.97f,4);
+                            beam(star.subtract(p.v().scale(q*.64)),star.add(p.v().scale(q*.64)),q*.17,hot,a*.93f,4);
+                        }
                     }
                 }
+                // A welded 3-D luminous tube on each bank is the brightest
+                // coherent contour when viewed edge-on as well as head-on.
+                filament(l,p,rimWidths,ice,a*.99f);
+                filament(rr,p,rimWidths,ice,a*.99f);
                 return;
             }
             final int n=Math.max(14,(int)(32*detail));

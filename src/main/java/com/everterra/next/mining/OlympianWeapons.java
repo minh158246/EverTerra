@@ -54,7 +54,7 @@ public final class OlympianWeapons {
         OlympianSpellVisualPayload.register();
         OlympianSeaControlPayload.register();
         DivineAscendantSystem.register();AionSounds.register();
-        OlympianUnderworldGate.register();
+        OlympianUnderworldGate.register(); ApeironSpatialGate.register();
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out->{for(Item w:ALL)out.accept(w);});
     }
     /** Stable motif index; returns -1 for unrelated items, even when absent/EMPTY. */

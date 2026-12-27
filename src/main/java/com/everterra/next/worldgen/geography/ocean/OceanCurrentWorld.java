@@ -233,6 +233,8 @@ public final class OceanCurrentWorld {
                 var packet = whirlpoolPayload(level, state, front);
                 if (packet != null) {
                     ServerPlayNetworking.send(player, packet);
+                    if (player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(packet.center())) < Math.pow(packet.radius()+22,2))
+                        com.everterra.next.worldgen.WorldSounds.whirlpool(level,packet.center(),packet.strength());
                     sent.put(center, tick);
                 }
             }

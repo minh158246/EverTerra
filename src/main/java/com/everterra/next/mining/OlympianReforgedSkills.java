@@ -246,18 +246,18 @@ public final class OlympianReforgedSkills {
     // Soul tether: marked enemies have their soul pulled toward the bident; the owner recovers life.
     private static void harvest(ServerLevel l,ServerPlayer p,Vec3 c,Vec3 target,Vec3 d){
         Vec3 origin=p.getEyePosition();var victims=targets(l,p,target,5).stream().filter(e->sight(l,p,origin,torso(e))).limit(5).toList();
-        cue(l,c,SoundEvents.SOUL_ESCAPE.value(),1.2f,.55f);
+        LegendarySounds.play(l,c,"hades.soul_harvest.cast",1.0f);
         for(var e:victims){
             Vec3 a=torso(e),delta=origin.subtract(a);gfx(l,p,4,7,a,delta,(float)Math.clamp(delta.length(),1,30),38);
             e.addEffect(new MobEffectInstance(MobEffects.WITHER,100,1));
             for(int i=0;i<4;i++)schedule(l,4+i*8,()->{if(!present(l,p,c)||!valid(p,e))return;push(e,c.subtract(e.position()),.35,.07);});
-            schedule(l,29,()->{if(present(l,p,c)&&valid(p,e)){damage(l,p,e,36);p.heal(2.5f);}});
+            boolean lead=e==victims.getFirst();schedule(l,29,()->{if(present(l,p,c)){if(lead)LegendarySounds.play(l,target,"hades.soul_harvest.impact",1.08f);if(valid(p,e)){damage(l,p,e,36);p.heal(2.5f);}}});
         }
         if(victims.isEmpty())gfx(l,p,4,7,target,d.scale(-1),8,25);
     }
     // Open the Underworld below the target: a vertical pit, downward drag and judgment.
     private static void tartarus(ServerLevel l,ServerPlayer p,Vec3 c,Vec3 d){
-        Vec3 ground=c.add(0,-.6,0);gfx(l,p,4,8,ground,d,8,76);cue(l,ground,SoundEvents.WARDEN_EMERGE,1.5f,.6f);
+        Vec3 ground=c.add(0,-.6,0);gfx(l,p,4,8,ground,d,8,76);LegendarySounds.play(l,ground,"hades.tartarus_judgment.cast",.75f);
         Set<UUID> hit=new HashSet<>();
         for(int i=0;i<18;i++){int phase=i;schedule(l,i*4+1,()->{
             if(!present(l,p,c))return;
@@ -267,7 +267,8 @@ public final class OlympianReforgedSkills {
                 if(hit.add(e.getUUID())){damage(l,p,e,28);e.addEffect(new MobEffectInstance(MobEffects.WITHER,150,2));}
                 if(phase==16)damage(l,p,e,40);
             }
-            if(phase==16){gfx(l,p,4,9,ground,new Vec3(0,1,0),7,18);cue(l,ground,SoundEvents.WARDEN_SONIC_BOOM,1.2f,.55f);}
+            if(phase==0)LegendarySounds.play(l,ground,"hades.tartarus_judgment.rift",.76f);
+            if(phase==16){gfx(l,p,4,9,ground,new Vec3(0,1,0),7,18);LegendarySounds.play(l,ground,"hades.tartarus_judgment.judgment",1.2f);}
         });}
     }
 }

@@ -19,17 +19,19 @@ import java.util.List;
  * These are actual submitted quads, not billboards, sprites or particle decals.
  * At most 32 live effects; nearest 10 render to keep dense combat bounded. */
 public final class OlympianSpellVisuals {
-    private static final int[] COLORS={0xe68a15,0x8018d9,0x1676ff,0x007e91,0xc91c27};
-    private static final int[] CORE={0xffd477,0xda58ff,0xa6d6ff,0x87e9ee,0xff734c};
+    private static final int[] COLORS={0xe68a15,0x8018d9,0xffc21c,0x007e91,0xc91c27};
+    private static final int[] CORE={0xffd477,0xda58ff,0xffffb6,0x87e9ee,0xff734c};
     private static final int MAX_SAVED=72, MAX_VISIBLE=20;
     private static final double TAU=Math.PI*2;
     private static ClientLevel active;
     private static final List<Effect> EFFECTS=new ArrayList<>();
     private static final java.util.concurrent.atomic.AtomicLongArray LEGENDARY94_DRAW=new java.util.concurrent.atomic.AtomicLongArray(40);
+    private static final java.util.concurrent.atomic.AtomicLong HADES_REALM95_DRAW=new java.util.concurrent.atomic.AtomicLong();
+    public static long hadesRealm95DrawCount(){return HADES_REALM95_DRAW.get();}
     public static long legendary94DrawCount(int kind,int style){return (kind==2||kind==4)&&style>=40&&style<60?LEGENDARY94_DRAW.get((kind==2?0:20)+style-40):0;}
     private static void noteLegendary94(OlympianSpellVisualPayload p){LEGENDARY94_DRAW.incrementAndGet((p.kind()==2?0:20)+p.style()-40);}
 
-    private record Effect(OlympianSpellVisualPayload p,long born){}
+    private record Effect(OlympianSpellVisualPayload p,long born,long refreshed){Effect(OlympianSpellVisualPayload p,long born){this(p,born,born);}}
     private record Plane(Vec3 u,Vec3 v,Vec3 n) {
         Vec3 point(double a,double r,double lift){return u.scale(r*Math.cos(a)).add(v.scale(r*Math.sin(a))).add(n.scale(lift));}
     }
@@ -52,14 +54,20 @@ public final class OlympianSpellVisuals {
             if(packet.kind()==3&&packet.style()>=23){OlympianPoseidonRebornVisual.add(packet,world);return;}
             if(packet.kind()==3&&packet.style()>=8){OlympianWaterLiftClient.addSpell(packet,world);return;}
             if(packet.kind()==2&&packet.style()==48)EFFECTS.removeIf(e->e.p.kind()==2&&e.p.style()==48&&e.p.caster()==packet.caster());
-            if(packet.style()==6) EFFECTS.removeIf(e->e.p.style()==6 && e.p.kind()==packet.kind()
+            if(packet.kind()==4&&packet.style()==6){
+                // A persistent realm gate is refreshed every ten server ticks;
+                // keep its animation birth, but renew visibility expiry.
+                var previous=EFFECTS.stream().filter(e->e.p.kind()==4&&e.p.style()==6&&e.p.caster()==packet.caster()
+                    &&e.p.center().distanceToSqr(packet.center())<.16).findFirst().orElse(null);
+                if(previous!=null){EFFECTS.remove(previous);EFFECTS.add(new Effect(packet,previous.born(),world.getGameTime()));return;}
+            }else if(packet.style()==6) EFFECTS.removeIf(e->e.p.style()==6 && e.p.kind()==packet.kind()
                     && e.p.center().distanceToSqr(packet.center())<.16);
             if(EFFECTS.size()>=MAX_SAVED)EFFECTS.remove(0);
             EFFECTS.add(new Effect(packet,world.getGameTime()));
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             touch(mc.level);
-            if(active!=null)EFFECTS.removeIf(e->active.getGameTime()-e.born()>e.p.duration()+1);
+            if(active!=null)EFFECTS.removeIf(e->active.getGameTime()-e.refreshed()>e.p.duration()+1);
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(context->{
             var mc=Minecraft.getInstance();
@@ -69,7 +77,7 @@ public final class OlympianSpellVisuals {
             double now=active.getGameTime()+camera.cameraEntityPartialTicks;
             // Immutable frame snapshot; custom geometry may execute after collection.
             List<Effect> frame=EFFECTS.stream().filter(e->e.p.center().distanceToSqr(cam)<112*112 &&
-                    now-e.born()<=e.p.duration()+1).sorted(Comparator.comparingDouble(e->e.p.center().distanceToSqr(cam)))
+                    now-e.refreshed()<=e.p.duration()+1).sorted(Comparator.comparingDouble(e->e.p.center().distanceToSqr(cam)))
                     .limit(EFFECTS.stream().anyMatch(e->e.p.kind()==1&&e.p.style()>=33&&e.p.style()<=35)?14:MAX_VISIBLE).toList();
             if(frame.isEmpty())return;
             for(int style:new int[]{17,19}){var textured=frame.stream().filter(e->e.p.kind()==1&&e.p.style()==style).toList();if(!textured.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(style==17?OlympianCosmicTextureVisual.DISK:OlympianCosmicTextureVisual.GALAXY),(pose,v)->{for(var e:textured)OlympianCosmicTextureVisual.draw(pose,v,e.p,Math.max(0,now-e.born()),e.p.center().subtract(cam));});}
@@ -102,13 +110,21 @@ public final class OlympianSpellVisuals {
             if(!rifts.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(OlympianTemporalTextureVisual.RIFT),(pose,v)->{for(var e:rifts)OlympianTemporalTextureVisual.draw(pose,v,e.p,Math.max(0,now-e.born()),e.p.center().subtract(cam));});
             var aion=frame.stream().filter(e->e.p.kind()==0&&e.p.style()>=40&&e.p.style()<60).toList();if(!aion.isEmpty()){context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityCutout(AionMaterialPass.ATLAS),(pose,v)->AionMaterialPass.with(pose,false,()->{for(var e:aion){double age=Math.max(0,now-e.born());AionSpellVisual.draw(pose.pose(),v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}}));context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(AionMaterialPass.ATLAS),(pose,v)->AionMaterialPass.with(pose,true,()->{for(var e:aion){double age=Math.max(0,now-e.born());AionSpellVisual.draw(pose.pose(),v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}}));}
             var apeiron=frame.stream().filter(e->e.p.kind()==1&&e.p.style()>=60&&e.p.style()<96).toList();if(!apeiron.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(ApeironSpellVisual.MATERIAL),(pose,v)->{for(var e:apeiron){double age=Math.max(0,now-e.born());ApeironSpellVisual.drawMaterial(pose,v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}});
-            var hades94=frame.stream().filter(e->e.p.kind()==4&&e.p.style()>=40&&e.p.style()<60).toList();
+            var hades94=frame.stream().filter(e->e.p.kind()==4&&(e.p.style()==6||e.p.style()>=40&&e.p.style()<60)).toList();
             if(!hades94.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(HadesReforged94Visual.MATERIAL),(pose,v)->{
-                for(var e:hades94){double age=Math.max(0,now-e.born());HadesReforged94Visual.drawMaterial(pose,v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));noteLegendary94(e.p);}
+                for(var e:hades94){
+                    double age=Math.max(0,now-e.born());Vec3 center=e.p.center().subtract(cam);
+                    if(e.p.style()==6){
+                        double sinceRefresh=Math.max(0,now-e.refreshed());
+                        float a=(float)Math.clamp(Math.min(age/3.0,(e.p.duration()-sinceRefresh)/7.0),0,1);
+                        HadesReforged94Visual.drawRealmGateMaterial(pose,v,e.p,age,center,a);HADES_REALM95_DRAW.incrementAndGet();
+                    }
+                    else{HadesReforged94Visual.drawMaterial(pose,v,e.p,age,center,opacity(e.p,age));noteLegendary94(e.p);}
+                }
             });
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.debugQuads(),
                 (pose,vertices)->{
-                    for(var effect:frame) {if(effect.p.kind()==1&&effect.p.style()>=60&&effect.p.style()<96||(effect.p.kind()==0||effect.p.kind()==4)&&effect.p.style()>=40&&effect.p.style()<60)continue;
+                    for(var effect:frame) {if(effect.p.kind()==1&&effect.p.style()>=60&&effect.p.style()<96||(effect.p.kind()==0||effect.p.kind()==4)&&effect.p.style()>=40&&effect.p.style()<60||effect.p.kind()==4&&effect.p.style()==6)continue;
                         double age=Math.max(0,now-effect.born());
                         if(age<=effect.p.duration()){
                             Vec3 origin=effect.p.center();
@@ -429,7 +445,7 @@ public final class OlympianSpellVisuals {
         for(int i=1;i<=7;i++){
             double t=i/7.0,amp=Math.min(1.2,d.length()*.10);
             Vec3 q=bottom.add(d.scale(t)).add(i==7?0:Math.sin(i*3.37+seed*1.21)*amp,0,i==7?0:Math.cos(i*4.9+seed*2.07)*amp);
-            line(m,v,prev,q,w*2.5,0x1246c7,a*.93f);line(m,v,prev,q,w*.95,CORE[2],a);
+            line(m,v,prev,q,w*2.5,0xff9c13,a*.75f);line(m,v,prev,q,w*.95,CORE[2],a);
             if(i==3||i==5){
                 Vec3 branch=q.add(Math.cos(seed+i)*d.length()*.16,-d.y*.30,Math.sin(seed+i)*d.length()*.16);
                 bolt(m,v,q,branch,w*.45,COLORS[2],a*.80f,seed+i);
@@ -587,9 +603,16 @@ public final class OlympianSpellVisuals {
         Vec3 head=c.add(d.scale(p.radius()*f));boolean compact=p.style()==4;
         if(k==0){crescent(m,v,head,d,3.1,alpha,0);return;}
         if(k==2){
-            double len=compact?.55:2.9,w=compact?.035:.12;
-            bolt(m,v,head.subtract(d.scale(len)),head,w,CORE[2],alpha,2);
-            bolt(m,v,head.subtract(d.scale(len*.85)),head.add(q.u.scale(compact?.18:.6)),w*.55,COLORS[2],alpha*.77f,1);
+            // Fast jagged gold current rather than a glowing projectile orb.
+            double len=compact?.85:2.9,w=compact?.055:.12;
+            Vec3 tail=head.subtract(d.scale(len));
+            bolt(m,v,tail,head,w*1.9,0xff9d10,alpha*.42f,2);
+            bolt(m,v,tail,head,w,COLORS[2],alpha,2);
+            bolt(m,v,tail,head,w*.43,CORE[2],alpha,2);
+            for(int j=0;j<3;j++){
+                Vec3 start=tail.lerp(head,.26+j*.22),tip=start.add(d.scale(len*.37)).add(q.point(j*2.39996,.16+(compact?.08:.30),0));
+                bolt(m,v,start,tip,w*.47,COLORS[2],alpha*.84f,7+j);
+            }
             return;
         }
         if(k==1){

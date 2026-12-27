@@ -1,19 +1,19 @@
 """Original native 3D thunderbolt: jagged white-gold blade, bronze grip,
-crystalline cyan heart and sculpted halo. Procedural hi-res animated atlas."""
+crystalline golden heart and sculpted halo. Procedural hi-res animated atlas."""
 import math,json,random,struct,zlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]/"src/main/resources/assets/everterra_next"
 TX=ROOT/"textures/item";MODEL=ROOT/"models/item/zeus_thunderbolt.json"
 SIZE=256;TILE=16;FRAMES=10
 MATS={
-"shadow":("251c26","705133","metal"),"bronze":("57341f","d7a365","metal"),
+"shadow":("282219","705133","metal"),"bronze":("57341f","d7a365","metal"),
 "gold":("986125","fff0af","metal"),"white_gold":("c8ae65","fffdf0","metal"),
-"ivory":("c6d5d7","ffffff","metal"),"cyan":("126681","cdffff","core"),
-"blue":("1254a4","89edff","core"),"white_energy":("94dfff","ffffff","core"),
+"ivory":("e9d891","ffffff","metal"),"yellow_core":("b87c07","fff9a0","core"),
+"yellow_arc":("c97b08","ffea49","core"),"white_energy":("ffe674","ffffff","core"),
 "rune0":("49321f","f9c776","rune"),"rune1":("594229","ffeea8","rune"),
-"rune2":("2e2635","b1f4ff","rune"),"grip":("25202b","625044","grip"),
+"rune2":("362b1c","fff1a8","rune"),"grip":("2b241a","625044","grip"),
 "gold_rune":("8b5a27","fff9c7","rune"),"facet":("694528","dfb675","metal"),
-"ion":("4266cb","f8fcff","core")}
+"ion":("cf9610","ffffdf","core")}
 T=list(MATS)
 def rgb(h):return tuple(bytes.fromhex(h))
 def mix(a,b,x):x=max(0,min(1,x));return tuple(round(u+(v-u)*x) for u,v in zip(a,b))
@@ -65,10 +65,10 @@ for side in [-1,1]:
  box((7.83,3.4,z-.055),(8.17,7.87,z+.055),"rune2",6)
 # Four tier crystal heart and metal crown at the base.
 for y,w,h in [(8.10,.80,.25),(8.35,1.45,.5),(8.85,1.95,.52),(9.37,1.2,.35),(9.72,.68,.28)]:
- box((8-w/2,y,8-w/2),(8+w/2,y+h,8+w/2),"cyan",15)
+ box((8-w/2,y,8-w/2),(8+w/2,y+h,8+w/2),"yellow_core",15)
 box((6.55,8.2,7.5),(7.15,9.4,8.5),"bronze")
 box((8.85,8.2,7.5),(9.45,9.4,8.5),"bronze")
-# Segmented Greek-style halo surrounding the cyan heart in actual volume.
+# Segmented Greek-style halo surrounding the golden heart in actual volume.
 for k in range(18):
  if k in (3,8,12,17):continue
  a=k*math.tau/18;b=(k+.80)*math.tau/18
@@ -76,7 +76,7 @@ for k in range(18):
  rod(p,q1,.30,.61,"gold_rune",2)
  rod(p,q1,.085,.65,"white_gold",4)
  if k%3==0:
-  tip=(8+2.68*math.cos(a),9.05+2.68*math.sin(a));rod(p,tip,.19,.64,"cyan",13)
+  tip=(8+2.68*math.cos(a),9.05+2.68*math.sin(a));rod(p,tip,.19,.64,"yellow_core",13)
 # Two massive sawtooth bends give a readable lightning-bolt silhouette;
 # the body is true thickness, beveled gold body, ivory sides, plasma seams.
 pts=[(8.1,9.5),(12.55,13.1),(9.0,13.75),(13.8,17.8),(10.05,18.45),(15.1,24.5)]
@@ -94,7 +94,7 @@ for i,(a,b) in enumerate(zip(pts,pts[1:])):
   rod(aa,bb,.13,dep*.83,"facet")
   if i%2==0:
    cc=(a[0]+dx*.20-nx*w*.24*side,a[1]+dy*.20-ny*w*.24*side);dd=(a[0]+dx*.65-nx*w*.12*side,a[1]+dy*.65-ny*w*.12*side)
-   rod(cc,dd,.081,dep+.51,"cyan",15)
+   rod(cc,dd,.081,dep+.51,"yellow_core",15)
 # Actual sharp crystal tip and paired branch fragments, no large orb.
 rod((14.42,23.66),(15.65,25.0),.59,.82,"white_gold",13)
 rod((15.14,24.54),(15.87,25.32),.24,.40,"white_energy",15)
@@ -105,7 +105,7 @@ for i,path in enumerate([
  [(15.1,19.3),(16.2,21.1),(15.9,21.7),(17.4,22.8)]
  ]):
  for j,(a,b) in enumerate(zip(path,path[1:])):
-  rod(a,b,.13 if j else .21,.26,"blue",12,z=8+(.52 if i%2 else -.52))
+  rod(a,b,.13 if j else .21,.26,"yellow_arc",12,z=8+(.52 if i%2 else -.52))
   rod(a,b,.065,.32,"white_energy",15,z=8+(.52 if i%2 else -.52))
 display={
  "gui":{"rotation":[17,-27,-13],"translation":[-2.3,-3.7,0],"scale":[.68,.68,.68]},

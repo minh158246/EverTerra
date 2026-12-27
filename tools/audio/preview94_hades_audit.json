@@ -84,32 +84,32 @@
     "bytes": 11349
   },
   "hades94.styx_eruption.cast": {
-    "duration": 0.766,
-    "peak_dbfs": -7.45,
-    "rms_dbfs": -19.61,
-    "hash": "56f7b08e2d1a3a1da4dc216357747674fda6315e25959641cc2e09d34ca5e704",
-    "bytes": 11077
+    "duration": 0.886,
+    "peak_dbfs": -10.2,
+    "rms_dbfs": -19.52,
+    "hash": "f8af7f09d9f3962b0a29b2d6c0b87ca4007282868c35723ccc43a5b4f4b61486",
+    "bytes": 11842
   },
   "hades94.styx_eruption.active": {
-    "duration": 0.386,
-    "peak_dbfs": -8.99,
-    "rms_dbfs": -19.49,
-    "hash": "e1609eea7a3b0389a4dffdf41cabc0d36998918d0933dea9c9cef9ecf1af1a56",
-    "bytes": 7643
+    "duration": 1.62,
+    "peak_dbfs": -7.36,
+    "rms_dbfs": -19.61,
+    "hash": "df517f72f1c8ea192fc769675a407e9130c2473138ec22fa56a8fde809ab956b",
+    "bytes": 18403
   },
   "hades94.styx_eruption.impact": {
-    "duration": 0.676,
-    "peak_dbfs": -4.21,
-    "rms_dbfs": -16.13,
-    "hash": "63fe9f2f8bfc06840a18d560d0b19341a7b76e0ab2ae34c3e21ac97a609f2668",
-    "bytes": 10494
+    "duration": 0.666,
+    "peak_dbfs": -1.45,
+    "rms_dbfs": -16.25,
+    "hash": "406a57f2180f7e9a5292b231bf52ea7ed569aa767e5b15df71404d1b609789e8",
+    "bytes": 10492
   },
   "hades94.styx_eruption.after": {
-    "duration": 0.616,
-    "peak_dbfs": -5.32,
-    "rms_dbfs": -20.88,
-    "hash": "f5827e2650e3fb0a793fc3a2ae9359e51da716740cfdb046825dcd827fa9c348",
-    "bytes": 10442
+    "duration": 1.09,
+    "peak_dbfs": -10.66,
+    "rms_dbfs": -20.92,
+    "hash": "e7cc7d8c97081ecd7b620e5957534085f8795d0b4072751dd7d708ba50961def",
+    "bytes": 13934
   },
   "hades94.kings_sentence.cast": {
     "duration": 1.12,

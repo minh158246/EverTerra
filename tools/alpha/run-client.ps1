@@ -16,6 +16,7 @@ param(
     [switch]$OlympianCosmicAudit,
     [switch]$OlympianCosmicCloseAudit,
     [switch]$OlympianAstralAudit,
+    [switch]$LegendaryStormCrownOnly,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
     [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossTrackMotion,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
@@ -148,6 +149,7 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($Profile -eq 'legendary94') { $arguments += '-Deverterra.alpha.lightweightStatues=true' }
+if ($LegendaryStormCrownOnly) { $arguments += '-Deverterra.legendary95.stormOnly=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossCastMotion) { $arguments += '-Deverterra.alpha.bossCastMotion=true' }
 if ($BossReferenceDay) { $arguments += '-Deverterra.alpha.bossReferenceDay=true' }

@@ -38,7 +38,7 @@ public final class OlympianWeaponAuras {
                 var rng=RandomSource.createThreadLocalInstance((long)Math.floor(t/3)*88291L+743L);
                 for(int a=0;a<3;a++){
                     double angle=t*.075+a*2*Math.PI/3;Vec3 prev=ring(angle,.67,h*.34);
-                    for(int j=1;j<=5;j++){double f=j/5.0,q=angle+f*.9+(rng.nextDouble()-.5)*.32;Vec3 next=ring(q,.66+(rng.nextDouble()-.5)*.17,h*(.34+.43*f));segment(m,v,prev,next,.013f*(1-.3f*(float)f),BLUE,.92f);if(j==3)segment(m,v,next,next.add(Math.cos(q)*.17,.13,Math.sin(q)*.17),.008f,WHITE,.62f);prev=next;}
+                    for(int j=1;j<=5;j++){double f=j/5.0,q=angle+f*.9+(rng.nextDouble()-.5)*.32;Vec3 next=ring(q,.66+(rng.nextDouble()-.5)*.17,h*(.34+.43*f));segment(m,v,prev,next,.027f*(1-.3f*(float)f),0xffa713,.75f);segment(m,v,prev,next,.012f*(1-.3f*(float)f),0xffec72,.95f);if(j==3)segment(m,v,next,next.add(Math.cos(q)*.20,.15,Math.sin(q)*.20),.011f,0xfff4b0,.85f);prev=next;}
                 }
             }
             case 3 -> { // Twin moving waves with crest foam, unmistakable sea motif.

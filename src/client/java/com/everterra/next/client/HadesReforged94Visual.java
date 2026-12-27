@@ -30,7 +30,7 @@ public final class HadesReforged94Visual {
             case 0->cleave(g,stage,c,d,r,age,f,seed);
             case 1->chain(g,stage,c,p.direction(),r,age,f,seed);
             case 2->gate(g,stage,c,d,r,age,f,seed);
-            case 3->styx(g,stage,c,d,r,age,f,seed);
+            case 3->styx(g,stage,c,unit(p.direction()),r,age,f,seed);
             case 4->sentence(g,stage,c,d,r,age,f,seed);
         }
     }
@@ -170,42 +170,98 @@ public final class HadesReforged94Visual {
         }
     }
     private static Vec3 gatewayPoint(Vec3 c,Vec3 n,Vec3 d,double x,double y,double z){return c.add(n.scale(x)).add(0,y,0).add(d.scale(z));}
-    /** Weighted gothic pillars and two nested pointed arches, with a recessed
-     * violet-green underworld aperture and chiseled metal collars. */
-    private static void portal(Mesh g,Vec3 c,Vec3 d,double open,double age,int seed,float a){
-        if(open<.01)return;Vec3 n=perp(d);double half=2.8*open,height=6.6*open,pillar=.44*open;
+    private static final int BASALT=0x38251c,ASH=0x75615b,EMBER=0xffa02d,FIRE=0xe43914,HELL=0x5a1510;
+    /** Closed masonry volumes. Pure geometry, with individual face tint. */
+    private static void block(Mesh g,Vec3 c,Vec3 n,Vec3 d,double w,double h,double depth,int col,float a){
+        Vec3 A=gatewayPoint(c,n,d,-w,-h,-depth),B=gatewayPoint(c,n,d,w,-h,-depth),C=gatewayPoint(c,n,d,w,h,-depth),D=gatewayPoint(c,n,d,-w,h,-depth);
+        Vec3 E=A.add(d.scale(depth*2)),F=B.add(d.scale(depth*2)),G=C.add(d.scale(depth*2)),H=D.add(d.scale(depth*2));
+        g.q(A,B,C,D,mix(col,0x1c1519,.28),a);g.q(E,H,G,F,col,a);g.q(A,D,H,E,mix(col,0x180b11,.24),a);
+        g.q(B,F,G,C,mix(col,ASH,.14),a);g.q(D,C,G,H,mix(col,ASH,.30),a);g.q(A,E,F,B,col,a);
+    }
+    private static void infernalLeaf(Mesh g,Vec3 hinge,Vec3 n,Vec3 d,int sign,double open,double scale,double age,float a){
+        // Two independent solid doors rotate on vertical hinges. Banded basalt,
+        // red luminous seams and a forged gate handle.
+        double turn=open*1.35;Vec3 inward=n.scale(-sign*Math.cos(turn)).add(d.scale(-Math.sin(turn)));
+        Vec3 front=unit(inward.cross(Y));double width=2.05*scale;
+        for(int i=0;i<6;i++){
+            Vec3 at=hinge.add(inward.scale(width*(i+.5)/6)).add(0,2.28*scale,0);
+            block(g,at,inward,front,width/12*.96,2.14*scale,.125*scale,BASALT,a);
+            g.beam(at.add(0,-1.91*scale,0).add(front.scale(.14*scale)),at.add(0,1.84*scale,0).add(front.scale(.14*scale)),.035*scale,FIRE,a*.87f,4);
+        }
+        for(double y:new double[]{.55,2.55,4.16}){
+            Vec3 at=hinge.add(inward.scale(width*.5)).add(0,y*scale,0);
+            block(g,at,inward,front,width*.55,.12*scale,.20*scale,ASH,a);
+        }
+        Vec3 handle=hinge.add(inward.scale(width*.84)).add(0,2.35*scale,0).add(front.scale(.24*scale));
+        g.orbit(handle,new Plane(inward,Y,front),.18*scale,.045*scale,0,TAU,age,EMBER,a,12);
+    }
+    /** A physical Tartarus gateway: staircase, cracked basalt courses,
+     * paired hinged door leaves, recessed infernal landscape and chains. */
+    private static void portal(Mesh g,Vec3 c,Vec3 d,double open,double scale,double age,int seed,float a){
+        if(scale<.01||a<.01)return;Vec3 n=perp(d);double s=scale;
+        // Portal faces the caster. The landscape is recessed BEHIND the arch;
+        // the foreground frame and steps have independent physical depth.
+        Vec3 back=c.add(d.scale(1.1*s));double w=2.15*s,h=5.45*s;
+        Vec3 A=gatewayPoint(back,n,d,-w,.22*s,0),B=gatewayPoint(back,n,d,w,.22*s,0),C=gatewayPoint(back,n,d,w,h,0),D=gatewayPoint(back,n,d,-w,h,0);
+        g.grad(A,B,C,D,HELL,0x12070b,a,a);
+        for(int i=0;i<13;i++){
+            double x=-w+(i+.5)*2*w/13;double peak=(.65+1.7*hash(i,seed))*s;
+            Vec3 foot=gatewayPoint(back,n,d,x,.32*s,-.03*s),tip=foot.add(n.scale((hash(seed,i)-.5)*.35*s)).add(0,peak,0);
+            g.crystal(foot.lerp(tip,.5),Y,.37*s,peak,0,seed+i,0x1a1116,0x5a241c,a*.95f);
+        }
+        // Glowing lava descending through the distant mountains.
+        for(int i=0;i<5;i++){
+            double x=(i-2)*.78*s;Vec3 top=gatewayPoint(back,n,d,x,(2.0+hash(i,seed)*2)*s,-.04*s);
+            Vec3 bottom=top.add(n.scale((hash(seed,i)-.5)*.5*s)).add(0,-top.y+back.y+.30*s,0);
+            g.beam(top,bottom,.07*s,FIRE,a*.86f,4);g.beam(top,bottom,.026*s,EMBER,a*.91f,4);
+        }
+        // Monumental basalt columns, varied courses with chipped corners.
         for(int sign:new int[]{-1,1}){
-            Vec3 foot=gatewayPoint(c,n,d,sign*half,.1,0),top=gatewayPoint(c,n,d,sign*half,height*.72,0);
-            g.beam(foot,top,pillar,DARK,a,8);
-            g.beam(foot.add(d.scale(pillar*.45)),top.add(d.scale(pillar*.45)),pillar*.57,IRON,a*.96f,6);
-            g.beam(foot.add(n.scale(sign*-pillar*.52)).add(d.scale(pillar*.58)),top.add(n.scale(sign*-pillar*.52)).add(d.scale(pillar*.58)),pillar*.15,SOUL,a*.93f,5);
-            for(int i=0;i<3;i++){
-                Vec3 at=foot.lerp(top,(i+1)/4.0);
-                g.orbit(at,basis(Y),pillar*1.13,pillar*.21,age*.014,TAU,age,i==1?ROYAL:SILVERED,a*.92f,18);
-                g.crystal(at.add(n.scale(sign*pillar*.85)),Y,pillar*.36,pillar*.90,age*.04,seed+i+sign,IRON,VIO,a*.95f);
+            for(int i=0;i<8;i++){
+                Vec3 at=gatewayPoint(c,n,d,sign*2.73*s,(.35+i*.62)*s,0);
+                double ww=(.54+.10*hash(i,seed+sign))*s;
+                block(g,at,n,d,ww,.295*s,.60*s,mix(BASALT,ASH,.08+.20*hash(seed,i)),a);
+                Vec3 seam=at.add(d.scale(-.608*s)).add(n.scale(sign*(.28+.13*hash(i,seed))*s));
+                Vec3 mid=seam.add(n.scale(-sign*.13*s)).add(0,.11*s,0);
+                g.beam(seam.add(0,-.23*s,0),mid,.022*s,FIRE,a*.92f,4);
+                g.beam(mid,seam.add(0,.28*s,0),.019*s,EMBER,a*.86f,4);
             }
-            g.crystal(foot.add(0,pillar*.35,0),Y,pillar*1.40,pillar*.77,age*.015,seed+sign,IRON,JADE,a*.94f);
-        }
-        for(int layer=0;layer<2;layer++)for(int sign:new int[]{-1,1}){
-            Vec3[] path=new Vec3[23];double[] widths=new double[23];
-            for(int i=0;i<path.length;i++){
-                double f=i/(double)(path.length-1),x=sign*half*(1-ease(f));
-                double y=height*(.71+.33*f+.065*Math.sin(f*Math.PI));
-                path[i]=gatewayPoint(c,n,d,x,y,layer==0?0:-pillar*.53);widths[i]=pillar*(layer==0?.73:.35)*(1-.35*f);
+            for(double y:new double[]{.19,4.94})block(g,gatewayPoint(c,n,d,sign*2.73*s,y*s,0),n,d,.77*s,.23*s,.80*s,ASH,a);
+            // Hanging black iron chain and a molten braziers at either side.
+            Vec3 chainTop=gatewayPoint(c,n,d,sign*2.86*s,4.62*s,-.71*s);
+            for(int i=0;i<7;i++)chainLink(g,chainTop.add(0,-i*.26*s,0),Y,(i&1)==0?n:d,.17*s,.035*s,age,seed+i,a);
+            Vec3 brazier=gatewayPoint(c,n,d,sign*3.12*s,1.55*s,-.98*s);
+            block(g,brazier,n,d,.34*s,.16*s,.34*s,BASALT,a);
+            for(int i=0;i<4;i++){
+                double phase=(age*.07+i*.27)%1;Vec3 flame=brazier.add(n.scale((hash(i,seed)-.5)*.38*s)).add(0,(.16+.55*phase)*s,0);
+                g.crystal(flame,Y,.13*s*(1-phase)+.02,.44*s*(1-phase)+.05,age*.15,seed+i,HELL,i%2==0?EMBER:FIRE,a*(float)(1-phase*.65));
             }
-            g.sweep(path,new Plane(n,Y,d),widths,layer==0?IRON:SILVERED,a*.98f);
-            for(int i=1;i<path.length;i++)g.beam(path[i-1].add(d.scale(pillar*.33)),path[i].add(d.scale(pillar*.33)),pillar*.15,layer==0?SOUL:VIO,a*.93f,4);
+            infernalLeaf(g,gatewayPoint(c,n,d,sign*2.13*s,.23*s,-.23*s),n,d,sign,open,s,age,a);
         }
-        Vec3 center=c.add(0,height*.48,0);
-        Plane aperture=new Plane(Y,n,d);
-        g.rift(center,aperture,height*.49,half*.72,open,age,SOUL,JADE,a*.94f,seed);
-        Vec3 crown=c.add(0,height*1.025,0);
-        g.crystal(crown,Y,pillar*.52,pillar*1.65,age*.055,seed,MAROON,RED,a*.99f);
-        g.orbit(crown,aperture,pillar*1.05,pillar*.13,age*.09,TAU,age,VIO,a*.91f,22);
+        // Heavy voussoirs, not a glowing tech ring.
+        Vec3 prior=null;
+        for(int i=0;i<=14;i++){
+            double t=i*Math.PI/14;Vec3 at=gatewayPoint(c,n,d,2.73*s*Math.cos(t),(4.72+1.65*Math.sin(t))*s,0);
+            if(prior!=null){
+                g.beam(prior,at,.51*s,BASALT,a,4);g.beam(prior.add(d.scale(-.42*s)),at.add(d.scale(-.42*s)),.10*s,ASH,a*.98f,4);
+                if(i%2==0)g.beam(prior.add(d.scale(-.52*s)),at.add(d.scale(-.52*s)),.027*s,FIRE,a*.95f,4);
+            }prior=at;
+        }
+        Vec3 crown=gatewayPoint(c,n,d,0,6.48*s,-.30*s);block(g,crown,n,d,.58*s,.35*s,.52*s,BASALT,a);
+        // Double-pronged underworld seal carved above the lintel.
+        for(int sign:new int[]{-1,1})g.beam(crown.add(n.scale(sign*.14*s)).add(d.scale(-.54*s)).add(0,-.16*s,0),crown.add(n.scale(sign*.33*s)).add(d.scale(-.54*s)).add(0,.20*s,0),.047*s,EMBER,a,4);
+        for(int j=0;j<4;j++)block(g,gatewayPoint(c,n,d,0,(.084+j*.07)*s,(-2.0+j*.43)*s),n,d,(2.65-j*.08)*s,(.09+j*.07)*s,.24*s,BASALT,a);
+        for(int i=0;i<14;i++){double phase=(age*.038+i*.113)%1;Vec3 p=gatewayPoint(c,n,d,(hash(i,seed)-.5)*5.5*s,(.6+phase*5.8)*s,-.88*s);
+            g.crystal(p,Y,.035*s,.105*s,age*.1,seed+i,FIRE,EMBER,a*(float)(1-phase));}
+    }
+    /** Existing realm-trip gesture: same physical hell gate in smaller scale. */
+    public static void drawRealmGateMaterial(PoseStack.Pose pose,VertexConsumer v,OlympianSpellVisualPayload p,double age,Vec3 c,float a){
+        double f=sat(age/p.duration());Mesh g=new Mesh(pose,v,a,age,p.center().subtract(c),c.length());
+        portal(g,c,flat(p.direction()),ease(age/8),.47*ease(age/4),age,p.center().hashCode(),1f);
     }
     private static void gate(Mesh g,int stage,Vec3 c,Vec3 d,double r,double age,double f,int seed){
         if(stage==0){
-            double open=ease(age/20)*(1-ease((age-92)/24));portal(g,c,d,open,age,seed,.98f);
+            double open=ease(age/20)*(1-ease((age-92)/24));portal(g,c,d,ease((age-5)/15)*(1-ease((age-92)/24)),open,age,seed,.98f);
             if(age<20)g.filamentArc(c.add(0,.1,0),basis(Y),r*.40*open,.07,age*.045,TAU,age,VIO,alpha(open),46);
         }else if(stage==2){
             double open=ease(age/8),phase=age*.085;Vec3 mouth=c.add(0,1.45,0);
@@ -216,7 +272,7 @@ public final class HadesReforged94Visual {
                     path[j]=around(c,a,r*(1-u)*open,.22+2.3*Math.sin(u*Math.PI)).lerp(mouth,u*.55);
                     widths[j]=.06+.17*envelope(u)*open;
                 }
-                g.sweep(path,basis(Y),widths,i%2==0?GREEN:VIO,.83f);
+                g.sweep(path,basis(Y),widths,i%2==0?FIRE:EMBER,.83f);
             }
             for(int i=0;i<18;i++){double q=(f+i*.054)%1,ang=i*GOLDEN-age*.045;Vec3 p=around(mouth,ang,r*(1-q)*open,Math.sin(q*Math.PI)*2.1);soul(g,p,unit(mouth.subtract(p)),.54*(1-q)+.15,age,seed+i,.84f);}
         }else if(stage==1){
@@ -226,7 +282,7 @@ public final class HadesReforged94Visual {
             }
             splinters(g,c,r,f,20,seed,VIO);
         }else{
-            portal(g,c,d,(1-f)*.68,age,seed,alpha(1-f));
+            portal(g,c,d,1-f,(1-f)*.68,age,seed,alpha(1-f));
             g.shock(c,r*.75*f,.8*(1-f),age*.06,f,VIO,DARK,alpha(.65*(1-f)),34);
         }
     }
@@ -241,45 +297,77 @@ public final class HadesReforged94Visual {
         }
         for(int i=0;i<7;i++){Vec3 p=around(c,i*GOLDEN+age*.018,r*.56,.3+hash(i,seed)*.45*f);g.crystal(p,Y,.09,.26+.16*f,age*.11,seed+i,IRON,SOUL,a*.81f);}
     }
-    /** Volumetric irregular spectral water fountain: dark curved liquid surface
-     * with bright thin runnels and real tapered droplets, not solid laser rods. */
-    private static void fountain(Mesh g,Vec3 c,double r,double h,double age,int seed,float a){
-        if(h<.02||r<.01)return;
-        int N=Math.max(10,(int)(18*g.detail)),M=8;Vec3[][] ring=new Vec3[M+1][N+1];
-        for(int j=0;j<=M;j++){
-            double u=j/(double)M,rr=r*(.64+.41*envelope(u))*(1-Math.pow(u,3)*.95),lean=h*.16*u*u;
-            Vec3 axis=c.add(Math.cos(seed)*lean,u*h,Math.sin(seed)*lean);
-            for(int i=0;i<=N;i++){double ang=i*TAU/N;double k=1+.18*Math.sin(ang*4+age*.18+u*7)+.13*Math.sin(ang*9-seed+u*9);
-                ring[j][i]=around(axis,ang,rr*k,.12*r*Math.sin(ang*5+age*.07+u*3));}
+    // River surface varies across width and along actual segment direction.
+    // Server sends each validated start/end as packet direction + measured length.
+    private static Vec3 riverPoint(Vec3 c,Vec3 d,double length,double t,double x,double y){
+        return c.add(d.scale(length*t)).add(perp(flat(d)).scale(x)).add(0,y,0);
+    }
+    private static void river(Mesh g,Vec3 c,Vec3 d,double r,double age,double f,int seed,float a,boolean warn){
+        double width=2.08,depth=warn?.085:.37,open=warn?ease(f/.42):ease(age/5);
+        int rows=8,cols=6;
+        Vec3[][] pts=new Vec3[rows+1][cols+1];
+        for(int i=0;i<=rows;i++)for(int j=0;j<=cols;j++){
+            double t=i/(double)rows,x=(j/(double)cols*2-1)*width*open;
+            double ripple=depth*(.29+.30*Math.sin(t*8+x*3-age*.18)+.14*Math.sin(t*17-x*5-age*.12));
+            pts[i][j]=riverPoint(c,d,r,t,x,.09+ripple*Math.sin(j*Math.PI/cols));
         }
-        for(int j=0;j<M;j++)for(int i=0;i<N;i++){
-            Vec3 A=ring[j][i],B=ring[j][i+1],C=ring[j+1][i+1],D=ring[j+1][i];
-            double u=j/(double)M,sh=.5+.5*Math.sin(i*1.42+j*.67+age*.15+seed);
-            int col=mix(JADE,DARK,.42+.24*sh),lit=mix(GREEN,VIO,sh);
-            g.grad(A,B,C,D,col,lit,a*(float)(.72-.15*u),a*(float)(.36+.43*sh));
-            if(i%6==Math.floorMod(seed,6))g.beam(A,D,Math.max(.012,r*.046*(1-u)),mix(SOUL,VIO,sh*.5),a*.92f,4);
+        for(int i=0;i<rows;i++)for(int j=0;j<cols;j++){
+            int col=mix(0x0c1b19,JADE,.14+.31*hash(i*9+j,seed));
+            g.grad(pts[i][j],pts[i+1][j],pts[i+1][j+1],pts[i][j+1],col,mix(col,0x22483b,.22),a*(warn?.42f:.91f),a*(warn?.38f:.88f));
         }
-        for(int i=0;i<8;i++){
-            double t=(.13*i+age*.065)%1,ang=i*GOLDEN+seed;
-            Vec3 at=around(c,ang,r*(.28+.74*t),h*(.78+Math.sin(t*Math.PI)*.27));
-            g.crystal(at,dir(ang,.65),r*.08*(1-t)+.02,r*.24*(1-t)+.05,age*.14,seed+i,JADE,SOUL,a*.79f);
+        // Thick side walls, stacked basalt banks and bright wet crests.
+        for(int sign:new int[]{-1,1}){
+            int j=sign<0?0:cols;
+            for(int i=0;i<rows;i++){
+                Vec3 A=pts[i][j],B=pts[i+1][j];
+                g.grad(A,B,B.add(0,depth*.65,0),A.add(0,depth*.65,0),JADE,SOUL,a*.85f,a*.22f);
+                g.beam(A,B,.038+.018*open,SOUL,a*.84f,4);
+                if(!warn&&i%3==0){
+                    Vec3 at=A.lerp(B,.5).add(perp(flat(d)).scale(sign*.055)).add(0,.17,0);
+                    block(g,at,perp(flat(d)),flat(d),.16,.14+hash(i,seed)*.18,.24,BASALT,a*.94f);
+                }
+            }
         }
+        if(warn)return;
+        // A flowing stream of individual soul shapes, fins/trails and raised
+        // hands breaking the surface, all advancing downstream.
+        for(int i=0;i<4;i++){
+            double t=(age*.035+i*.26)%1,x=(hash(i,seed)-.5)*3.1;
+            Vec3 at=riverPoint(c,d,r,t,x,.27+.19*Math.sin(t*Math.PI));
+            soul(g,at,flat(d),.40+.15*hash(seed,i),age,seed+i,a*.92f);
+            Vec3 wake=riverPoint(c,d,r,Math.max(0,t-.26),x,.14);
+            g.beam(wake,at,.027,SOUL,a*.66f,4);
+        }
+        if((seed&1)==0&&r>1.25){Vec3 at=riverPoint(c,d,r,.53,-1.02,.14);spectralHand(g,at,flat(d),.64+.12*Math.sin(age*.13),age,seed,a*.74f);}
+    }
+    /** Charon-like ferry procession: sculpted curved hull, a hooded ferryman
+     * silhouette and moving oar. A recognizable physical ritual rather than
+     * another impact ring. */
+    private static void ferry(Mesh g,Vec3 c,Vec3 d,double age,double f,int seed,float a){
+        Vec3 n=perp(d);double advance=(f-.5)*2.1;Vec3 at=c.add(d.scale(advance)).add(0,.24,0);
+        Vec3[] port=new Vec3[9],starboard=new Vec3[9],keel=new Vec3[9];
+        for(int i=0;i<=8;i++){
+            double t=i/8.,z=(t-.5)*2.8,w=.61*Math.pow(Math.sin(t*Math.PI),.6)+.025,y=.13+.48*Math.pow(Math.abs(t-.5)*2,3);
+            port[i]=gatewayPoint(at,n,d,-w,y,z);starboard[i]=gatewayPoint(at,n,d,w,y,z);keel[i]=gatewayPoint(at,n,d,0,-.18+.19*y,z);
+            if(i>0){
+                g.q(port[i-1],port[i],keel[i],keel[i-1],BASALT,a);g.q(keel[i-1],keel[i],starboard[i],starboard[i-1],ASH,a);
+                g.q(port[i-1],port[i],starboard[i],starboard[i-1],0x2b242b,a);
+                g.beam(port[i-1],port[i],.055,ROYAL,a,4);g.beam(starboard[i-1],starboard[i],.055,ROYAL,a,4);
+            }
+        }
+        Vec3 body=at.add(0,.77,0),head=body.add(0,.65,0);
+        g.beam(at.add(0,.30,0),body,.31,DARK,a,7);g.crystal(body,Y,.39,.79,0,seed,BASALT,JADE,a);
+        g.crystal(head,Y,.30,.52,0,seed+1,DARK,JADE,a);
+        g.beam(head.add(d.scale(.23)).add(n.scale(-.10)),head.add(d.scale(.23)).add(n.scale(.10)),.023,SOUL,a,4);
+        Vec3 grip=body.add(n.scale(.29)).add(0,.21,0),tip=grip.add(n.scale(.83)).add(d.scale(.67*Math.sin(age*.15))).add(0,-.89,0);
+        g.beam(grip,tip,.049,ASH,a,6);g.crystal(tip,unit(tip.subtract(grip)),.13,.47,0,seed+2,ROYAL,JADE,a);
+        for(int i=0;i<6;i++){double phase=(f+i*.17)%1;Vec3 p=at.add(d.scale(-1.1-phase*1.8)).add(n.scale((i%2==0?-1:1)*(.2+phase*.54))).add(0,.2,0);soul(g,p,d,.29,age,seed+i,a*.76f);}
     }
     private static void styx(Mesh g,int stage,Vec3 c,Vec3 d,double r,double age,double f,int seed){
-        if(stage==0){
-            double open=ease(age/14),a=1-ease((age-92)/18);
-            for(int i=0;i<3;i++)g.spiral(c.add(0,.12+i*.04,0),basis(Y),r*open*(.47+i*.20),.29+i*.11,age*.033+i*2,1.3,.055,i==1?VIO:GREEN,alpha(a*.42),42,true);
-        }else if(stage==2){
-            double open=ease(f/.24);pool(g,c,r*open,age,f,seed,alpha(.92));
-            for(int i=0;i<3;i++){Vec3 p=around(c,i*TAU/3+seed*.01,r*.45,.1);fountain(g,p,.29*open,.68*open*ease(f),age,seed+i,.53f);}
-        }else if(stage==1){
-            double erupt=ease(f/.23)*(1-ease((f-.48)/.52));pool(g,c,r,age,f,seed,alpha(1-f));
-            for(int i=0;i<5;i++){double x=i==0?0:r*.42,angle=i*TAU/4+seed*.003;Vec3 p=around(c,angle,x,.07);
-                fountain(g,p,(.53+.29*hash(i,seed))*(.7+.3*erupt),(i==0?5.4:3.0+2.1*hash(i,seed))*erupt,age+i*1.4,seed+i,alpha(1-f*.55));}
-            g.shock(c,r*ease(f),1.1*(1-f),age*.05,f,SOUL,JADE,alpha(.70*(1-f)),36);
-        }else{
-            for(int i=0;i<5;i++){Vec3 p=around(c,seed*.003+i*TAU/5,r*.42,.12);g.filamentArc(p,basis(Y),.75*(1-f),.035,age*.1,TAU*.85,age,SOUL,alpha(.56*(1-f)),20);}
-        }
+        if(stage==0)river(g,c,d,r,age,f,seed,alpha(.92),true);
+        else if(stage==2)river(g,c,d,r,age,f,seed,alpha(1-ease((f-.92)/.08)),false);
+        else if(stage==1)ferry(g,c,flat(d),age,f,seed,alpha(1-ease((f-.77)/.23)));
+        else river(g,c,d,r,age,f,seed,alpha((1-f)*.65),false);
     }
     /** Thick hand with palm and five articulated tapered ghost fingers. */
     private static void spectralHand(Mesh g,Vec3 c,Vec3 d,double size,double age,int seed,float a){

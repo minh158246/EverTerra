@@ -21,7 +21,7 @@ import static com.everterra.next.mining.OlympianAbilities.*;
  * or kill-charge prerequisite. Delayed operations belong to cast controller. */
 public final class HadesReforged94 {
     public static final int[] DURATION={54,100,116,110,160},RELEASE={12,16,20,26,24},COOLDOWN={220,360,500,400,800};
-    public static final String[] NAMES={"Stygian Cleave","Soul Chain","Underworld Gate","Styx Eruption","King's Sentence"};
+    public static final String[] NAMES={"Stygian Cleave","Soul Chain","Underworld Gate","Styx Procession","King's Sentence"};
     private static final int KIND=4;
     private HadesReforged94(){}
     public static boolean cast(ServerLevel l,ServerPlayer p,ItemStack stack,int mode){
@@ -35,7 +35,7 @@ public final class HadesReforged94 {
             case 0->cleave(l,p,o,d);
             case 1->chain(l,p,o,at,d);
             case 2->gate(l,p,at,d);
-            case 3->styx(l,p,at,d);
+            case 3->{return styx(l,p,at,d);}
             case 4->sentence(l,p,at,d);
             default->{return false;}
         }
@@ -188,31 +188,62 @@ public final class HadesReforged94 {
         });
         later(l,p,mode,108,c,()->{gfx(l,p,mode,3,c,d,r,8);sound(l,c,mode,"after",.88f);});
     }
-    // Five real delayed eruption locks on present nearby victims, each locked
-    // coordinates independently, with safe deterministic fallback sites.
-    private static void styx(ServerLevel l,ServerPlayer p,Vec3 c,Vec3 d){
-        int mode=3;Map<UUID,Integer> hits=new HashMap<>();Vec3[] locks=new Vec3[5];
-        gfx(l,p,mode,0,c,d,12,110);sound(l,c,mode,"cast",1.04f);
-        for(int j=0;j<5;j++){
-            int index=j,lock=14+j*16,impact=lock+12;
-            later(l,p,mode,lock,c,()->{
-                List<LivingEntity> choices=area(l,p,c,12,5);
-                Vec3 requested=choices.isEmpty()?c.add(d.scale(2.3*Math.cos(index*2.4))).add(side(d).scale(4.5*Math.sin(index*2.4))):choices.get(index%choices.size()).position();
-                Vec3 q=ground(l,requested);
-                if(q==null||!available(l,p,q)||!clear(l,p,p.getEyePosition(),q.add(0,.6,0)))return;
-                locks[index]=q;gfx(l,p,mode,2,q,d,4.3,13);sound(l,q,mode,"active",.77f);
-            });
-            later(l,p,mode,impact,c,()->{
-                Vec3 q=locks[index];if(q==null||!available(l,p,q)||!clear(l,p,p.getEyePosition(),q.add(0,.6,0)))return;
-                gfx(l,p,mode,1,q,d,4.3,20);sound(l,q,mode,"impact",1.0f);
-                for(LivingEntity e:area(l,p,q,4.3,5)){
-                    if(hits.getOrDefault(e.getUUID(),0)>=3)continue;
-                    hits.merge(e.getUUID(),1,Integer::sum);damage(l,p,e,26);force(e,e.position().subtract(q),.29,.47);
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER,36,0,false,true));
+    // Styx Procession: only validated, connected channels carry an actual
+    // directional current. It is a river, not circle damage or a tether.
+    private record Reach(Vec3 start,Vec3 end){
+        Vec3 direction(){return end.subtract(start).normalize();}
+        double length(){return start.distanceTo(end);}
+        Vec3 nearest(Vec3 q){Vec3 v=end.subtract(start);return start.add(v.scale(Math.clamp(q.subtract(start).dot(v)/v.lengthSqr(),0,1)));}
+    }
+    private static boolean styx(ServerLevel l,ServerPlayer p,Vec3 c,Vec3 d){
+        int mode=3;List<Reach> channel=new ArrayList<>();Vec3 n=side(d),prev=null;
+        // From caster side to distant bank, staggered meanders; break at
+        // unloaded/obstructed terrain rather than extending through walls.
+        for(int i=0;i<=8;i++){
+            double t=i/8.0;
+            Vec3 q=ground(l,c.add(d.scale(-10+20*t)).add(n.scale(3.7*Math.sin(t*Math.PI*2))));
+            if(q==null||!available(l,p,q)||!clear(l,p,p.getEyePosition(),q.add(0,.65,0))) {prev=null;continue;}
+            if(prev!=null&&Math.abs(q.y-prev.y)<=1.15&&clear(l,p,prev.add(0,.65,0),q.add(0,.65,0)))channel.add(new Reach(prev,q));
+            prev=q;
+        }
+        if(channel.isEmpty()){
+            Vec3 q=ground(l,c.add(d.scale(2)));
+            if(q==null||!available(l,p,q)||!clear(l,p,c.add(0,.65,0),q.add(0,.65,0)))return false;
+            channel.add(new Reach(c,q));
+        }
+        Map<UUID,Integer> tolls=new HashMap<>();
+        for(Reach s:channel)gfx(l,p,mode,0,s.start(),s.direction(),s.length(),26);
+        sound(l,c,mode,"cast",1.04f);
+        later(l,p,mode,26,c,()->{
+            for(Reach s:channel)gfx(l,p,mode,2,s.start(),s.direction(),s.length(),78);
+            sound(l,c,mode,"active",1.12f);
+        });
+        for(int tick=26;tick<=98;tick+=4){
+            int age=tick;later(l,p,mode,tick,c,()->{
+                // Deduplicate at segment joints: at most one toll per victim
+                // per pulse, not eight overlapping AOE hits.
+                for(LivingEntity e:area(l,p,c,17,4)){
+                    Reach closest=null;Vec3 point=null;double distance=Double.POSITIVE_INFINITY;
+                    for(Reach s:channel){Vec3 q=s.nearest(e.position());double ds=q.distanceToSqr(e.position());if(ds<distance){distance=ds;closest=s;point=q;}}
+                    if(closest==null||distance>2.1*2.1||!clear(l,p,point.add(0,.65,0),torso(e)))continue;
+                    Vec3 flow=closest.direction().scale(.72).add(point.subtract(e.position()).scale(.11));
+                    force(e,flow,.30,.035);e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,12,1,false,false));
+                    if((age-26)%16==0&&tolls.getOrDefault(e.getUUID(),0)<5){
+                        tolls.merge(e.getUUID(),1,Integer::sum);
+                        drain(l,p,e,13,.7f);
+                        e.addEffect(new MobEffectInstance(MobEffects.WITHER,24,0,false,true));
+                    }
+                }
+                if((age-26)%16==0){
+                    Reach s=channel.get(Math.min(channel.size()-1,(age-26)/16*channel.size()/5));
+                    Vec3 at=s.start().lerp(s.end(),.5);
+                    gfx(l,p,mode,1,at,s.direction(),2.1,15);
+                    sound(l,at,mode,"impact",.84f);
                 }
             });
         }
-        later(l,p,mode,103,c,()->{gfx(l,p,mode,3,c,d,12,7);sound(l,c,mode,"after",.78f);});
+        later(l,p,mode,99,c,()->{for(Reach s:channel)gfx(l,p,mode,3,s.start(),s.direction(),s.length(),11);sound(l,c,mode,"after",.88f);});
+        return true;
     }
     // King's Sentence: a planted bident establishes a bounded arena, three
     // soul-ring judgments, grasping spectral hands and a final twin blast.

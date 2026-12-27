@@ -52,19 +52,26 @@ public final class AlphaClientTest implements FabricClientGameTest {
    var root=c.computeOnClient(mc->mc.gameDirectory.toPath());var dir=root.resolve("legendary94-film");
    try{Files.createDirectories(dir);}catch(Exception e){throw new RuntimeException(e);}
    var key=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse("minecraft:flat"));
-   c.runOnClient(mc->{mc.options.renderDistance().set(5);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(35);mc.options.fov().set(85);mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);});
+   c.runOnClient(mc->{mc.options.renderDistance().set(5);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(35);mc.options.fov().set(92);mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);});
    try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings->{settings.setName("Legendary94 isolated combat");settings.setSeed("42");settings.setGameMode(SelectedGameMode.CREATIVE);settings.setAllowCommands(true);settings.setWorldType(settings.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
       var server=world.getServer();
       c.waitFor(mc->mc.player!=null&&mc.level!=null,3600);c.waitTicks(15);
-      server.runCommand("gamemode creative @p");server.runCommand("time set 13000");server.runCommand("weather clear");server.runCommand("difficulty normal");
+      server.runCommand("gamemode creative @p");server.runCommand("time set 13000");server.runCommand("weather clear");server.runCommand("difficulty normal");server.runCommand("gamerule minecraft:spawn_mobs false");server.runCommand("gamerule minecraft:advance_time false");
       server.runCommand("tp @p 0.5 280 -12.5 0 4");c.waitFor(mc->mc.player!=null&&Math.abs(mc.player.getY()-280)<2&&mc.level.hasChunk(0,-1),1200);c.waitTicks(15);
       server.runCommand("fill -32 279 -40 32 279 40 minecraft:polished_deepslate");c.waitTicks(16);
       Queue<String> heard=new ConcurrentLinkedQueue<>();
       c.runOnClient(mc->mc.getSoundManager().addListener((sound,weighed,range)->{if(sound.getIdentifier().getNamespace().equals("everterra_next"))heard.add(sound.getIdentifier().getPath());}));
+      boolean stormOnly=Boolean.getBoolean("everterra.legendary95.stormOnly");
       for(int kind:new int[]{2,4})for(int mode=0;mode<5;mode++){
+         if(stormOnly&&(kind!=2||mode!=2))continue;
          final int k=kind,m=mode;
          Trial trial=setup(server,k,m);c.waitFor(mc->OlympianWeapons.kind(mc.player.getMainHandItem())==k&&Math.abs(mc.player.getZ()+12.5)<1,240);
          c.waitTicks(7);
+         if(m==0){
+            server.runCommand("time set 6000");
+            c.runOnClient(mc->{mc.options.setCameraType(CameraType.FIRST_PERSON);mc.player.setXRot(2);});c.waitTicks(8);shot(c,dir.resolve(k+"-first-person.png"));
+            server.runCommand("time set 13000");c.waitTicks(5);
+         }
          c.runOnClient(mc->{mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);mc.player.setYRot(0);mc.player.setXRot(4);});
          var before=draws(c,k);heard.clear();
          Path film=dir.resolve(String.format("%d-%d",k,m));try{Files.createDirectories(film);}catch(Exception ex){throw new RuntimeException(ex);}
@@ -77,7 +84,9 @@ public final class AlphaClientTest implements FabricClientGameTest {
          int release=LegendaryReforged94.RELEASE[k==2?0:1][m];
          for(int tick=0,frame=1;tick<duration+6;tick+=3,frame++){
             if(tick==0)c.runOnClient(mc->mc.player.setXRot(m==2&&k==2?2:-9));
-            if(tick>=release+9&&tick<release+12)c.runOnClient(mc->mc.player.setXRot(7));
+            if(tick>=release+9&&tick<release+12)c.runOnClient(mc->mc.player.setXRot(23));
+            if(stormOnly&&tick>=release+39&&tick<release+42)c.runOnClient(mc->{mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);mc.player.setXRot(8);});
+            if(stormOnly&&tick>=release+66&&tick<release+69)c.runOnClient(mc->{mc.options.setCameraType(CameraType.FIRST_PERSON);mc.player.setXRot(-6);});
             c.waitTicks(3);shot(c,film.resolve(String.format("frame-%03d.png",frame)));
          }
          var after=draws(c,k);int styles=0;long frames=0;
@@ -95,9 +104,34 @@ public final class AlphaClientTest implements FabricClientGameTest {
          else check((Float)result[0]>0,"Skill did not damage any witness");
          check(!server.computeOnServer(s->LegendaryReforged94.cast(s.overworld().players().getFirst(),m)),"Same-slot cooldown bypassed");
          // Actual model/render check in first person on each item following last cast.
-         if(m==4){c.runOnClient(mc->{mc.options.setCameraType(CameraType.FIRST_PERSON);mc.player.setXRot(2);});c.waitTicks(6);shot(c,dir.resolve(k+"-first-person.png"));}
+         if(k==2&&m==4){
+            Trial ordinary=setup(server,k,0);
+            c.waitTicks(8);c.runOnClient(mc->{mc.options.setCameraType(CameraType.FIRST_PERSON);mc.player.setXRot(4);mc.player.setYRot(0);});
+            heard.clear();Path shotDir=dir.resolve("2-lmb");try{Files.createDirectories(shotDir);}catch(Exception e){throw new RuntimeException(e);}
+            c.getInput().holdKeyFor(o->o.keyAttack,1);
+            for(int i=0;i<12;i++){c.waitTicks(1);shot(c,shotDir.resolve(String.format("frame-%03d.png",i)));}
+            float hp=server.computeOnServer(s->{var e=s.overworld().getEntity(ordinary.targets.getFirst().id);return e instanceof LivingEntity le?le.getHealth():0f;});
+            check(hp<100,"Zeus ordinary shot did not damage its witness: "+hp);
+            check(heard.contains("legendary.zeus.shot.impact"),"Zeus ordinary shot has no impact sound: "+heard);
+            System.out.println("ALPHA PASS LEGENDARY95 GOLD LIGHTNING ORDINARY SHOT HP="+hp);
+         }
       }
-      System.out.println("ALPHA PASS LEGENDARY94 ALL TEN NATIVE SKILLS PASS");
+      if(stormOnly){System.out.println("ALPHA PASS LEGENDARY95 STORM CROWN EAGLES");return;}
+      System.out.println("ALPHA PASS LEGENDARY95 ALL TEN NATIVE SKILLS PASS");
+      // The original voluntary Realm Travel is NOT the combat R ability.
+      // Exercise the real sneak-use gesture and draw the compatible infernal gate.
+      var realm=setup(server,4,0);c.waitTicks(8);
+      c.runOnClient(mc->{mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);mc.player.setXRot(58);mc.player.setYRot(0);});
+      c.waitTicks(5);long realmBefore=c.computeOnClient(mc->OlympianSpellVisuals.hadesRealm95DrawCount());
+      c.getInput().holdKey(o->o.keyShift);
+      try{c.waitTicks(3);c.getInput().holdKeyFor(o->o.keyUse,1);c.waitTicks(3);}
+      finally{c.getInput().releaseKey(o->o.keyShift);}
+      boolean open=server.computeOnServer(s->OlympianUnderworldGate.pendingEntrance(s.overworld().players().getFirst()).isPresent());
+      check(open,"Original Hades realm gate did not open from sneak-use");
+      c.runOnClient(mc->{mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);mc.player.setXRot(2);});
+      c.waitFor(mc->OlympianSpellVisuals.hadesRealm95DrawCount()>realmBefore,200);
+      for(int i=0;i<8;i++){c.waitTicks(3);shot(c,dir.resolve(String.format("4-realm-%02d.png",i)));}
+      System.out.println("ALPHA PASS LEGENDARY95 REALM GATE OPEN AND NATIVE MATERIAL DRAW");
    }
  }
 }

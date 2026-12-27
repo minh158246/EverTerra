@@ -225,16 +225,103 @@ final class OlympusAscendantVfx {
         void spectralHand(Vec3 c,Vec3 d,double r,double fade,int[] colors){sphere(c,r*.43,13,colors[0],fade*.72,.17);for(int k=0;k<5;k++){Vec3 A=c.add(side(d).scale((k-2)*r*.28)),B=A.add(UP.scale(r*.82)),C=B.add(d.scale(r*.62));tube(A,B,r*.13,13,colors[k%4],fade*.84,6,0);tube(B,C,r*.095,13,colors[2],fade*.88,6,0);shard(C,d,r*.09,r*.26,11,WHITE,fade*.9);}}
         void abyssWound(Vec3 at,Vec3 d,double r,double a,double fade,int[] c,int seed){if(r<.3)return;sphere(at,r*.51,10,0x080512,fade*.88,.15);for(int k=0;k<11;k++){double ang=k*TAU/11-a*.025;Vec3 A=radial(at,d,ang,r*.6).add(0,Math.sin(ang)*r*.5,0),B=radial(at,d,ang+.35,r*1.1).add(0,Math.sin(ang+.35)*r*.38,0);curvedTendril(A,B,d,2.0,fade,c[k%4],seed+k);}orbitDebris(at,d,r*1.14,a*.035,fade,c,18);}
         void voidFlower(Vec3 c,Vec3 d,double r,double u,double fade,int[] color){sphere(c.add(0,1.0,0),.8+u*.65,10,0x080512,fade*.94,.1);for(int k=0;k<7;k++){double ang=k*TAU/7;Vec3 p=c.add(0,.3,0);for(int j=1;j<=10;j++){double t=j/10.,width=(.2+Math.sin(t*PI)*1.4)*u;Vec3 q=radial(c,d,ang+.25*Math.sin(t*PI),r*t*u).add(0,Math.sin(t*PI)*3.7*u,0);Vec3 side=turn(d,ang+PI/2).scale(width);quad(p.subtract(side),p.add(side),q.add(side),q.subtract(side),0,0,1,1,14,color[0],fade*.79);crest(p.add(side),q.add(side),.10,color[2],fade*.91);p=q;}}}
-        void targetedObject(int i,Vec3 c,Vec3 d,double p,double fade,int[] color,int seed){Vec3 at=c.add(0,17*(1-ease(p))+.8,0);switch(i){
-            case 0,5->planetaryBody(at,d,1.4+.7*p,age*.10,fade,color);
-            case 1->{primordialOrb(at,d,1.7+p,age*.09,fade,color,seed,true);curvedTendril(at,at.add(0,7,0),d,1.15,fade,color[1],seed);}
-            case 2->mutableSeed(c.add(0,1.1+2*p,0),d,1.4+1.7*p,age,fade,color);
-            case 6->rift(c.add(0,3.7,0),turn(d,seed*.3),2.2,4.4,ease(p),fade,seed);
-            case 14->lawGlyph(c.add(0,2.5,0),d,1.9,age*.08,fade,color,seed);
-            case 17->spectralHand(at,d,2.9,fade,color);
-            case 23->{shard(at,UP,1.8,3.5,14,color[seed&3],fade*.9);curvedTendril(at,at.add(0,6,0),d,1.1,fade,color[2],seed);}
-        }}
-
+        void targetedObject(int i,Vec3 c,Vec3 d,double p,double fade,int[] color,int seed){
+            // Each body's descent is tied exclusively to the already-locked
+            // server target and impact tick. Late acceleration adds visual
+            // weight without moving the landing point or changing hitboxes.
+            double fall=Math.pow(clamp(p),2.10),y=17*(1-fall)+.8;
+            Vec3 at=c.add(0,y,0);
+            switch(i){
+                case 0,5->{fallingCelestial(at,d,1.42+.62*p,age*.075+seed*.4,p,fade,color,seed,false);fallWake(at,d,1.42+.62*p,4.8+2.1*p,age*.07,p,fade,color,seed);}
+                case 1->{fallingCelestial(at,d,1.61+.73*p,age*.105+seed*.7,p,fade,color,seed,true);fallWake(at,d,1.7+p*.7,7.0+3.1*p,age*.085,p,fade,color,seed);}
+                case 2->mutableSeed(c.add(0,1.1+2*p,0),d,1.4+1.7*p,age,fade,color);
+                case 6->rift(c.add(0,3.7,0),turn(d,seed*.3),2.2,4.4,ease(p),fade,seed);
+                case 14->lawGlyph(c.add(0,2.5,0),d,1.9,age*.08,fade,color,seed);
+                case 17->{descendingHand(at,d,2.9,p,fade,color,seed);fallWake(at,d,2.0,5.5+2*p,age*.06,p,fade,color,seed);}
+                case 23->{fallingCrystal(at,d,1.62+.29*p,3.4+1.0*p,age*.11+seed,p,fade,color,seed);fallWake(at,d,1.55,7.6+3*p,age*.09,p,fade,color,seed);}
+            }
+        }
+        // A layered, closed, irregular stone with a heavier downward nose,
+        // rotating fractured surface, distinct hot seams and small glowing
+        // material ejection. Dark mass remains 80% of its silhouette.
+        Vec3 meteorPoint(Vec3 c,Vec3 d,double r,double lat,double lon,double spin,int seed){
+            double noise=.12*Math.sin(lat*6+lon*5+seed*.57)+.07*Math.cos(lon*9-lat*7+seed)+.035*Math.sin(lon*13+lat*15);
+            double rr=r*(1+noise),a=lon+spin,b=lat+.10*Math.sin(spin*.75+seed);
+            Vec3 side=side(d);double oval=.81+.15*Math.cos(lon*2+seed);
+            double x=Math.cos(b)*Math.cos(a)*rr*oval,z=Math.cos(b)*Math.sin(a)*rr*.91;
+            double yy=Math.sin(b)*rr*1.13;
+            return c.add(d.scale(x)).add(side.scale(z)).add(0,yy,0);
+        }
+        void fallingCelestial(Vec3 c,Vec3 d,double r,double spin,double progress,double fade,int[] colors,int seed,boolean ruin){
+            if(r<.10||fade<.02||eye!=null&&eye.distanceTo(c)<r+.32)return;
+            boolean close=eye==null||eye.distanceTo(c)<32;int N=close?22:14,M=close?12:8;
+            int base=ruin?0x160e18:0x18142b,stone=ruin?0x493035:0x3d3a69,hot=ruin?0xff642c:colors[1],edge=ruin?0xffcf83:colors[0];
+            for(int j=0;j<M;j++)for(int k=0;k<N;k++){
+                double a=-PI/2+j*PI/M,b=-PI/2+(j+1.)*PI/M,x=k*TAU/N,y=(k+1.)*TAU/N;
+                Vec3 A=meteorPoint(c,d,r,a,x,spin,seed),B=meteorPoint(c,d,r,a,y,spin,seed),C=meteorPoint(c,d,r,b,y,spin,seed),D=meteorPoint(c,d,r,b,x,spin,seed);
+                double relief=.23+.66*rnd(seed+j*19,k*7+31);
+                int tint=mixColor(base,stone,relief);quad(A,B,C,D,k/(double)N,j/(double)M,(k+1.)/N,(j+1.)/M,14,tint,fade*.98);
+                if((j*11+k*5+seed)%19==0){
+                    Vec3 A0=A.lerp(C,.24),B0=B.lerp(D,.66);
+                    cosmicCrest(A0,B0,Math.max(.025,r*.047),hot,fade*.95);
+                    if(close)cosmicCrest(A0,A0.lerp(D,.65),Math.max(.016,r*.026),edge,fade*.80);
+                }
+            }
+            // Hot leading bow, deliberately fragmented; never a pale shell.
+            int arcs=close?12:7;for(int j=0;j<arcs;j++){
+                double a=j*TAU/arcs+spin*.17;
+                Vec3 A=radial(c,d,a,r*.73).add(0,-r*.64,0),B=radial(c,d,a+.25,r*.85).add(0,-r*.36,0);
+                cosmicCrest(A,B,r*(.025+.035*progress),j%4==0?WHITE:hot,fade*.93);
+            }
+            for(int j=0;j<(close?8:4);j++){
+                double a=j*TAU/8+spin;Vec3 at=radial(c,d,a,r*(1.06+.23*rnd(seed,j))).add(0,.42*r+1.5*progress*rnd(j,seed),0);
+                shard(at,UP.add(turn(d,a).scale(.4)),r*.07,r*.29,14,stone,fade*.93);
+                cosmicCrest(at,at.add(0,r*.34,0),r*.036,j%3==0?edge:hot,fade*.85);
+            }
+        }
+        // Smooth, connected tapered wake sheets, built behind the falling mass
+        // with an emissive central filament and a wider colored envelope.
+        void fallWake(Vec3 c,Vec3 d,double r,double length,double spin,double progress,double fade,int[] color,int seed){
+            boolean close=eye==null||eye.distanceTo(c)<38;int n=close?24:12;
+            for(int stream=0;stream<3;stream++){Vec3 prev=null;double w0=0;
+                for(int j=0;j<=n;j++){
+                    double u=j/(double)n,a=stream*TAU/3+u*3.2+spin,rad=r*(.63*(1-u)+.13);
+                    Vec3 P=radial(c,d,a,rad).add(0,r*.40+u*length,0);double w=r*(.18*(1-u)+.025);
+                    if(prev!=null){Vec3 lateral=turn(d,a+PI/2);
+                        Vec3 A=prev.add(lateral.scale(w0)),B=P.add(lateral.scale(w)),C=P.subtract(lateral.scale(w)),D=prev.subtract(lateral.scale(w0));
+                        quad(A,B,C,D,0,j/(double)n,1,(j+1.)/n,13,color[(stream+1)%3],fade*.64*(1-u));
+                        cosmicCrest(prev,P,w*.28,stream==0?WHITE:color[stream%3],fade*.90*(1-u));
+                    }prev=P;w0=w;
+                }
+            }
+        }
+        void fallingCrystal(Vec3 c,Vec3 d,double r,double height,double spin,double progress,double fade,int[] color,int seed){
+            Vec3 axis=UP.add(turn(d,spin*.45).scale(.24)).normalize(),u=turn(d,spin),w=axis.cross(u).normalize();u=w.cross(axis).normalize();
+            int N=eye==null||eye.distanceTo(c)<32?10:6;
+            Vec3 bottom=c.subtract(axis.scale(height*.54)),top=c.add(axis.scale(height*.52));
+            for(int j=0;j<N;j++){
+                double a=j*TAU/N,b=(j+1.)*TAU/N,ra=r*(.78+.2*rnd(seed,j)),rb=r*(.78+.2*rnd(seed,(j+1)%N));
+                Vec3 A=c.add(u.scale(Math.cos(a)*ra)).add(w.scale(Math.sin(a)*ra)).add(axis.scale(-height*.13)),B=c.add(u.scale(Math.cos(b)*rb)).add(w.scale(Math.sin(b)*rb)).add(axis.scale(-height*.13)),
+                     C=c.add(u.scale(Math.cos(b)*rb*.76)).add(w.scale(Math.sin(b)*rb*.76)).add(axis.scale(height*.24)),D=c.add(u.scale(Math.cos(a)*ra*.76)).add(w.scale(Math.sin(a)*ra*.76)).add(axis.scale(height*.24));
+                int dark=mixColor(0x1a1027,0x51456b,.26+.38*rnd(seed,j*3));
+                quad(bottom,A,B,B,0,0,1,1,14,dark,fade*.98);quad(A,B,C,D,0,0,1,1,14,dark,fade*.98);quad(D,C,top,top,0,0,1,1,14,dark,fade*.98);
+                if(j%2==0){cosmicCrest(bottom,A,r*.039,color[j%3],fade*.92);cosmicCrest(A,D,r*.050,WHITE,fade*.82);cosmicCrest(D,top,r*.030,color[2],fade*.90);}
+            }
+            // Core glows through cracks; rotating detached fragments lag
+            // behind and keep the shard looking like a torn piece of reality.
+            for(int j=0;j<5;j++){double a=spin+j*TAU/5;Vec3 P=c.add(u.scale(Math.cos(a)*r*1.16)).add(w.scale(Math.sin(a)*r*1.16)).add(axis.scale(height*.14*(j-2)));shard(P,axis,.10*r,.38*r,12,color[j%3],fade*.83);}
+        }
+        void descendingHand(Vec3 c,Vec3 d,double r,double p,double fade,int[] color,int seed){
+            double spin=age*.04+seed*.35;Vec3 across=side(turn(d,spin)),axis=UP;
+            sphere(c,r*.43,13,color[0],fade*.78,.13);tube(c.add(0,r*.25,0),c.add(0,r*1.05,0),r*.25,13,color[1],fade*.70,10,.15);
+            for(int i=0;i<5;i++){
+                double f=(i-2)/2.,len=r*(.80-.15*Math.abs(f)),grip=.20+.64*ease(p);
+                Vec3 A=c.add(across.scale(f*r*.39)).add(0,-r*.31,0),
+                    B=A.add(across.scale(f*r*.21)).add(0,-len*.51,0).add(d.scale(r*.11)),
+                    C=B.add(across.scale(-f*r*.18*grip)).add(0,-len*.37,0).add(d.scale(r*.29*grip));
+                tube(A,B,r*.10,13,color[1],fade*.85,8,.10);sphere(B,r*.105,13,color[0],fade*.75,.05);tube(B,C,r*.07,13,color[1],fade*.82,7,.10);cosmicCrest(A,B,r*.032,WHITE,fade*.82);cosmicCrest(B,C,r*.025,color[2],fade*.87);
+            }
+        }
         double near(Vec3 a,Vec3 b,double width){
             if(eye==null)return 1;Vec3 ab=b.subtract(a);double f=ab.lengthSqr()<.00001?0:clamp(eye.subtract(a).dot(ab)/ab.lengthSqr());
             return ease((eye.distanceTo(a.add(ab.scale(f)))-width*.65-.40)/1.45);
@@ -528,8 +615,8 @@ final class OlympusAscendantVfx {
                         if(age<start)continue;
                         double a=fade*(1-ease((age-hit)/10.));if(a<.02)continue;
                         marker(c,d,5.6,age*.10,k,a*(.6+.3*u));
-                        if(age<=hit){double y=17*(1-ease(u))+.9;gear(c.add(0,y,0),d,5.15,age*(.024+.008*k)*(k%2==0?1:-1),a,ease((u-.32)/.62));
-                            gear(c.add(0,y+1.1,0),d,3.25,-age*.05,a*.9,ease((u-.32)/.62));}
+                        if(age<=hit){double y=17*(1-Math.pow(u,2.05))+.9;gear(c.add(0,y,0),d,5.15,age*(.024+.008*k)*(k%2==0?1:-1),a,ease((u-.32)/.62));gearWake(c.add(0,y+1.10,0),d,5.15,age*.052,u,a,k);
+                            gear(c.add(0,y+1.48,0),d,3.25,-age*.05,a*.9,ease((u-.32)/.62));}
                         else fragments(c,d,5.6,(age-hit)/10.,a,12,HOT,24,k+70);
                     }
                 }
@@ -650,28 +737,61 @@ final class OlympusAscendantVfx {
         }
         void gear(Vec3 c,Vec3 d,double r,double angle,double fade){gear(c,d,r,angle,fade,1);}
         void gear(Vec3 c,Vec3 d,double r,double angle,double fade,double energy){
-            int plasma=mixRgb(0xd6efff,0xffdf14,energy),metal=mixRgb(0x9caec6,0x252c41,energy);
-            int N=96;double in=r*.58,thick=Math.max(.25,r*.14);
+            int plasma=mixRgb(0x78dfff,0xffd32d,energy),metal=mixRgb(0xa4b9d2,0x77602c,energy),shadow=0x343849,champagne=mixRgb(0xe5f0ff,0xffe4a0,energy);
+            boolean close=eye==null||eye.distanceTo(c)<35;int N=close?96:56;
+            double inner=r*.56,thick=Math.max(.36,r*.235),bevel=r*.055;
+            double[] yy={0,bevel,thick-bevel,thick};
             for(int j=0;j<N;j++){
-                double a=angle+j*TAU/N,b=angle+(j+1.)*TAU/N;double ra=r*(j%4==0||j%4==3?.82:1),rb=r*((j+1)%4==0||(j+1)%4==3?.82:1);
-                Vec3 A=radial(c,d,a,in),B=radial(c,d,b,in),C=radial(c,d,b,rb),D=radial(c,d,a,ra);
-                Vec3 a1=A.add(0,thick,0),b1=B.add(0,thick,0),c1=C.add(0,thick,0),d1=D.add(0,thick,0);
-                quad(A,B,C,D,0,0,1,1,12,metal,fade*(.64+.28*energy));quad(a1,d1,c1,b1,0,0,1,1,12,metal,fade*(.64+.28*energy));
-                quad(D,C,c1,d1,0,0,1,1,12,plasma,fade*.98);quad(B,A,a1,b1,0,0,1,1,12,0xcfe5fc,fade*.85);
-                if(j%4==1){chronoCrest(d1,c1,.12,WHITE,fade*.99);chronoCrest(D,C,.14,WHITE,fade*.99);chronoCrest(D,d1,.09,plasma,fade*.98);}
-                if(j%2==0){chronoCrest(A,B,Math.max(.04,r*.018),plasma,fade*.99);chronoCrest(a1,b1,Math.max(.04,r*.018),plasma,fade*.99);}
+                double a=angle+j*TAU/N,b=angle+(j+1.)*TAU/N;
+                double ra=r*(j%4==0||j%4==3?.82:1),rb=r*((j+1)%4==0||(j+1)%4==3?.82:1);
+                Vec3 inA=radial(c,d,a,inner+bevel*.45),inB=radial(c,d,b,inner+bevel*.45),outA=radial(c,d,a,ra-bevel),outB=radial(c,d,b,rb-bevel);
+                quad(inA,inB,outB,outA,j/(double)N,0,(j+1.)/N,1,12,metal,fade*.96);
+                quad(inA.add(0,thick,0),outA.add(0,thick,0),outB.add(0,thick,0),inB.add(0,thick,0),j/(double)N,0,(j+1.)/N,1,12,champagne,fade*.94);
+                for(int k=0;k<3;k++){
+                    double oa=k==0||k==2?bevel:0,ob=k==0||k==2?bevel:0;
+                    double bottomRadius=k==0?ra-bevel:ra,topRadius=k==2?ra-bevel:ra;
+                    double bottomR=k==0?rb-bevel:rb,topR=k==2?rb-bevel:rb;
+                    Vec3 A=radial(c,d,a,bottomRadius).add(0,yy[k],0),B=radial(c,d,b,bottomR).add(0,yy[k],0),C=radial(c,d,b,topR).add(0,yy[k+1],0),D=radial(c,d,a,topRadius).add(0,yy[k+1],0);
+                    quad(A,B,C,D,j/(double)N,k/3.,(j+1.)/N,(k+1.)/3,12,k==1?shadow:champagne,fade*.98);
+                }
+                Vec3 A=radial(c,d,a,inner),B=radial(c,d,b,inner);
+                quad(A,B,B.add(0,thick,0),A.add(0,thick,0),j/(double)N,0,(j+1.)/N,1,12,shadow,fade*.96);
+                if(j%4==1){chronoCrest(outA.add(0,thick,0),outB.add(0,thick,0),r*.035,plasma,fade*.99);chronoCrest(outA,outB,r*.025,plasma,fade*.92);}
+                if(j%3==0){chronoCrest(inA.add(0,thick+.015,0),inB.add(0,thick+.015,0),r*.021,WHITE,fade*.92);}
             }
-            for(int j=0;j<6;j++){double a=j*TAU/6+angle;Vec3 at=radial(c,d,a,r*.71).add(0,thick*.48,0);tube(c.add(0,thick*.48,0),at,r*.069,12,0x8b9eb8,fade*.95,6,0);chronoCrest(c.add(0,thick*.13,0),at.add(0,-thick*.35,0),r*.037,plasma,fade*.99);}
-            sphere(c.add(0,thick*.55,0),r*.19,2,WHITE,fade,.04);
-            imperialDial(c.add(0,-.20,0),d,side(d),r*.93,angle*1.8,fade*.88,false);
-            annulus(c,d,r*1.015,r*1.09,.15,11,plasma,fade*.91);
-            if(r>=4){for(int j=0;j<3;j++){
-                double a=angle*(j%2==0?1:-1)+j*TAU/3;Vec3 at=radial(c,d,a,r*.82).add(0,thick*(.8+j%2*.8),0);
-                dialBand(at,d,side(d),r*.16,r*.24,.08,24,plasma,fade*.84);
-                for(int k=0;k<12;k++){double q=angle*2+k*TAU/12;Vec3 A=radial(at,d,q,r*.15).add(0,.14,0),B=radial(at,d,q,r*.25).add(0,.14,0);chronoCrest(A,B,.045,WHITE,fade*.87);}
-            }}
+            // Six substantial drive spokes, two inset hubs, rotating alloy
+            // collars with elevated bolts and narrow glowing grooves.
+            for(int j=0;j<6;j++){
+                double a=j*TAU/6+angle;Vec3 radial=turn(d,a),side=side(radial);
+                Vec3 P=c.add(radial.scale(r*.19)).add(0,thick*.22,0),Q=c.add(radial.scale(r*.63)).add(0,thick*.22,0);
+                double w=r*.095;Vec3 A=P.add(side.scale(w)),B=Q.add(side.scale(w*.73)),C=Q.subtract(side.scale(w*.73)),D=P.subtract(side.scale(w));
+                double depth=thick*.58;
+                quad(A,B,C,D,0,0,1,1,12,metal,fade*.97);quad(A.add(0,depth,0),D.add(0,depth,0),C.add(0,depth,0),B.add(0,depth,0),0,0,1,1,12,champagne,fade*.97);
+                quad(A,B,B.add(0,depth,0),A.add(0,depth,0),0,0,1,1,12,shadow,fade*.98);quad(C,D,D.add(0,depth,0),C.add(0,depth,0),0,0,1,1,12,shadow,fade*.98);
+                chronoCrest(P.add(0,depth+.025,0),Q.add(0,depth+.025,0),r*.026,plasma,fade*.97);
+                Vec3 bolt=c.add(radial.scale(r*.50)).add(0,thick*.82,0);sphere(bolt,r*.055,12,champagne,fade*.91,.055);
+            }
+            tube(c.add(0,-.06,0),c.add(0,thick+.12,0),r*.21,12,metal,fade*.98,16,angle);
+            tube(c.add(0,thick*.22,0),c.add(0,thick*.85,0),r*.27,12,shadow,fade*.94,16,-angle);
+            sphere(c.add(0,thick+.19,0),r*.10,2,plasma,fade*.94,.06);
+            if(close&&r>=4)imperialDial(c.add(0,-.15,0),d,side(d),r*.82,angle*1.8,fade*.79,false);else dialBand(c.add(0,-.06,0),d,side(d),r*.28,r*.34,.05,24,plasma,fade*.84);
+            if(close&&r>=4)for(int j=0;j<3;j++){
+                double a=angle*(j%2==0?1:-1)+j*TAU/3;Vec3 at=radial(c,d,a,r*.78).add(0,thick+.08,0);
+                dialBand(at,d,side(d),r*.12,r*.20,.09,20,plasma,fade*.78);
+            }
         }
-        void hourglass(Vec3 c,Vec3 direction,Vec3 axis,double tick,double fade){
+        void gearWake(Vec3 c,Vec3 d,double r,double spin,double progress,double fade,int seed){
+            if(progress<.08)return;
+            int n=eye==null||eye.distanceTo(c)<34?22:12;
+            for(int lane=0;lane<3;lane++){Vec3 prev=null;
+                for(int j=0;j<=n;j++){
+                    double u=j/(double)n,a=spin+lane*TAU/3+u*1.75,rr=r*(.88-.21*u);
+                    Vec3 at=radial(c,d,a,rr).add(0,u*(1.5+4.2*progress),0);
+                    if(prev!=null)chronoCrest(prev,at,.065*(1-u)+.014,lane==0?WHITE:lane==1?GOLD:CYAN,fade*(1-u)*progress);
+                    prev=at;
+                }
+            }
+        }        void hourglass(Vec3 c,Vec3 direction,Vec3 axis,double tick,double fade){
             Vec3 u=side(direction),v=axis.cross(u).normalize();double h=5.7,r=3.8;
             for(int sign:new int[]{-1,1}){
                 Vec3 cap=c.add(axis.scale(sign*h));disk(cap,u,v,r,.2,tick*.03,12,GOLD,fade*.95);int N=48;

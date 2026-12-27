@@ -82,6 +82,20 @@ final class BossCastChoreography {
     private static int nearest(int[] hits,double t){int index=0;for(int i=1;i<hits.length;i++)if(Math.abs(hits[i]-t)<Math.abs(hits[index]-t))index=i;return index;}
     private static double windowLead(int[] a,int i,double preferred){return Math.min(preferred,i==0?Math.max(5,a[0]-6):Math.max(4,(a[i]-a[i-1])*.52));}
     private static double windowTail(int[] a,int i,double pref){return Math.min(pref,i==a.length-1?pref:Math.max(4,(a[i+1]-a[i])*.46));}
+    private static Joint flowJoint(Joint j,double t,double shift,double scale,double opening,int family){
+        double a=t*.10+shift,b=t*.071+shift*1.3;
+        double lift=(.32+.13*(family==0?opening:0))*Math.sin(a)+.19*opening*Math.sin(b);
+        double fan=.20*Math.cos(a+.8)+(family==1?.15*opening:0);
+        double wrist=.34*Math.sin(a*1.24+.6)+.17*Math.cos(b);
+        double bend=.31*Math.sin(b+.9)+.15*opening;
+        double grip=.24*Math.sin(a*.93-.8)+.12*opening;
+        return new Joint(Math.clamp(j.lift()+lift*scale,-.15,2.25),Math.clamp(j.fan()+fan*scale,-.40,1.32),Math.clamp(j.twist()+.25*Math.sin(b)*scale,-.88,.88),Math.clamp(j.elbow()+bend*scale,.53,2.00),Math.clamp(j.wrist()+wrist*scale,-.88,.88),Math.clamp(j.grip()+grip*scale,.04,.96));
+    }
+    private static ChaosPose flow(ChaosPose base,int index,double t,int tier,double opening,double pulse){
+        int family=index%4;double strength=.48+.43*opening,phase=index*.73+tier*.94;
+        Joint l=flowJoint(base.left,t,phase,strength,pulse,family),r=flowJoint(base.right,t,phase+2.1,strength,pulse,(family+1)%4);
+        double a=t*.069+phase;return new ChaosPose(l,r,base.lean+.10*Math.sin(a)*opening,base.turn+.18*Math.cos(a)*opening,base.roll+.10*Math.sin(a+.9)*opening,base.rise+.10*Math.sin(a*1.13)*opening,Math.max(0,base.crouch+.08*Math.sin(a+.6)*opening),base.gaze+.10*Math.cos(a*.91)*opening,base.bloom+.06*Math.sin(a)*opening);
+    }
     private static ChaosPose chaosAt(int index,double tick,int tier){
         var law=ChaosOriginLaw.get(index);var clip=CHAOS[index];int[] hits=law.impacts();
         // The primary arm is synchronized exactly; extra limbs inherit the
@@ -91,15 +105,31 @@ final class BossCastChoreography {
         ChaosPose base=clip.ready,prep=clip.gather,hit=clip.impact,after=clip.after;
         boolean swap=clip.alternate&&((k+tier)&1)==1;
         if(swap){base=base.mirror();prep=prep.mirror();hit=hit.mirror();after=after.mirror();}
-        // An alternating phrase always travels through the common neutral
-        // ready pose on the off-beat, avoiding a discontinuity at midpoint.
-        ChaosPose common=clip.ready.mix(clip.ready.mirror(),.5);
+        // No held "common" T-pose between impacts. A continuous rehearsal /
+        // invocation phrase runs through the whole cast (including long
+        // channels) and bends the same joints into the accented contact.
+        ChaosPose basePose=clip.alternate?clip.ready.mix(clip.ready.mirror(),.5+.5*Math.sin(t*.079+index*.61+tier*.77)):clip.ready;
+        double opening=ease(Math.max(0,t)/Math.max(1,law.warning()*.73)),openingPulse=Math.sin(Math.PI*clamp(t/Math.max(1,law.impacts()[0])));
+        ChaosPose common=flow(basePose,index,t,tier,opening,openingPulse);
         ChaosPose p;
         if(delta<-lead)p=common;
-        else if(delta<-lead*.37)p=common.mix(prep,ease((delta+lead)/(lead*.63)));
-        else if(delta<0)p=prep.mix(hit,ease((delta+lead*.37)/(lead*.37)));
-        else if(delta<tail*.43)p=hit.mix(after,ease(delta/(tail*.43)));
-        else p=after.mix(common,ease((delta-tail*.43)/(tail*.57)));
+        else if(delta<-lead*.42)p=common.mix(prep,ease((delta+lead)/(lead*.58)));
+        else if(delta<0)p=prep.mix(hit,ease((delta+lead*.42)/(lead*.42)));
+        else if(delta<tail*.50)p=hit.mix(after,ease(delta/(tail*.50)));
+        else p=after.mix(common,ease((delta-tail*.50)/(tail*.50)));
+        // Rapid meteor/echo sequences are one uninterrupted movement phrase,
+        // not a snap back through idle for every 12-20 tick impact. Travel
+        // directly from the preceding contact to the next windup and contact.
+        for(int beat=0;beat<hits.length-1;beat++){
+            double gap=hits[beat+1]-hits[beat];
+            if(gap>30||t<hits[beat]||t>hits[beat+1])continue;
+            double u=(t-hits[beat])/gap;
+            ChaosPose prevHit=clip.impact,nextPrep=clip.gather,nextHit=clip.impact;
+            if(clip.alternate&&((beat+tier)&1)==1)prevHit=prevHit.mirror();
+            if(clip.alternate&&((beat+1+tier)&1)==1){nextPrep=nextPrep.mirror();nextHit=nextHit.mirror();}
+            p=u<.52?prevHit.mix(nextPrep,ease(u/.52)):nextPrep.mix(nextHit,ease((u-.52)/.48));
+            break;
+        }
         if(index==23&&k==hits.length-1&&delta>=-lead&&delta<tail){
             // Absolute final contact contracts the torso and then recoils
             // outward. Same server impact at tick 372, no timing changes.

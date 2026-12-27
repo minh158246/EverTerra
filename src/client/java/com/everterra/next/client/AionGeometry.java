@@ -136,21 +136,6 @@ final class AionGeometry {
         bar(m,v,c.add(0,1.4*scale,0).add(d.scale(.17*scale)),c.add(0,.83*scale,0).add(d.scale(.17*scale)),.04*scale,WHITE,op*.79f);
     }
     static void hourglass(Matrix4fc m,VertexConsumer v,Vec3 c,double radius,double height,double tilt,double phase,int color,float op){
-        Vec3 u=rot(X,0,0,tilt),w=Z,n=u.cross(w).normalize().scale(-1);
-        Vec3 top=c.add(n.scale(height*.5)),bottom=c.subtract(n.scale(height*.5));
-        for(int k=0;k<8;k++){
-            double a=k*TAU/8+phase,b=(k+1)*TAU/8+phase;
-            Vec3 t0=point(top,u,w,a,radius),t1=point(top,u,w,b,radius),b0=point(bottom,u,w,a,radius),b1=point(bottom,u,w,b,radius),w0=point(c,u,w,a,radius*.12),w1=point(c,u,w,b,radius*.12);
-            quad(m,v,t0,t1,w1,w0,color,op*.15f);quad(m,v,w0,w1,b1,b0,color,op*.15f);
-            bar(m,v,t0,w0,radius*.045,PALE,op*.75f);bar(m,v,w0,b0,radius*.045,color,op*.86f);
-            crystal(m,v,t0,radius*.095,radius*.22,n,IVORY,op*.86f);
-            bar(m,v,point(top,u,w,a,radius*1.07),point(bottom,u,w,a,radius*1.07),radius*.033,SILVER,op*.64f);
-        }
-        for(Vec3 q:new Vec3[]{top,bottom})arc(m,v,q,u,w,radius,radius*.15,radius*.11,phase,TAU,28,IVORY,op*.92f);
-        for(int i=0;i<18;i++){
-            double f=(i*.618+phase*.20)%1;if(f<0)f+=1;
-            Vec3 at=c.add(n.scale((.5-f)*height*.82)).add(u.scale(Math.sin(i*2.4+phase)*radius*.11)).add(w.scale(Math.cos(i*2.4+phase)*radius*.11));
-            crystal(m,v,at,radius*.037,radius*.09,n,i%3==0?ASH:WHITE,op*.83f);
-        }
+        AionConstructs.hourglass(m,v,c,radius,height,tilt,phase,color,op);
     }
 }

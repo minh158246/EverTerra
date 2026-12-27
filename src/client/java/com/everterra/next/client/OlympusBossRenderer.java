@@ -140,7 +140,7 @@ public final class OlympusBossRenderer extends EntityRenderer<OlympusBossEntity,
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector nodes,CameraRenderState camera){
         final Frame f=s.frame;final PoseLayer layer=s.layer;
         if(f!=null&&!s.isInvisible){
-            if(f.chaos()){final boolean highDetail=camera.pos==null||camera.pos.distanceToSqr(f.pos())<32*32;nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(CHAOS_ATLAS), (p,v)->{OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,1);geometryFrames++;});nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CHAOS_ATLAS),(p,v)->OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,2));}
+            if(f.chaos()){final boolean highDetail=camera.pos==null||camera.pos.distanceToSqr(f.pos())<32*32;final Vec3 modelEye=camera.pos==null?new Vec3(0,6,18):camera.pos.subtract(f.pos());nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(CHAOS_ATLAS), (p,v)->{OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,1,modelEye);geometryFrames++;});nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(CHAOS_ATLAS),(p,v)->OlympusBossModels.drawChaosOrigin(p,v,f,highDetail,2,modelEye));}
             else {
                 final var rig=ChronosBossModel.rig(f,layer==null?null:layer.arms(),layer==null?OlympusBossModels.sampleBody(f):layer.body());
                 nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ChronosBossModel.ATLAS),(p,v)->{ChronosBossModel.draw(p,v,f,rig,0);geometryFrames++;});

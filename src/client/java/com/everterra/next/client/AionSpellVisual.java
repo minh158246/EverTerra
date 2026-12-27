@@ -58,7 +58,7 @@ public final class AionSpellVisual {
         Vec3 base=c.add(0,.12,0);int n=5;
         for(int k=0;k<n;k++){
             double q=k*TAU/n+age*.012,phase=clamp((f-k*.027)/.89),grow=smooth(phase/.24),breakup=smooth((phase-.66)/.34);
-            Vec3 p=point(base,X,Z,q,r*.55).add(0,1.3+Math.sin(age*.08+k)*.22,0);
+            Vec3 p=point(base,X,Z,q,r*.55).add(0,1.3+Math.sin(age*.08+k)*.22+(1-grow)*r*.29,0);
             double rr=(.64+r*.073)*(.16+.84*grow)*(1-.65*breakup),h=(1.9+r*.13)*(.45+.55*grow);
             int tint=mix(CYAN,ASH,smooth((phase-.27)/.60));
             if(breakup<.96)hourglass(m,v,p,rr,h,.24*Math.sin(q+age*.06),age*.075+k,tint,a*(float)(1-.60*breakup));
@@ -95,14 +95,14 @@ public final class AionSpellVisual {
             for(int j=0;j<9;j++){
                 double q=j*2.399963,rr=radius*(.22+.5*((j*.618)%1)),y=.8+radius*(.15+.32*Math.sin(j*.66)*Math.sin(j*.66));
                 Vec3 at=base.add(Math.cos(q)*rr,y,Math.sin(q)*rr);
-                crystal(m,v,at,.16+radius*.024,.41+radius*.055,rot(Y,.18,q,.12),j%3==0?WHITE:CYAN,a*.89f*near);
+                if(j%3==0)AionConstructs.relic(m,v,at,.18+radius*.027,.45+radius*.055,rot(Y,.18,q,.12),q,CYAN,a*.89f*near,false);else AionConstructs.shard(m,v,at,.16+radius*.024,.41+radius*.055,rot(Y,.18,q,.12),q,CYAN,a*.89f*near);
                 bar(m,v,at.add(0,-.2,0),at.add(0,.45+radius*.22,0),.045,PALE,a*.62f);
             }
         }
         if(breakup>0){for(int j=0;j<24;j++){
             double q=j*TAU/24,theta=.30+.99*((j*.618)%1);
-            Vec3 at=base.add(Math.cos(q)*radius*Math.cos(theta)*(1+.18*breakup),Math.sin(theta)*radius*(1-.4*breakup),Math.sin(q)*radius*Math.cos(theta)*(1+.18*breakup));
-            crystal(m,v,at,.13+radius*.025,.27+radius*.045,rot(Y,breakup*3+q,q,.7),j%4==0?WHITE:CYAN,a*.89f);
+            Vec3 at=base.add(Math.cos(q)*radius*Math.cos(theta)*(1+.18*breakup),Math.max(.18,Math.sin(theta)*radius*(1-breakup*breakup*.98)),Math.sin(q)*radius*Math.cos(theta)*(1+.18*breakup));
+            AionConstructs.shard(m,v,at,.14+radius*.025,.28+radius*.045,rot(Y,breakup*4+q,q,.7),age*.09+j,j%4==0?WHITE:CYAN,a*.89f);if(j%4==0&&breakup<.88)bar(m,v,at,at.add(0,.32+radius*.10*breakup,0),.03+radius*.004,PALE,a*.65f);
         }shock(m,v,base,r,breakup,CYAN,a);}
     }
     /** 3: branching echoes with continuous thick crescent trajectories,
@@ -157,12 +157,12 @@ public final class AionSpellVisual {
     private static void ages(Matrix4fc m,VertexConsumer v,Vec3 c,Vec3 d,Vec3 side,double r,double f,double age,float a,float near){
         Vec3 base=c.add(0,.12,0);double build=smooth(f/.24),end=smooth((f-.69)/.31);
         double radius=r*(.28+.72*build);double spin=Math.min(age,125)*.025;
-        double height=r*(.37+.13*build)*(1-.48*end);Vec3 hub=base.add(0,height,0);
+        double height=AionConstructs.ageHeight(r,build,age);Vec3 hub=base.add(0,height,0);
         int color=f<.50?mix(CYAN,WHITE,f/.50):mix(BLUE,VIOLET,(f-.50)/.5);
-        if(end<.92){
+        if(age<170){
             bar(m,v,hub,point(hub,X,Z,spin*1.7,radius*.61),r*.016,WHITE,a*.94f);bar(m,v,hub,point(hub,X,Z,-spin*.83+.9,radius*.36),r*.026,CYAN,a*.94f);
             // Precision armillary orbit rails are now supplied by AionSkillDetail.
-            crystal(m,v,hub,r*.15*(1-.60*end),r*.24*(1-.64*end),Y,WHITE,a*.86f*near);
+            AionConstructs.relic(m,v,hub,r*.145*(1-.53*end),r*.21*(1-.73*end),rot(Y,.09*Math.sin(age*.054),spin,0),spin,color,a*.91f*near,true);
             for(int k=0;k<8;k++){
                 double q=k*TAU/8+spin*.48;Vec3 at=point(base,X,Z,q,radius*.77).add(0,1.2+height*.15*Math.sin(q*2),0);
                 // Replaced by precision raised orbit rails.
@@ -173,8 +173,9 @@ public final class AionSpellVisual {
         // Multiple offset arcs above ground: visible safe gaps, layered depth.
         for(int k=0;k<6;k++)arc(m,v,base.add(0,.12+(k%2)*.21,0),X,Z,radius*.93,r*.024,r*.013,spin*.55+k*TAU/6,TAU/6-.11,18,k%2==0?IVORY:CYAN,a*.82f);
         if(end>.03){
-            for(int j=0;j<20;j++){double q=j*TAU/20+spin;Vec3 at=point(base,X,Z,q,radius*(.24+.76*end)).add(0,height*(1-end)+r*.13*Math.sin(q*3),0);
-                crystal(m,v,at,r*.018*(1-.5*end),r*.07*(1-.56*end),rot(Y,q,end*5,q),j%3==0?WHITE:color,a*.78f);}
+            if(age>=170){double t=clamp((age-170)/30);for(int j=0;j<16;j++){double q=j*TAU/16+spin,spread=smooth(t);double h=Math.max(.20,r*(.135*(1-t*t)+.18*Math.sin(t*Math.PI)*(1+(j%3)*.14)));Vec3 at=point(base,X,Z,q,radius*(.10+.77*spread)).add(0,h,0);
+                AionConstructs.shard(m,v,at,r*.028*(1-.45*t),r*.077*(1-.52*t),rot(Y,q,t*6,q),age*.10+j,j%3==0?AMBER:color,a*.88f);
+                if(j%4==0&&t>.12)bar(m,v,at,at.subtract(p(Math.cos(q)*r*.10,-r*.04,Math.sin(q)*r*.10)),r*.010*(1-t),PALE,a*.72f);}}
             shock(m,v,base,r,end,color,a);
         }
     }
@@ -256,14 +257,14 @@ public final class AionSpellVisual {
             }
             for(int k=0;k<18;k++){double q=k*TAU/18+spin,rad=rr*(.26+.50*((k*.618)%1)),h=rr*(.12+.27*Math.sin(k*.85)*Math.sin(k*.85));
                 Vec3 at=point(base,X,Z,q,rad).add(0,h,0);
-                crystal(m,v,at,.19+rr*.015,.40+rr*.035,rot(Y,.18+k*.15,q,0),k%3==0?WHITE:CYAN,a*.88f*near);
+                if(k%3==0)AionConstructs.relic(m,v,at,.20+rr*.017,.42+rr*.035,rot(Y,.18+k*.15,q,0),q,CYAN,a*.88f*near,false);else AionConstructs.shard(m,v,at,.19+rr*.015,.40+rr*.035,rot(Y,.18+k*.15,q,0),q,k%2==0?BLUE:CYAN,a*.88f*near);
                 bar(m,v,at.add(0,-h*.58,0),at,.05+rr*.003,PALE,a*.53f);
             }
             for(int k=0;k<4;k++)ghost(m,v,point(base,X,Z,k*TAU/4,rr*.42),k*TAU/4,1.16,0,PALE,a*.37f,true);
         }
         if(release>.015){
-            for(int k=0;k<32;k++){double q=k*TAU/32,lat=.15+(k%7)*.17;Vec3 at=point(base,X,Z,q,rr*(.32+.68*release)*Math.cos(lat)).add(0,rr*Math.sin(lat)*(1-.22*release),0);
-                crystal(m,v,at,rr*.019*(1-.7*release),rr*.075*(1-.5*release),rot(Y,release*5,q,lat),k%3==0?WHITE:CYAN,a*.86f*near);}
+            for(int k=0;k<32;k++){double q=k*TAU/32,lat=.15+(k%7)*.17;Vec3 at=point(base,X,Z,q,rr*(.32+.68*release)*Math.cos(lat)).add(0,Math.max(.22,rr*Math.sin(lat)*(1-release*release*.98)+rr*.035*Math.sin(release*Math.PI)),0);
+                AionConstructs.shard(m,v,at,rr*.023*(1-.64*release),rr*.08*(1-.48*release),rot(Y,release*6,q,lat),age*.11+k,k%3==0?WHITE:CYAN,a*.88f*near);if(k%4==0&&release<.91)bar(m,v,at,at.add(-Math.cos(q)*rr*.07,rr*.09*release,-Math.sin(q)*rr*.07),rr*.0045,PALE,a*.64f*near);}
             shock(m,v,base,r,release,PALE,a);
             if(release>.18)shock(m,v,base,r*.87,(release-.18)/.82,BLUE,a*.74f);
         }

@@ -76,8 +76,11 @@ public final class ApeironSpellVisual {
             g.rift(portal,tilt(seed*.001+.3,1.38),r*1.25,r*.44,opening*(1-ease((f-.7)/.3)),age,ICE,COBALT,.88f,seed);
             Vec3 at=c.add(0,h*(1-travel)+.7,0).add(dir.scale(.75*Math.sin(f*Math.PI)));
             double s=(.70+.35*opening);
-            g.sphere(at,s*.46,WHITE,.94f,12,7,age*.12);g.crystal(at,Y,s,s*1.9,age*.19,seed,COBALT,ICE,1);
-            for(int j=0;j<7;j++){Vec3 prev=at.add(0,j*.4,0),next=at.add(0,(j+1)*.4,0).add(dir.scale(.15*Math.sin(j+.2*age)));g.beam(prev,next,Math.max(.018,s*.25*(1-j/8.0)),j%2==0?ICE:GOLD,.55f,5);}
+            // Real lock center, same arrival fraction; angular star-stone has
+            // a shaped turbulent surface, rotating raised facets and ablating wake.
+            Vec3 wakeAxis=unit(Y.add(dir.scale(.16*Math.sin(f*Math.PI))));
+            g.meteor(at,wakeAxis,s*1.02,age*.21,seed,COBALT,ICE,1);
+            g.meteorWake(at,wakeAxis,s,2.4+1.5*opening,age*.17,COBALT,ICE,.90f);
         }else if(k==1){
             Vec3 at=c.add(0,1.30+opening*.8,0);double morph=.5+.5*Math.sin(age*.20+seed*.03);
             double s=(.62+.48*morph)*opening;

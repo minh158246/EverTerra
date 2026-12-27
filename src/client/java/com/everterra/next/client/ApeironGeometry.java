@@ -156,7 +156,8 @@ final class ApeironGeometry {
                 for(int j=0;j<8;j++){
                     int k=(j+1)%8;
                     int t=j==1||j==2?mix(col,WHITE,.27):j==5||j==6?dark:mix(col,WHITE,.10);
-                    uvQuad(ring[i][j],ring[i+1][j],ring[i+1][k],ring[i][k],tile,t,t,a,a,u0,u1,j/8.,(j+1)/8.);
+                    int faceTile=j==1||j==2?10:tile;
+                    uvQuad(ring[i][j],ring[i+1][j],ring[i+1][k],ring[i][k],faceTile,t,t,a,a,u0,u1,j/8.,(j+1)/8.);
                 }
                 // Single narrow hot seam with irregular tapered visibility.
                 {
@@ -181,26 +182,85 @@ final class ApeironGeometry {
         }
         /** Opaque event horizon and a thick spiraling accretion sheet with layered
          * optically bright filaments. Non-lensing geometry, real depth. */
+        private Vec3 diskPoint(Vec3 c,Plane p,double inner,double outer,double a,double v,double age){
+            double ripple=.045*Math.sin(a*7+age*.08)+.025*Math.sin(a*19-age*.04);
+            double r=(inner+(outer-inner)*v)*(1+ripple);
+            double h=(outer-inner)*.12*Math.sin(v*Math.PI)*(1+.5*Math.sin(a*3+age*.08));
+            return c.add(p.point(a,r,h));
+        }
         void accretion(Vec3 c,Plane p,double inner,double outer,double phase,double age,int col,float a){
             if(inner<.02||outer<=inner||!worldMaterial)return;
-            int n=Math.max(32,(int)(72*detail)),bands=4,tile=spellTile(col);
+            int n=Math.max(32,(int)(72*detail)),tile=spellTile(col);
+            // Thin hot inner photon band, then wider progressively darkening dust.
+            double[] edges={0,.085,.22,.45,.72,1};
+            if(tile==6||tile==8||tile==9)tile=9;
             for(int i=0;i<n;i++){
                 double t0=i/(double)n,t1=(i+1)/(double)n,a0=t0*TAU+phase,a1=t1*TAU+phase;
-                double ripple=.045*Math.sin(a0*7+age*.08)+.025*Math.sin(a0*19-age*.04);
-                for(int j=0;j<bands;j++){
-                    double v0=j/(double)bands,v1=(j+1)/(double)bands,r0=inner+(outer-inner)*v0,r1=inner+(outer-inner)*v1;
-                    double h0=(outer-inner)*.12*Math.sin(v0*Math.PI)*(1+.5*Math.sin(a0*3+age*.08));
-                    double h1=(outer-inner)*.12*Math.sin(v1*Math.PI)*(1+.5*Math.sin(a1*3+age*.08));
-                    Vec3 A=c.add(p.point(a0,r0*(1+ripple),h0)),B=c.add(p.point(a1,r0*(1+ripple),h1));
-                    Vec3 C=c.add(p.point(a1,r1*(1+ripple),h1)),D=c.add(p.point(a0,r1*(1+ripple),h0));
-                    float a0v=a*(float)(.25+.7*Math.sin(Math.PI*(v0+.08))),a1v=a*(float)(.12+.82*Math.max(0,Math.sin(Math.PI*(v1+.04))));
-                    int tone=mix(col,WHITE,.12+.32*Math.sin(Math.PI*(v0+.08)));
-                    uvQuad(A,B,C,D,tile,tone,mix(tone,0x151028,.35),a0v,a1v,t0,t1,v0,v1);
+                for(int j=0;j<edges.length-1;j++){
+                    double v0=edges[j],v1=edges[j+1];
+                    Vec3 A=diskPoint(c,p,inner,outer,a0,v0,age),B=diskPoint(c,p,inner,outer,a1,v0,age);
+                    Vec3 C=diskPoint(c,p,inner,outer,a1,v1,age),D=diskPoint(c,p,inner,outer,a0,v1,age);
+                    float av0=a*(float)(.42+.53*Math.sin(Math.PI*(v0+.09))),av1=a*(float)(.14+.79*Math.max(0,Math.sin(Math.PI*(v1+.05))));
+                    if(j==0){
+                        int hot=mix(col,WHITE,.61),cool=mix(col,WHITE,.13);
+                        uvQuad(A,B,C,D,10,hot,cool,a*.94f,a*.58f,t0,t1,.12,.82);
+                    }else{
+                        int tone=mix(col,WHITE,.22+.30*Math.sin(Math.PI*(v0+.08)));
+                        uvQuad(A,B,C,D,tile,tone,mix(tone,0x151028,.22),av0,av1,t0,t1,v0,v1);
+                    }
                 }
             }
-            // A narrow longitudinal "glint" rolls across the thick disk instead
-            // of whitening the whole area. Color-rich bands stay readable.
-            for(int i=0;i<3;i++)spiral(c,p,outer*(1-i*.08),(outer-inner)*.14,phase+i*2.09+age*.005,1.17,(outer-inner)*(.022+i*.010),i==0?mix(col,WHITE,.55):col,a*.82f,65,true);
+            for(int i=0;i<3;i++)spiral(c,p,outer*(1-i*.08),(outer-inner)*.14,phase+i*2.09+age*.005,1.17,(outer-inner)*(.025+i*.011),i==0?mix(col,WHITE,.48):col,a*.83f,54,true);
+        }
+        /** Stable nonuniform stone-plasma body, eight longitudinal layers and
+         * faceted raised shoulders. Wavelengths are periodic for a sealed seam.
+         * Separate luminous fissure veins; no generic cube or billboard. */
+        void meteor(Vec3 center,Vec3 axis,double size,double spin,int seed,int hue,int hot,float alpha){
+            if(size<.01)return;
+            if(!worldMaterial){crystal(center,axis,size,size*1.8,spin,seed,hue,hot,alpha);return;}
+            Plane p=basis(axis);int n=Math.max(12,(int)(24*detail)),m=Math.max(7,(int)(11*detail));
+            int tile=spellTile(hue);if(tile==6||tile==8)tile=9;
+            Vec3[][] edge=new Vec3[m+1][n+1];
+            for(int j=0;j<=m;j++){
+                double q=j/(double)m,lat=(q-.5)*Math.PI,y=Math.sin(lat),level=Math.cos(lat);
+                for(int i=0;i<=n;i++){
+                    double u=i/(double)n,az=u*TAU,angle=az+spin;
+                    double rough=1+.12*Math.sin(az*5+seed*.27)*level+.09*Math.cos(az*9+q*12+seed*.03)*level+.06*Math.sin(q*21+seed);
+                    edge[j][i]=center.add(p.point(angle,size*.81*level*rough,size*(1.18*y+.11*level*Math.sin(az*3+seed))));
+                }
+            }
+            for(int j=0;j<m;j++)for(int i=0;i<n;i++){
+                Vec3 A=edge[j][i],B=edge[j][i+1],C=edge[j+1][i+1],D=edge[j+1][i];
+                double u0=i/(double)n,u1=(i+1)/(double)n,q0=j/(double)m,q1=(j+1)/(double)m;
+                double fac=.17+.36*hash(i+seed,j);
+                int tint=mix(hue,WHITE,fac),shade=mix(tint,0x1d1832,.18);
+                uvQuad(A,B,C,D,tile,tint,shade,alpha,alpha,u0,u1,q0,q1);
+                // A few coherent diagonal hot plasma fissures welded to the body.
+                if((i+2*j+seed)%9==0&&j>0&&j<m-1){
+                    Vec3 a=A.lerp(C,.13),b=A.lerp(C,.78);
+                    beam(a,b,size*.026,mix(hot,WHITE,.43),alpha*.92f,4);
+                }
+            }
+            // Raised faceted chunks wrapped in a narrow blue-white ablation glow.
+            for(int i=0;i<5;i++){
+                double q=(i+1)/6.,a=spin+i*GOLDEN;Vec3 at=center.add(p.point(a,size*.78*Math.sin(q*Math.PI),size*(q*2-1)*.91));
+                crystal(at,p.n(),size*.19,size*.43,spin+i,seed+i,hue,hot,alpha*.86f);
+            }
+        }
+        /** Curved tapered atmospheric wake follows the same server locked body.
+         * Its two narrow seams are swept tubes, not unrelated floor rings. */
+        void meteorWake(Vec3 at,Vec3 axis,double size,double length,double spin,int hue,int hot,float alpha){
+            if(length<.01||size<.01)return;
+            Plane p=basis(axis);int n=Math.max(9,(int)(22*detail));
+            for(int arm=0;arm<2;arm++){
+                Vec3[] points=new Vec3[n+1];double[] widths=new double[n+1];
+                for(int i=0;i<=n;i++){
+                    double q=i/(double)n;
+                    points[i]=at.add(p.n().scale(length*q)).add(p.point(spin+arm*Math.PI+q*4.2,size*(.28+.20*q)*(1-q),0));
+                    widths[i]=size*(.22-.19*q)*(.87+.13*Math.sin(q*8+spin));
+                }
+                sweep(points,basis(p.u()),widths,arm==0?hue:hot,alpha*(arm==0?.93f:.69f));
+            }
         }
         void q(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int col,float alpha){
             if(alpha*opacity<.012)return;
@@ -315,7 +375,7 @@ final class ApeironGeometry {
         void rift(Vec3 c,Plane p,double length,double width,double open,double t,int edge,int inner,float a,int seed){
             if(open<.01||length<.02)return;
             if(worldMaterial){
-                int n=Math.max(24,(int)(58*detail));int tile=spellTile(inner);
+                int n=Math.max(24,(int)(58*detail));int tile=spellTile(inner);if(tile==6||tile==8)tile=9;
                 Vec3[] l=new Vec3[n+1],rr=new Vec3[n+1],outerL=new Vec3[n+1],outerR=new Vec3[n+1],mid=new Vec3[n+1];
                 double[] widths=new double[n+1];double breadth=width*Math.sqrt(open);
                 for(int i=0;i<=n;i++){
@@ -333,17 +393,25 @@ final class ApeironGeometry {
                     double f0=i/(double)n,f1=(i+1)/(double)n,w=widths[i];
                     Vec3 depth=p.n().scale(Math.max(.02,w*.28)),back=p.n().scale(-Math.max(.03,w*.38));
                     // Recessed star field, luminous fractured banks, deep shadow lips.
-                    uvQuad(l[i].add(back),l[i+1].add(back),rr[i+1].add(back),rr[i].add(back),tile,0xc3b5ff,0x766bc0,a*.98f,a*.98f,f0,f1,0,1);
-                    uvQuad(l[i],l[i+1],mid[i+1].add(back),mid[i].add(back),tile,0xa7b9ff,0x372e69,a*.78f,a*.13f,f0,f1,0,.5);
-                    uvQuad(mid[i].add(back),mid[i+1].add(back),rr[i+1],rr[i],tile,0x4f3e80,0xc1b8ff,a*.12f,a*.85f,f0,f1,.5,1);
+                    uvQuad(l[i].add(back),l[i+1].add(back),rr[i+1].add(back),rr[i].add(back),tile,0xf4edff,0xc4c9ff,a*.98f,a*.98f,f0,f1,0,1);
+                    uvQuad(l[i],l[i+1],mid[i+1].add(back),mid[i].add(back),tile,0xd5e6ff,0x6259a1,a*.85f,a*.23f,f0,f1,0,.5);
+                    uvQuad(mid[i].add(back),mid[i+1].add(back),rr[i+1],rr[i],tile,0x7864c2,0xe9e1ff,a*.22f,a*.89f,f0,f1,.5,1);
                     uvQuad(outerL[i],outerL[i+1],l[i+1].add(back),l[i].add(back),3,0x3d3d64,mix(edge,WHITE,.55),a*.84f,a*.96f,f0,f1,0,1);
                     uvQuad(rr[i].add(back),rr[i+1].add(back),outerR[i+1],outerR[i],3,mix(edge,WHITE,.55),0x38334f,a*.96f,a*.84f,f0,f1,0,1);
-                    uvQuad(l[i],l[i+1],outerL[i+1],outerL[i],tile,mix(edge,WHITE,.65),0x2e2147,a*.94f,a*.12f,f0,f1,0,.75);
-                    uvQuad(outerR[i],outerR[i+1],rr[i+1],rr[i],tile,0x2e2147,mix(edge,WHITE,.65),a*.10f,a*.94f,f0,f1,.25,1);
+                    uvQuad(l[i],l[i+1],outerL[i+1],outerL[i],10,mix(edge,WHITE,.46),0x2e2147,a*.98f,a*.13f,f0,f1,0,.75);
+                    uvQuad(outerR[i],outerR[i+1],rr[i+1],rr[i],10,0x2e2147,mix(edge,WHITE,.46),a*.13f,a*.98f,f0,f1,.25,1);
                     double glint=Math.pow(.5+.5*Math.sin(f0*TAU*3-t*.15+seed*.1),5);
+                    // Both sides get the same bright fracture seam. Recessed back
+                    // edge follows actual rear plane; small collar strips, not slabs.
+                    Vec3 l0=l[i].add(back),l1=l[i+1].add(p.n().scale(-Math.max(.03,widths[i+1]*.38)));
+                    Vec3 r0=rr[i].add(back),r1=rr[i+1].add(p.n().scale(-Math.max(.03,widths[i+1]*.38)));
+                    int neon=mix(edge,WHITE,.46);
+                    uvQuad(l0,l1,l1.lerp(rr[i+1],.045),l0.lerp(rr[i],.045),10,neon,edge,a*.98f,a*.65f,f0,f1,.12,.65);
+                    uvQuad(r0.lerp(l[i],.045),r1.lerp(l[i+1],.045),r1,r0,10,edge,neon,a*.65f,a*.98f,f0,f1,.12,.65);
+
                     // Saturated beveled lip plus a much narrower migrating bright seam.
-                    beam(l[i].add(depth.scale(.35)),l[i+1].add(depth.scale(.35)),Math.max(.004,w*.044),mix(edge,WHITE,.24+glint*.53),a*.95f,5);
-                    beam(rr[i].add(depth.scale(.26)),rr[i+1].add(depth.scale(.26)),Math.max(.004,w*.038),mix(edge,WHITE,.21+glint*.43),a*.95f,5);
+                    beam(l[i].add(depth.scale(.35)),l[i+1].add(depth.scale(.35)),Math.max(.007,w*.066),mix(edge,WHITE,.30+glint*.50),a*.95f,5);
+                    beam(rr[i].add(depth.scale(.26)),rr[i+1].add(depth.scale(.26)),Math.max(.007,w*.059),mix(edge,WHITE,.29+glint*.45),a*.95f,5);
                     if(i%7==2&&w>.05){
                         Vec3 root=outerR[i],tip=root.add(p.v().scale(w*(.45+hash(i,seed)*.7))).add(p.u().scale(length*.065)).add(p.n().scale(w*.42));
                         Vec3 fork=root.lerp(tip,.55).add(p.u().scale(length*.027));

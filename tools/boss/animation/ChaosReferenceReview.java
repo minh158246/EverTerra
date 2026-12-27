@@ -44,8 +44,8 @@ public final class ChaosReferenceReview {
     }
     public static void main(String[] args)throws Exception{
         V[] q=load(Path.of(args[0]));BufferedImage texture=ImageIO.read(Path.of(args[1]).toFile());Path out=Path.of(args[2]);Files.createDirectories(out);
-        ImageIO.write(render(q,texture,0,0,900),"png",out.resolve("Chaos-reference-front.png").toFile());
-        ImageIO.write(render(q,texture,34,5,900),"png",out.resolve("Chaos-reference-three-quarter.png").toFile());
-        ImageIO.write(render(q,texture,180,3,900),"png",out.resolve("Chaos-reference-back.png").toFile());
+        ImageIO.write(render(q,texture,0,0,1280),"png",out.resolve("Chaos-reference-front.png").toFile());
+        ImageIO.write(render(q,texture,34,5,1280),"png",out.resolve("Chaos-reference-three-quarter.png").toFile());
+        ImageIO.write(render(q,texture,180,3,1280),"png",out.resolve("Chaos-reference-back.png").toFile());
     }
 }

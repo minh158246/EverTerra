@@ -84,7 +84,7 @@ final class AionSkillDetail {
             case 0->{ // Decay: individual warm/cold chronometers and corroding escarpments.
                 for(int k=0;k<5;k++){
                     double q=k*TAU/5+age*.012,phase=clamp((f-k*.027)/.89),en=smooth(phase/.24),cr=smooth((phase-.64)/.36);
-                    Vec3 at=point(base,X,Z,q,r*.55).add(0,1.3+Math.sin(age*.08+k)*.22,0);double rr=(.64+r*.073)*(.16+.84*en)*(1-.65*cr),h=(1.9+r*.13)*(.45+.55*en);
+                    Vec3 at=point(base,X,Z,q,r*.55).add(0,1.3+Math.sin(age*.08+k)*.22+(1-en)*r*.29,0);double rr=(.64+r*.073)*(.16+.84*en)*(1-.65*cr),h=(1.9+r*.13)*(.45+.55*en);
                     int col=mix(ICE,CINDER,cr*.92);float o=op*(float)(1-cr*.66);
                     spindle(m,v,at,rr,h*.78,age*.11+k,col,o,false);
                     for(int j=-1;j<=1;j+=2)rail(m,v,at.add(0,j*h*.47,0),X,Z,rr*1.05,rr*.075,age*.06,TAU,col,o);
@@ -119,8 +119,8 @@ final class AionSkillDetail {
                 for(int k=0;k<7;k++){double q=spin*.72+k*TAU/7;Vec3 at=point(base,X,Z,q,r*.81).add(0,.17,0);Vec3 travel=p(-Math.sin(q),0,Math.cos(q));chevron(m,v,at,travel,Y.cross(travel),Math.max(.18,r*.075),k%2==0?ICE:GLEAM,op);}
             }
             case 4->{ // Armillary mechanism: readable astral clock, geared cardinal crown.
-                double build=smooth(f/.24),end=smooth((f-.69)/.31),rr=r*(.28+.72*build),height=r*(.37+.13*build)*(1-.48*end),spin=Math.min(age,125)*.025;
-                if(end<.90){Vec3 hub=base.add(0,height,0);clock(m,v,hub.add(0,.18,0),X,Z,rr*.82,spin,ICE,op*.91f,true);
+                double build=smooth(f/.24),end=smooth((f-.69)/.31),rr=r*(.28+.72*build),height=AionConstructs.ageHeight(r,build,age),spin=Math.min(age,125)*.025;
+                if(age<170){Vec3 hub=base.add(0,height,0);clock(m,v,hub.add(0,.18,0),X,Z,rr*.82,spin,ICE,op*.91f,true);
                     for(int k=0;k<3;k++){Vec3 u=rot(X,.19+k*.61,spin*(k%2==0?1:-1)+k,0),w=rot(Z,.19+k*.61,spin*(k%2==0?1:-1)+k,0);rail(m,v,hub,u,w,rr*(.49+.11*k),r*.017,spin+k,TAU*.93,k==1?CHAMPAGNE:ICE,op*.76f);}
                     for(int k=0;k<8;k++){double q=k*TAU/8+spin*.48;Vec3 at=point(base,X,Z,q,rr*.77).add(0,1.2+height*.15*Math.sin(q*2),0);rail(m,v,at,rot(X,.89,q,.11),rot(Z,.89,q,.11),r*.112,r*.008,spin*2+k,TAU,ICE,op*.89f);}
                 }

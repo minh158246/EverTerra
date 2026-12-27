@@ -18,7 +18,7 @@ param(
     [switch]$OlympianAstralAudit,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
-    [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossCastMotion,
+    [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
     [switch]$BossPlaytest,
     [switch]$BossTemplePlaytest,
     [switch]$BossVenueFilm,
@@ -144,6 +144,9 @@ if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossCastMotion) { $arguments += '-Deverterra.alpha.bossCastMotion=true' }
+if ($BossReferenceDay) { $arguments += '-Deverterra.alpha.bossReferenceDay=true' }
+if ($BossFallingFilm) { $arguments += '-Deverterra.alpha.bossFallingFilm=true' }
+if ($BossLiveCast) { $arguments += '-Deverterra.alpha.bossLiveCast=true' }
 if ($BossMotionFilm -or $BossMotionOnly) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' };if($BossMotionOnly){$arguments += '-Deverterra.alpha.bossMotionOnly=true'}
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
@@ -170,7 +173,7 @@ if ($OlympianCosmicCloseAudit) { $arguments += '-Deverterra.olympian.cosmicClose
 if ($OlympianAstralAudit) { $arguments += '-Deverterra.olympian.astralAudit=true' }
 if ($Profile -eq 'whirlpool' -and $FilmWhirlpool) { $arguments += '-Deverterra.whirlpool.film=true' }
 $arguments += @('-cp', $deps, $launch.main) + @($launch.args) + @(
-    '--gameDir', $dir, '--username', 'AlphaPlaytest', '--accessToken', '0', '--width', '960', '--height', '540'
+    '--gameDir', $dir, '--username', 'AlphaPlaytest', '--accessToken', '0', '--width', [string]$CaptureWidth, '--height', [string]$CaptureHeight
 )
 if ($Backend -ne 'default') { $arguments += @('--graphicsBackend', $Backend) }
 $arguments | ForEach-Object { & $quote $_ } | Set-Content -LiteralPath "$dir/client.args" -Encoding utf8NoBOM

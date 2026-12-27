@@ -49,6 +49,60 @@ public final class AlphaClientTest implements FabricClientGameTest {
     System.out.println("BOSS CAST CLOSE "+(chaos?"Chaos":"Chronos")+" skill="+skill+" impact="+beat+" frames="+frame);
    }
  }
+ /** Target-side in-game film of a locked falling object, with an elevated
+  * three-quarter camera fixed throughout the descent and impact. */
+ static void fallingClose(ClientGameTestContext c,net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,Path dir,int id,int skill,int duration,int[] impacts,boolean chaos){
+   int impact=impacts[0],lockTick=chaos?com.everterra.next.boss.ChaosOriginLaw.lockTick(skill,0):com.everterra.next.boss.ChronosLaw.gearLockTick(0);
+   int now=server.computeOnServer(s->((OlympusBossEntity)s.overworld().getEntity(id)).attackTick());
+   if(lockTick+1>now)server.runCommand("tick step "+(lockTick+1-now));
+   c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&(chaos?b.chaosTargets()[0]!=null:b.gearTargets()[0]!=null);},700);
+   var target=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();var at=chaos?b.chaosTargets()[0]:b.gearTargets()[0];var axis=b.attackDirection();if(axis==null||axis.horizontalDistanceSqr()<.001)axis=new net.minecraft.world.phys.Vec3(0,0,1);else axis=new net.minecraft.world.phys.Vec3(axis.x,0,axis.z).normalize();
+     var lateral=new net.minecraft.world.phys.Vec3(axis.z,0,-axis.x);var focus=at.add(0,8,0);net.minecraft.world.phys.Vec3 camera=null;int best=Integer.MAX_VALUE;for(var direction:new net.minecraft.world.phys.Vec3[]{axis.scale(-1).add(lateral.scale(.65)),axis.scale(-1).subtract(lateral.scale(.65)),lateral,lateral.scale(-1),axis.scale(-1)}){var candidate=at.add(direction.normalize().scale(18)).add(0,9,0);if(!l.getBlockState(net.minecraft.core.BlockPos.containing(candidate.add(0,1.62,0))).isAir())continue;int cuts=0;for(int j=1;j<20;j++){var sample=candidate.add(0,1.62,0).lerp(focus,j/20.);if(!l.getBlockState(net.minecraft.core.BlockPos.containing(sample)).isAir())cuts++;}if(cuts<best){best=cuts;camera=candidate;}}require(camera!=null&&best<3,"falling camera unobstructed");double xx=camera.x,zz=camera.z,yy=camera.y;float yaw=(float)Math.toDegrees(-Math.atan2(at.x-xx,at.z-zz)),pitch=(float)-Math.toDegrees(Math.atan2(at.y+8.0-(yy+1.62),Math.hypot(at.x-xx,at.z-zz)));p.teleportTo(l,xx,yy,zz,java.util.Set.of(),yaw,pitch,false);return at;});
+   c.runOnClient(mc->{mc.options.fov().set(64);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(2);
+   var folder=dir.resolve("falling-close").resolve((chaos?"chaos-":"chronos-")+String.format("%02d",skill+1));try{Files.createDirectories(folder);}catch(Exception e){throw new RuntimeException(e);}
+   int frame=0;
+   for(int goal=lockTick+2;goal<=Math.min(duration-2,impact+12);goal+=2){
+       now=server.computeOnServer(s->((OlympusBossEntity)s.overworld().getEntity(id)).attackTick());if(goal<now)continue;if(goal>now)server.runCommand("tick step "+(goal-now));
+       final int mark=goal;c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackTick()>=mark;},700);c.waitTicks(2);
+       if(goal<=impact){var same=server.computeOnServer(s->{var b=(OlympusBossEntity)s.overworld().getEntity(id);return chaos?b.chaosTargets()[0]:b.gearTargets()[0];});require(same!=null&&same.distanceToSqr(target)<.0001,"falling target changed during film");}
+       shot(c,folder.resolve(String.format("frame-%04d.png",frame++)));
+   }
+   require(frame>=12,"falling film frames");System.out.println("FALLING CLOSE PASS "+(chaos?"Chaos":"Chronos")+" skill="+skill+" lock="+lockTick+" hit="+impact+" frames="+frame+" immutableTarget="+target);
+ }
+ /** Normal game clock, no tick freeze/step. An independent invisible
+  * camera entity films the whole arm choreography; player remains a target. */
+ static void liveCastMotion(ClientGameTestContext c,net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,Path dir,int id,int skill,boolean chaos){
+   var folder=dir.resolve("live-cast").resolve((chaos?"chaos-":"chronos-")+String.format("%02d",skill+1));try{Files.createDirectories(folder);}catch(Exception e){throw new RuntimeException(e);}
+   var info=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();
+      var at=b.position();var axis=p.position().subtract(at).multiply(1,0,1).normalize();if(axis.horizontalDistanceSqr()<.001)axis=new net.minecraft.world.phys.Vec3(0,0,1);
+      var camera=l.getEntity(0);var arm=net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);require(arm!=null,"live camera marker");
+      var side=new net.minecraft.world.phys.Vec3(axis.z,0,-axis.x);double dist=chaos?14.5:12.5;var cameraAt=at.add(axis.scale(dist)).add(side.scale(5.0)).add(0,chaos?5.0:3.8,0);
+      float yaw=(float)Math.toDegrees(-Math.atan2(at.x-cameraAt.x,at.z-cameraAt.z)),pitch=(float)-Math.toDegrees(Math.atan2(at.y+(chaos?6.2:4.5)-(cameraAt.y+1.0),Math.hypot(at.x-cameraAt.x,at.z-cameraAt.z)));
+      arm.setInvisible(true);arm.setNoGravity(true);arm.setPos(cameraAt.x,cameraAt.y,cameraAt.z);arm.setYRot(yaw);arm.setXRot(pitch);require(l.addFreshEntity(arm),"live camera spawn");return new double[]{arm.getId(),yaw,pitch};
+   });
+   int device=(int)info[0];c.waitFor(mc->mc.level.getEntity(device)!=null,160);c.runOnClient(mc->{var camera=mc.level.getEntity(device);camera.setYRot((float)info[1]);camera.setXRot((float)info[2]);camera.yRotO=(float)info[1];camera.xRotO=(float)info[2];mc.setCameraEntity(camera);mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.fov().set(59);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(2);
+   java.util.ArrayList<String> times=new java.util.ArrayList<>();
+   try {
+     // Start the real cast under the normal server clock, without a freeze.
+     boolean cast=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);return b.debugCast(l.players().getFirst(),skill);});require(cast,"live cast start "+skill);
+     c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.isCasting()&&b.attackIndex()==skill;},300);
+     int max=chaos&&skill==23?174:chaos?116:100;
+     int frame=0,last=-1,unique=0;long stamp=System.nanoTime();
+     while(frame<max){
+       int tick=c.computeOnClient(mc->{var b=clientBoss(mc,id);return b!=null&&b.isCasting()&&b.attackIndex()==skill?b.attackTick():-1;});if(tick<0)break;
+       if(tick!=last){unique++;last=tick;}
+       times.add(frame+","+tick+","+((System.nanoTime()-stamp)/1000000));
+       shot(c,folder.resolve(String.format("frame-%04d.png",frame++)));c.waitTicks(1);
+       if(tick>=max-1)break;
+     }
+     require(frame>=18&&unique>=15,"live movement must advance server ticks, frames="+frame+" unique="+unique);
+     try{Files.write(folder.resolve("timeline.csv"),times);}catch(Exception e){throw new RuntimeException(e);}
+     System.out.println("LIVE CAST PASS "+(chaos?"Chaos":"Chronos")+" skill="+skill+" frames="+frame+" uniqueServerTicks="+unique+" last="+last+" no tick freeze/step");
+   }finally{
+     c.runOnClient(mc->mc.setCameraEntity(mc.player));server.computeOnServer(s->{var camera=s.overworld().getEntity(device);if(camera!=null)camera.discard();return true;});
+   }
+   c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},950);
+ }
  static net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext openArenaReplay(ClientGameTestContext c,String name){
   c.runOnClient(mc->mc.createWorldOpenFlows().openWorld(name,()->{}));
   c.waitFor(mc->mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null,3600);
@@ -69,14 +123,14 @@ public final class AlphaClientTest implements FabricClientGameTest {
   };
  }
  public void runTest(ClientGameTestContext c) {
-  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");boolean castMotion=Boolean.getBoolean("everterra.alpha.bossCastMotion");
+  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");boolean castMotion=Boolean.getBoolean("everterra.alpha.bossCastMotion");boolean referenceDay=Boolean.getBoolean("everterra.alpha.bossReferenceDay");boolean fallingFilm=Boolean.getBoolean("everterra.alpha.bossFallingFilm");boolean liveCast=Boolean.getBoolean("everterra.alpha.bossLiveCast");
   var dir=c.computeOnClient(mc->mc.gameDirectory.toPath());
   boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean prismaticReview=Boolean.getBoolean("everterra.alpha.prismaticReview");boolean chaosOriginReview=Boolean.getBoolean("everterra.alpha.chaosOriginReview");boolean chaosOriginFilm=Boolean.getBoolean("everterra.alpha.chaosOriginFilm");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm||prismaticReview||chaosOriginReview;
   var preset=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse(venue?"everterra_next:everterra":"minecraft:flat"));
   c.runOnClient(mc->{
     mc.options.renderDistance().set(5); mc.options.simulationDistance().set(5);
     mc.options.framerateLimit().set(45); mc.options.enableVsync().set(false);
-    mc.options.fov().set(74); mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+    mc.options.fov().set(referenceDay?60:74); if(referenceDay&&!mc.gui.hud.isHidden())mc.gui.hud.toggle(); mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
     mc.options.setCameraType(CameraType.FIRST_PERSON);
   });
   try(var world=Boolean.getBoolean("everterra.alpha.bossArenaReplay")?openArenaReplay(c,"ArenaFilm"):c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{
@@ -101,7 +155,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
    for(boolean chaos:bossesToTest) {
     String key=chaos?"chaos":chronosAudit||timeAudit?"chronos":"cronus";
     long initialGeometry=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.geometryFrames());
-    server.runCommand("time set "+(chaos?13000:6000));
+    server.runCommand("time set "+(referenceDay?6000:chaos?13000:6000));
     final int floorY;
     if(venue){
      var site=server.computeOnServer(s->{var site0=OlympusTemples.nearest(s.overworld(),new BlockPos(0,100,0),chaos?5:6,131072);require(site0!=null,"real generated boss temple site");return new BlockPos(site0.x(),site0.y(),site0.z());});
@@ -221,7 +275,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
      }
     }
     int[] enabled=c.computeOnClient(mc->clientBoss(mc,id).activeSkillIndices());require(enabled.length==(chaos?24:10),"expected 24 Chaos / 10 Chronos gameplay skills "+key);
-    for(int a:(chaosOriginReview?(castMotion?new int[]{0,7,12,23}:quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?(castMotion?new int[]{1,3,6,9}:new int[]{1,2,3,4,5,6,7,8,9}):clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
+    for(int a:(chaosOriginReview?(liveCast?new int[]{0,1,7,17,23}:castMotion?(fallingFilm?new int[]{0,1,7,12,23}:new int[]{0,7,12,23}):quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?(liveCast?new int[]{1,3,6,9}:castMotion?new int[]{1,3,6,9}:new int[]{1,2,3,4,5,6,7,8,9}):clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
      final int skill=a; boolean actor=(clockworkFilm&&!chaos&&skill==1)||(!timeAudit&&!chaos&&(skill==3||skill==4||skill==5))||(!chaosOriginReview&&chaos&&(skill==1||skill==4));
      long beforeCue=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames());
      // Position the camera anew so movement from an earlier skill cannot hide the next.
@@ -233,6 +287,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
       if(showcaseOnly&&venue&&skill>=6){b.setPos(home.getX()+6.5,floorY,home.getZ()+12.5);p.teleportTo(l,home.getX()-6.5,floorY,home.getZ()+12.5,java.util.Set.of(),-90f,-5f,false);}else p.teleportTo(l,b.getX(),floorY,b.getZ()-(actor?8:16),java.util.Set.of(),0f,-5f,false);p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);return true;
      });
      c.waitTicks(5);
+     if(liveCast){liveCastMotion(c,server,dir,id,skill,chaos);require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"live cast geometry");continue;}
      if(clockworkFilm||prismaticReview||chaosOriginReview)server.runCommand("tick freeze");
      if(!timeAudit&&!chaos&&skill==5){server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();require(b.debugCast(p,skill),"force guard skill");b.hurtServer(l,l.damageSources().playerAttack(p),25);return true;});}else server.runCommand("execute as @p at @s run everterra boss cast "+a);
      if(clockworkFilm||prismaticReview||chaosOriginReview)server.runCommand("tick step 1");
@@ -250,7 +305,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
         float yaw=(float)Math.toDegrees(-Math.atan2(focus.x-x,focus.z-z)),pitch=(float)-Math.toDegrees(Math.atan2(focus.y+look-y,Math.hypot(focus.x-x,focus.z-z)));
         p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
        var times=spec.impacts();var checkpoints=new java.util.TreeSet<Integer>();checkpoints.add(Math.max(8,times[0]/2));checkpoints.add(times[0]-3);checkpoints.add(Math.min(duration-2,times[0]+4));checkpoints.add(Math.min(duration-2,times[times.length-1]+5));
-       if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
+       if(fallingFilm&&(chaos&&(skill==1||skill==23)||!chaos&&skill==1)){fallingClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}else if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
        else if(chaosOriginFilm){
         var footage=dir.resolve("chaos-film").resolve(String.format("%02d",skill+1));try{Files.createDirectories(footage);}catch(Exception e){throw new RuntimeException(e);}
         int frame=0;int step=skill==23?8:6;
@@ -283,7 +338,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
         p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
        var times=com.everterra.next.boss.ChronosLaw.impacts(skill);var checkpoints=new java.util.TreeSet<Integer>();
        checkpoints.add(Math.max(6,times[0]/2));checkpoints.add(times[0]-3);checkpoints.add(Math.min(duration-2,times[0]+4));checkpoints.add(Math.min(duration-2,times[times.length-1]+5));
-       if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
+       if(fallingFilm&&(chaos&&(skill==1||skill==23)||!chaos&&skill==1)){fallingClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}else if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
        else if(chaosOriginFilm){
         var footage=dir.resolve("chaos-film").resolve(String.format("%02d",skill+1));try{Files.createDirectories(footage);}catch(Exception e){throw new RuntimeException(e);}
         int frame=0;int step=skill==23?8:6;

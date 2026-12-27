@@ -18,7 +18,7 @@ param(
     [switch]$OlympianAstralAudit,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
-    [switch]$BossMotionFilm,[switch]$BossMotionOnly,
+    [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossCastMotion,
     [switch]$BossPlaytest,
     [switch]$BossTemplePlaytest,
     [switch]$BossVenueFilm,
@@ -143,6 +143,7 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
+if ($BossCastMotion) { $arguments += '-Deverterra.alpha.bossCastMotion=true' }
 if ($BossMotionFilm -or $BossMotionOnly) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' };if($BossMotionOnly){$arguments += '-Deverterra.alpha.bossMotionOnly=true'}
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"

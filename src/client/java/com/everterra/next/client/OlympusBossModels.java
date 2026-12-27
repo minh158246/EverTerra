@@ -44,99 +44,291 @@ final class OlympusBossModels {
         {-1.4,1.4,1.1,.7,.12,.78},{.45,-1.25,.5,.8,.16,.5},{-.65,.95,.95,.3,-.18,.65},{1.3,.2,1.2,.36,.4,.7},
         {-.35,.35,.55,1.05,.31,.45},{1.5,-1.3,1.5,.75,.42,.87},{-.8,.8,.3,.36,-.3,1.1},{1.25,-.4,.8,.25,.2,.62},
         {-.9,.9,.55,1.15,.33,.9},{1.35,1.45,.95,.8,-.16,1.0},{-1.6,1.6,1.0,1.05,-.25,1.12},{1.7,1.75,1.7,1.3,.45,1.25}};
-    static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f){
-        Mesh m=new Mesh(pose,consumer,LightCoordsUtil.pack(Math.max(13,LightCoordsUtil.block(f.light())),LightCoordsUtil.sky(f.light())),f.hurt()>0?0xffe2ed:0xffffff);
+    // Reference-based 12-block primordial incarnation. One continuous living
+    // rig: creation (right, ivory/gold/cyan), annihilation (left, obsidian/red),
+    // a miniature universe, a faceless crowned void and four spectral arms.
+    // No imported rigid 316k-triangle mesh, no visible ball-and-socket joints.
+    static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f){drawChaosOrigin(pose,consumer,f,true,0);}
+    static void drawChaosOrigin(PoseStack.Pose pose,VertexConsumer consumer,OlympusBossRenderer.Frame f,boolean highDetail,int pass){
+        Mesh m=new Mesh(pose,consumer,LightCoordsUtil.pack(Math.max(13,LightCoordsUtil.block(f.light())),LightCoordsUtil.sky(f.light())),f.hurt()>0?0xffe2ed:0xffffff,true,highDetail,pass);
         double age=f.age(),grow=f.intro()>0?ease(f.introProgress()):1,death=clamp(f.death()/20.),phase=f.phase(),cast=f.casting()?f.effort():0;
-        double transition=f.transitionPulse(),p=clamp(cast),pulse=0;
-        int index=f.attack(),category=index<0?0:com.everterra.next.boss.ChaosOriginLaw.category(index);
-        if(f.casting())for(int hit:com.everterra.next.boss.ChaosOriginLaw.get(index).impacts())pulse=Math.max(pulse,pulse(f.tick(),hit-3,3,10));
-        double[] gesture=index>=0&&index<CHAOS_GESTURES.length?CHAOS_GESTURES[index]:new double[]{0,0,0,0,0,0};
-        int energy=switch(category){case 1->EMBER;case 2->VIOLET;case 3->PURPLE;case 4->NEBULA;case 5->HAIR;case 6->PURPLE;case 7->WHITE;default->WHITE;};
-        int shell=phase==1?STAR:phase==2?LEATHER:phase==3?STAR:VOID;int flesh=phase==2?NAVY:STAR;int trim=phase==1?VIOLET:phase==2?PURPLE:phase==3?VIOLET:PURPLE;
+        double transition=f.transitionPulse(),pulse=0;
+        var choreo=BossCastChoreography.chaos(f,0);
+        if(f.casting())for(int hit:com.everterra.next.boss.ChaosOriginLaw.get(f.attack()).impacts())pulse=Math.max(pulse,pulse(f.tick(),hit-3,3,10));
+        double gait=Math.min(1,Math.abs(f.speed())*1.8),breath=Math.sin(age*.067),cycle=f.walk();
         Matrix4f root=I().rotateY((float)Math.toRadians(-f.yaw()));
-        double gait=Math.min(1,Math.abs(f.speed())*1.8),breath=Math.sin(age*.067),cycle=f.walk();root.translate(0,(float)(.15*breath+(phase<=2?.10*gait*Math.sin(cycle*2):.24*Math.sin(age*.08))-.3*death),0);
-        double torsoLean=.09+.08*breath+Math.clamp(f.speed()*1.05,-.24,.24)+gesture[4]*cast-.22*pulse;
-        Matrix4f torso=rt(root,v(0,7.05+.15*Math.sin(age*.083),0),torsoLean,.14*Math.sin(age*.055)+.13*gait*Math.sin(cycle)+gesture[4]*cast,.17*f.bank()+.075*Math.sin(age*.09)+.07*gait*Math.sin(cycle));
-        double open=.04+.06*(phase-1)+.18*cast+.35*transition+death*1.3+Math.min(.17,f.hurt()*.017);
+        root.translate(0,(float)(.20*breath+.14*gait*Math.sin(cycle*2)+.09*Math.sin(age*.12)-.30*death),0);
+        Matrix4f torso=rt(root,v(0,7.0+.10*Math.sin(age*.083)+choreo.rise()-choreo.crouch()*.30,0),
+            .055+.035*breath+Math.clamp(f.speed()*.85,-.20,.20)+choreo.lean(),
+            .07*Math.sin(age*.055)+.10*gait*Math.sin(cycle)+choreo.turn(),
+            .16*f.bank()+.04*Math.sin(age*.09)+.06*gait*Math.sin(cycle)+choreo.roll());
+        double open=.06+.06*(phase-1)+.12*cast+.20*choreo.bloom()+.35*transition+.9*death;
         double scale=(.22+.78*grow)*(f.chaosShift()>0?.18+.82*Math.abs(f.chaosShift()-9)/9.:1);
         torso.scale((float)scale);
-        // A continuous living silhouette of primordial matter under armor.
-        // Anatomical transition is covered by dark tissue, not exposed hinges.
-        m.loft(torso,flesh,16,new double[][]{{-2.25,.75,.54,0,0},{-1.48,1.05,.67,0,.11},{-.65,1.37,.81,0,.05},{.20,1.55,.94,0,0},{.95,1.78,.89,0,-.03},{1.60,1.49,.73,0,-.09},{1.97,.77,.47,0,-.06}});
-        m.loft(torso,VOID,12,new double[][]{{1.65,.58,.45,0,0},{2.16,.52,.44,0,0},{2.60,.43,.39,0,.02}});
-        for(int side:new int[]{-1,1}){
-            m.gem(torso,v(side*1.19,.72,.52),.74,.76,.38,flesh);
-            m.gem(torso,v(side*.62,-.72,.50),.54,.70,.37,flesh);
-            m.rim(torso,new Vec3[]{v(side*.42,1.62,.68),v(side*1.42,1.15,.87),v(side*1.52,.38,.76),v(side*1.19,-.5,.73),v(side*.52,-1.39,.62)},.045,trim);for(int v0=0;v0<4;v0++){double y=-1.4+v0*.81;Vec3 p0=v(side*.63,y,.69),p1=v(side*1.1,y+.21,.87),p2=v(side*1.36,y+.63,.79);m.shaft(torso,p0,p1,.026,.012,energy,5);m.shaft(torso,p1,p2,.022,.010,trim,5);}
-        }
-        // Deep void aperture embedded in the continuous chest, not a mechanical cavity.
-        m.gem(torso,v(0,.17,.80),.94+open*.18,1.15+open*.25,.48+open*.16,VOID);for(int q=0;q<13;q++){double ang=q*TAU/13+age*.018;Vec3 at=v(Math.cos(ang)*1.30,Math.sin(ang)*1.60,.58+.33*Math.sin(ang*2+age*.05));m.gem(rt(torso,at,ang*.4,age*.03,q*.5),v(0,0,0),.10,.27+.11*Math.sin(age*.08+q),.12,q%3==0?energy:STAR);}
-        for(int axis=0;axis<2;axis++){
-            Matrix4f q=t(torso,v(0,.18,.72)).rotateY((float)(age*.025*(axis%2==0?1:-1)+axis*1.9)).rotateX((float)(.65+axis*.7)).rotateZ((float)(.44+axis*.91));
-            for(int j=0;j<20;j++){if((j+axis)%7==0)continue;double a=j*TAU/20,b=(j+.72)*TAU/20,r=.89+axis*.16+open*.15;
-                Vec3 A=v(Math.cos(a)*r,0,Math.sin(a)*r),B=v(Math.cos(b)*r,0,Math.sin(b)*r);
-                m.shaft(q,A,B,.055+axis*.018,.047,axis==1?energy:trim,6);
-                if(j%5==0)m.gem(q,A,.08,.12,.08,energy);
+
+        // Monumental, broken two-tone rings behind the back. Extruded sections
+        // are separated by intentional gaps, with a thin luminous inner track.
+        for(int k=0;k<2;k++){
+            Matrix4f ring=rt(torso,v(0,.30,-1.20-k*.28),.14+k*.18,.10*Math.sin(age*.018+k),.05*Math.sin(age*.025+k)+.12*k);
+            double r=3.25+k*.62+open*.17;
+            for(int i=0;i<20;i++){
+                if((i+k*3)%6==1||(i+k)%11==6)continue;
+                double a=i*TAU/20+age*.012*(k==0?1:-1),b=a+TAU/20*.75;
+                int color=Math.cos((a+b)*.5)<0?GOLD:STEEL,edge=color==GOLD?SILVER:EMBER;
+                Vec3 A=v(Math.cos(a)*(r-.16),Math.sin(a)*(r-.16),0),B=v(Math.cos(b)*(r-.16),Math.sin(b)*(r-.16),0),C=v(Math.cos(b)*(r+.14),Math.sin(b)*(r+.14),0),D=v(Math.cos(a)*(r+.14),Math.sin(a)*(r+.14),0);
+                m.slab(ring,A,B,C,D,.16,color);m.shaft(ring,A.add(0,0,.10),B.add(0,0,.10),.035,.030,edge,6);m.shaft(ring,C.add(0,0,.10),D.add(0,0,.10),.025,.022,color==GOLD?HAIR:EMBER,5);
+                if(i%3==0)m.gem(rt(ring,D,0,a,a),v(0,0,0),.15,.28,.14,color==GOLD?GOLD:VIOLET);
             }
         }
-        // A broad broken breastplate surrounds (never seals over) the core.
-        for(int side:new int[]{-1,1})for(int layer=0;layer<3;layer++){
-            double gap=open*(.45+layer*.22),drift=.08*Math.sin(age*(.073+layer*.013)+side);
-            Matrix4f q=rt(torso,v(side*(1.10+gap),1.0-layer*.85+drift,.02),.09*Math.sin(age*.08+layer),side*(.24+gap*.14),side*(.13+phase*.06));
-            if(phase==4&&layer==1)continue;
-            Vec3 A=v(-side*.47,.46,.60),B=v(side*.68,.67,.36),C=v(side*.51,-.45,.44),D=v(-side*.13,-.57,.72);
-            m.slab(q,A,B,C,D,.24,layer==0?shell:STAR);
-            m.rim(q,new Vec3[]{A,B,C,D,A},.045,layer==1?energy:trim);for(int rib=0;rib<4;rib++){double f0=(rib+1)/5.;Vec3 P=A.lerp(D,f0),Q=B.lerp(C,f0);m.shaft(q,P.add(0,0,.06),Q.add(0,0,.06),.033,.028,trim,5);}
-            m.gem(q,v(side*.12,.10,.67),.17,.38,.15,energy);m.rim(q,new Vec3[]{v(-side*.29,.38,.65),v(side*.12,.12,.78),v(side*.42,-.27,.60)},.035,energy);
+
+        // Deep cosmic torso is continuous beneath the asymmetrical armor.
+        m.loft(torso,STAR,20,new double[][]{{-2.3,.66,.50,0,0},{-1.6,.95,.66,0,.02},{-.66,1.34,.81,0,.05},{.25,1.58,.93,0,0},{.99,1.81,.91,0,-.03},{1.60,1.50,.76,0,-.09},{1.99,.77,.47,0,-.06}});
+        m.loft(torso,VOID,16,new double[][]{{1.65,.59,.45,0,0},{2.13,.52,.44,0,0},{2.53,.42,.39,0,.02}});
+        // Build each side of the chest from irregular but coherent beveled
+        // masonry. The shoulder, waist and back colors never swap sides.
+        for(int side:new int[]{-1,1}){
+            boolean creation=side<0;int shell=creation?SILVER:STEEL,edge=creation?GOLD:EMBER,inner=creation?HAIR:EMBER;
+            m.gem(torso,v(side*1.26,.74,.35),.65,.80,.54,creation?HAIR:VOID);
+            for(int row=0;row<4;row++){
+                double y=1.27-row*.71,xx=side*(row==0?1.42:row==3?.80:1.30);
+                Matrix4f a=rt(torso,v(xx,y,.53),.08*row,side*(.19+row*.06),side*.08*Math.sin(row*2));
+                plate(m,a,v(side*.17,.05,.04),.47-row*.034,.32,.24,shell,edge,inner,row);
+                plate(m,a,v(-side*.29,-.10,.10),.25,.24,.20,creation?BRONZE:STEEL,edge,inner,row+2);
+                if(row<3)plate(m,a,v(side*.60,-.02,-.20),.27,.31,.25,shell,edge,inner,row+4);
+                // Dark material stays dark; only fine fractures emit red.
+                m.rim(a,new Vec3[]{v(side*.35,.21,.31),v(-side*.06,.07,.34),v(side*.02,-.14,.35),v(-side*.32,-.22,.29)},.025,inner);
+            }
+            for(int row=0;row<3;row++){
+                Matrix4f back=rt(torso,v(side*(1.10-row*.14),.9-row*.76,-.66),0,side*.16,-side*.12);
+                plate(m,back,v(0,0,0),.48,.30,.17,shell,edge,inner,row);
+            }
         }
-        // Angular spine and articulated faceless head, completely distinct from Chronos.
-        Matrix4f head=rt(torso,v(0,2.55+open*.32,.09),-.08*cast+.11*Math.sin(age*.047),.10*Math.sin(age*.051),.07*Math.sin(age*.06));
-        m.loft(head,flesh,16,new double[][]{{-.73,.37,.33,0,0},{-.37,.60,.49,0,.04},{.28,.68,.55,0,-.02},{.71,.56,.46,0,-.06},{.96,.26,.27,0,-.05}});
-        m.loft(head,VOID,16,new double[][]{{-.55,.32,.28,0,.23},{-.22,.53,.42,0,.23},{.36,.57,.44,0,.25},{.69,.28,.29,0,.20}});
-        m.shaft(head,v(-.43,.18,.63),v(-.10,.22,.68),.046,.032,phase==1?PURPLE:energy,6);m.shaft(head,v(.10,.22,.68),v(.43,.18,.63),.046,.032,phase==1?PURPLE:energy,6);
-        if(cast>.65||phase>=3)m.gem(head,v(0,.51,.64),.08+.09*cast,.15,.035,energy);
-        for(int j=0;j<5;j++){double a=j*TAU/5;Vec3 B=v(Math.sin(a)*.46,.58,Math.cos(a)*.40),E=v(Math.sin(a)*(.94+open*.18),1.64+.16*Math.sin(age*.08+j),Math.cos(a)*.76);m.shaft(head,B,E,.22,.025,STAR,8);m.shaft(head,B.lerp(E,.58),E,.035,.012,trim,6);}
-        // Two main arms, plus two/ four spectral articulated arms in later forms.
-        int arms=phase<2?2:phase<3?4:6;
-        for(int k=0;k<arms;k++){
-            int side=k%2==0?-1:1,tier=k/2;double lag=.17*Math.sin(age*.085+k*.91-tier*.22),natural=.18+.19*(side==1?1:0)+tier*.22;double raise=(side<0?gesture[0]:gesture[1])*cast+lag+natural+side*.28*gait*Math.sin(cycle);
-            double sweep=gesture[2]*cast*(side<0?1:-1)+.18*Math.sin(age*.065+k)+tier*.24*side+.12*side*gait*Math.cos(cycle);
-            double bend=.72+.17*Math.sin(age*.092+k*1.6)+.16*(side==1?1:0)+tier*.22+gesture[3]*cast*.38+gesture[5]*pulse*.43;
-            Matrix4f shoulder=rt(torso,v(side*(1.86+open*.48+tier*.70),.87-tier*.85,.02-tier*.30),-raise,side*sweep,side*(.22+.19*tier+.19*cast+.09*Math.sin(age*.077+k)));
-            if(tier>0&&f.transition()>0&&tier==(int)phase-1)shoulder.scale((float)(.15+.85*ease(f.transitionProgress())));
-            int armor=tier==0?flesh:(phase==2?LEATHER:NEBULA);
-            m.gem(shoulder,v(0,-.08,0),.90-.10*tier,.93,.70,armor);m.shaft(torso,v(side*1.14,.84-tier*.65,-tier*.15),v(side*(1.86+open*.48+tier*.70),.87-tier*.85,.02-tier*.30),.55,.49,armor,12);if(tier==0){m.gem(shoulder,v(side*.34,.37,.02),.45,.75,.50,STAR);m.shaft(shoulder,v(side*.14,.21,.53),v(side*.56,.72,.37),.055,.025,trim,6);}m.rim(shoulder,new Vec3[]{v(-.5,.25,.5),v(0,.7,.22),v(.5,.20,.5)},.035,trim);
-            Matrix4f upper=t(shoulder,v(0,-.74-open*.08,0));m.loft(upper,armor,16,new double[][]{{.60,.52,.44,0,0},{.20,.51,.42,0,0},{-.46,.48,.37,0,0},{-1.25,.33,.31,0,0}});
-            m.shaft(shoulder,v(0,-.24,0),v(0,-.74,0),.52,.47,armor,12);
-            Matrix4f elbow=rt(upper,v(0,-1.18-open*.13,0),bend,.23*Math.sin(age*.082+k+.5),side*(.19+.09*Math.sin(age*.07+k)));
-            m.gem(elbow,v(0,-.10,0),.37,.54,.35,armor);Matrix4f fore=t(elbow,v(0,-.48,0));
-            m.loft(fore,armor,16,new double[][]{{.46,.37,.33,0,0},{.10,.43,.39,0,0},{-.40,.48,.39,0,0},{-1.15,.30,.28,0,0}});
-            m.shaft(elbow,v(0,0,0),v(0,-.45,0),.36,.37,armor,12);
-            Matrix4f wrist=rt(fore,v(0,-1.05-open*.12,0),-.22+.17*Math.sin(age*.09+k-1)-.28*cast+.36*pulse,side*(.21*Math.sin(age*.075+k)+.1),side*.13*Math.sin(age*.067+k));
-            m.gem(wrist,v(0,-.12,0),.35,.48,.28,armor);m.gem(wrist,v(0,-.18,.24),.08,.15,.055,energy);m.shaft(fore,v(0,.05,.38),v(0,-.74,.34),.047,.028,trim,6);
-            for(int j=0;j<5;j++){double x=(j-2)*.118;Matrix4f finger=rt(wrist,v(x,-.31,.05),.17*Math.sin(age*.11+j+k)+.65*pulse,0,.14*(j-2));Vec3 a=v(0,0,0),b=v(0,-.28,.07),c=v(0,-.49,.21+.16*cast);m.shaft(finger,a,b,.073,.06,armor,5);m.shaft(finger,b,c,.057,.026,armor,5);}
+        // A miniature galaxy at the chest, physically modeled and rotating:
+        // black sphere, lensed inner lip, incandescent spiral filaments,
+        // turbulent orbital material. Do not render the void as a pale orb.
+        Matrix4f core=rt(torso,v(0,.20,1.02),.04*Math.sin(age*.03),0,0);
+        galaxy(m,core,age,.94+.08*open,pulse);
+        for(int side:new int[]{-1,1}){
+            int rim=side<0?GOLD:EMBER;
+            m.rim(torso,new Vec3[]{v(side*.32,1.48,.82),v(side*1.14,1.17,.85),v(side*1.38,.24,.84),v(side*.96,-.76,.81),v(side*.40,-1.45,.66)},.038,rim);
         }
-        // Four phase silhouettes: legs, separated legs, ocean tendrils, unformed cosmic matter.
-        if(phase<=2){for(int side:new int[]{-1,1}){
-            double swing=side*gait*Math.sin(cycle),idleBend=.13+.06*Math.sin(age*.065+side);Matrix4f hip=rt(torso,v(side*.76,-1.91-open*.25,0),idleBend+.42*swing,side*.12,side*(.13+.035*Math.sin(age*.09+side)));
-            m.loft(hip,flesh,16,new double[][]{{.54,.65,.50,0,0},{.24,.68,.50,0,0},{-.75,.58,.45,0,0},{-1.78,.39,.36,0,0}});
-            Matrix4f knee=rt(hip,v(0,-1.70-open*.15,0),-.32-.46*Math.max(0,swing)-.10*Math.sin(age*.085+side),side*.06,side*.04);
-            m.gem(knee,v(0,-.12,0),.45,.50,.42,flesh);m.loft(t(knee,v(0,-.48,0)),flesh,16,new double[][]{{.48,.43,.39,0,0},{-.20,.44,.38,0,0},{-.70,.38,.33,0,0},{-1.55,.30,.29,0,0}});m.gem(knee,v(0,-2.0,.22),.36,.38,.58,flesh);m.shaft(knee,v(0,.14,.39),v(0,-1.73,.33),.050,.023,trim,6);
-        }}else{m.loft(torso,STAR,16,new double[][]{{-1.35,1.26,.76,0,0},{-2.5,1.40,.82,0,0},{-3.64,1.08,.67,0,0},{-4.8,.60,.38,0,0}});for(int k=0;k<11;k++){double a=k*TAU/11+age*.024,rr=1.1+.5*Math.sin(age*.055+k);Vec3 last=v(Math.cos(a)*rr,-1.5,Math.sin(a)*rr);for(int j=1;j<=6;j++){double u=j/6.,r=rr+u*(phase==3?1.50:2.6)+.32*Math.sin(age*.095+k+u*5);double wave=a+u*(1.0+.24*Math.sin(age*.08+k))+.23*Math.sin(age*.06-u*4+k);Vec3 next=v(Math.cos(wave)*r,-1.6-u*4.6+.23*Math.sin(age*.084+k+u*6),Math.sin(wave)*r);m.shaft(torso,last,next,.36*(1-u)+.09,.31*(1-u)+.06,k%3==0?STAR:NEBULA,8);if((j+k)%3==0)m.gem(torso,next,.16,.33,.15,STAR);last=next;}}}
-        // Independently orbiting spatial fragments rather than a clock or pair of wings.
-        for(int orbit=0;orbit<3;orbit++){
-            Matrix4f g=new Matrix4f(torso).rotateY((float)(age*(.014+orbit*.009)*(orbit%2==0?1:-1)+orbit)).rotateZ((float)(.61+orbit*.91+transition*.5)).rotateX((float)(.75+orbit*.46));
-            int n=18+orbit*4;double r=2.9+orbit*.7+open*.35+(phase>=3?.6:0);
-            for(int j=0;j<n;j++){if((j+orbit)%5==2)continue;double a=j*TAU/n,rr=r*(1+.08*Math.sin(j*2.3));Vec3 at=v(Math.sin(a)*rr,.30*Math.sin(j*1.3+age*.06),Math.cos(a)*rr);m.gem(rt(g,at,age*.03+j,age*.021,-j*.32),v(0,0,0),.17+(j%3)*.065,.39+(j%4)*.12,.21,j%4==0?energy:STAR);}
+
+        // The face is an open aperture, not a head with eyes. Floating crystal
+        // crown surrounds the upper silhouette without exposing a neck hinge.
+        Matrix4f head=rt(torso,v(0,2.53+open*.12,.08),choreo.gaze()+.05*Math.sin(age*.047),-.36*choreo.turn()+.05*Math.sin(age*.051),-.24*choreo.roll()+.035*Math.sin(age*.06));
+        m.loft(head,STAR,18,new double[][]{{-.68,.37,.33,0,.02},{-.38,.57,.48,0,.03},{.24,.67,.54,0,-.02},{.62,.49,.43,0,-.05},{.90,.25,.22,0,-.11}});
+        m.gem(head,v(0,.08,.51),.53,.75,.20,VOID);
+        for(int n=0;n<36;n++){
+            double a=n*TAU/36,b=(n+1)*TAU/36,rr=1+.08*Math.sin(n*2.17+age*.13);
+            Vec3 A=v(.57*Math.cos(a)*rr,.76*Math.sin(a)*rr+.08,.57+.07*Math.sin(a*3)),B=v(.57*Math.cos(b)*(1+.07*Math.sin((n+1)*2.17+age*.13)),.76*Math.sin(b)+.08,.57+.07*Math.sin(b*3));
+            m.shaft(head,A,B,.025+(n%3==0?.018:0),.021,n%4==0?WHITE:PURPLE,5);
+            if(n%6==0)m.shaft(head,A,A.scale(1.16).add(0,.02,-.02),.026,.007,VIOLET,5);
+        }
+        for(int i=0;i<13;i++){
+            double a=-PI*.85+i*(PI*1.7/12);double side=Math.sin(a),y=.72+.61*Math.cos(a),z=.05-.15*Math.abs(side);
+            Matrix4f shard=rt(head,v(side*(.66+.09*Math.sin(i*1.8)),y+.12*Math.sin(age*.065+i),z),.13*Math.sin(i),.30*side,-side*.35);
+            int material=i%4==0?PURPLE:i<6?GOLD:i>7?SILVER:HAIR;
+            m.gem(shard,v(0,.18,0),.13+(i%3)*.023,.35+(i%4)*.10,.12,material);
+            if(i%3==0)m.gem(shard,v(0,.35,.08),.055,.18,.05,WHITE);
+        }
+        // The sovereign uppermost crystal and suspended sub-crown.
+        m.gem(rt(head,v(0,1.61,.01),0,.20,.02),v(0,0,0),.25,.63,.23,GOLD);
+        m.gem(head,v(0,1.64,.17),.15,.42,.09,HAIR);
+        for(int side:new int[]{-1,1}){m.gem(head,v(side*.88,.91,-.05),.14,.40,.15,side<0?GOLD:VIOLET);m.gem(head,v(side*1.02,.46,-.16),.12,.29,.13,side<0?SILVER:STEEL);}
+
+        // Six individually articulated arms: two solid armored, four spectral
+        // continuous star-filled limbs. Main shoulders/forearms overlay the
+        // energy flesh with fitted block plates; elbow/knee gaps are covered.
+        for(int k=0;k<6;k++){
+            int side=k%2==0?-1:1,tier=k/2;boolean creation=side<0,primary=tier==0;
+            m.spectral=!primary;var phrase=BossCastChoreography.chaos(f,tier);var joint=creation?phrase.left():phrase.right();
+            double spectralScale=primary?1:.64+.05*(phase-1),lag=.075*Math.sin(age*.085+k*.91-tier*.22);
+            double raise=primary?joint.lift()+lag+.17+side*.25*gait*Math.sin(cycle):.12+joint.lift()*.72+lag+(tier==1?.10:.03)+side*.10*gait*Math.sin(cycle);
+            double sweep=joint.twist()+.08*Math.sin(age*.065+k)+tier*.10*side;
+            double fan=primary?.26+joint.fan()+.04*Math.sin(age*.077+k):Math.clamp((tier==1?1.34:1.12)+joint.fan()*.52+.04*Math.sin(age*.077+k),.75,1.85);
+            double bend=Math.clamp(joint.elbow()+.07*Math.sin(age*.092+k*1.6)+tier*.13,.48,2.04);
+            double sx=side*(primary?1.72+open*.18:1.52+tier*.24),sy=primary?.84:1.06-(tier-1)*1.43,sz=primary?.03:-.75-tier*.28;
+            Matrix4f shoulder=rt(torso,v(sx,sy,sz),-raise,side*sweep,side*fan);
+            shoulder.scale((float)spectralScale,1.0f,(float)spectralScale);
+            int tissue=primary?(creation?HAIR:VOID):PURPLE,plate=creation?SILVER:STEEL,edge=creation?GOLD:EMBER,glow=primary?(creation?HAIR:EMBER):WHITE;
+            // Tangent-continuous attachment from torso, not floating mechanical joints.
+            m.shaft(torso,v(side*1.16,sy,sz*.58),v(sx,sy,sz),primary?.60:.33,primary?.53:.30,tissue,14);
+            m.gem(shoulder,v(0,-.05,0),primary?.70:.37,primary?.75:.42,primary?.58:.35,tissue);
+            if(primary){
+                plate(m,shoulder,v(side*.31,.28,.14),.59,.34,.48,plate,edge,glow,0);
+                plate(m,shoulder,v(side*.54,.08,-.22),.37,.30,.46,creation?BRONZE:STEEL,edge,glow,1);
+                plate(m,shoulder,v(side*.52,.56,.04),.34,.20,.36,plate,edge,glow,2);
+                plate(m,shoulder,v(-side*.24,.27,.30),.31,.29,.36,plate,edge,glow,3);
+                for(int j=0;j<5;j++){Matrix4f shard=rt(shoulder,v(side*(.08+j*.15),.44-j*.12,.46+.07*Math.sin(j*2.6)),.10*Math.sin(j),side*.10*j,-side*.11*j);plate(m,shard,v(0,0,0),.18+(j%2)*.04,.19,.17,creation?SILVER:STEEL,edge,glow,j+11);}
+            }
+            Matrix4f upper=t(shoulder,v(0,-.57,0));
+            m.loft(upper,tissue,16,new double[][]{{.55,.43,.40,0,0},{.10,.47,.42,0,0},{-.48,.42,.36,0,0},{-1.18,.33,.29,0,0}});
+            if(primary)armArmor(m,upper,plate,edge,glow,creation,0);
+            else energyVeins(m,upper,age,k,1.2,tissue);
+            Matrix4f elbow=rt(upper,v(0,-1.16,0),primary?bend:bend*.54,joint.twist()*.20+.10*Math.sin(age*.082+k+.5),side*(primary?.13:(tier==1?.91:.79)+.20*joint.elbow()));
+            m.gem(elbow,v(0,-.04,0),.40,.50,.36,tissue);
+            Matrix4f fore=t(elbow,v(0,-.38,0));
+            m.loft(fore,tissue,16,new double[][]{{.38,.34,.32,0,0},{.11,.48,.40,0,0},{-.41,.48,.41,0,0},{-.98,.35,.30,0,0},{-1.23,.29,.27,0,0}});
+            if(primary){armArmor(m,fore,plate,edge,glow,creation,1);plate(m,elbow,v(0,-.13,.28),.38,.28,.20,plate,edge,glow,8);}
+            else energyVeins(m,fore,age,k+5,1.35,tissue);
+            Matrix4f wrist=rt(fore,v(0,-1.16,0),joint.wrist()+.065*Math.sin(age*.09+k-1)+(primary?0:.18),side*(.10*Math.sin(age*.075+k)+joint.twist()*.21),side*(primary?.12*Math.sin(age*.067+k):-.33+.12*Math.sin(age*.067+k)));
+            m.gem(wrist,v(0,-.15,0),primary?.35:.28,primary?.45:.35,primary?.29:.25,tissue);
+            if(primary)plate(m,wrist,v(0,-.10,.07),.35,.32,.25,plate,edge,glow,10);
+            else m.rim(wrist,new Vec3[]{v(-.23,-.05,.23),v(0,-.21,.28),v(.23,-.05,.23)},.035,WHITE);
+            for(int j=0;j<5;j++){
+                double xx=(j-2)*(primary?.126:.112),claw=primary?joint.grip():.45+joint.grip()*.48;Matrix4f finger=rt(wrist,v(xx,primary?-.34:-.29,.06),.08*Math.sin(age*.11+j+k)+claw*.85,0,.19*(j-2)*(1.1-.48*claw));
+                double length=(j==0||j==4)?.78:1;Vec3 a=v(0,0,0),b=v(0,-.24*length,.09),c=v(primary?0:(2-j)*.057,-.43*length,.20+.28*claw);
+                m.shaft(finger,a,b,.088,.071,tissue,6);m.shaft(finger,b,c,.070,.039,tissue,6);
+                if(primary){m.box(finger,0,-.10*length,.02,.072,.10,.075,plate);m.box(finger,0,-.27*length,.10,.063,.06,.063,plate);m.shaft(finger,a.add(0,0,.09),b.add(0,0,.075),.016,.012,glow,5);}
+                else {m.gem(finger,b,.073,.09,.074,PURPLE);m.shaft(finger,a.add(0,0,.07),b.add(0,0,.07),.022,.016,WHITE,5);m.shaft(finger,b.add(0,0,.07),c.add(0,0,.02),.017,.009,WHITE,5);}
+            }
+        }
+
+        m.spectral=false;
+        // Reference lower silhouette: no stiff legs. A descending column of
+        // dark fractured matter, double twisting energy ribbons and detached
+        // crystalline chips; movement reads as levitation and flowing mass.
+        m.loft(torso,STAR,18,new double[][]{{-1.62,1.11,.78,0,0},{-2.38,1.16,.74,0,0},{-3.12,.94,.63,.05,0},{-4.16,.60,.46,-.04,0},{-5.44,.21,.20,0,0}});
+        for(int layer=0;layer<3;layer++){
+            double radius=1.28-layer*.12;
+            for(int j=0;j<15;j++){
+                double a=j*TAU/15+layer*1.2+age*.012*(layer%2==0?1:-1),y=-2.0-layer*.88-.30*Math.sin(a*2+age*.055);
+                double r=radius*(1+.19*Math.sin(a*3+j));Vec3 at=v(Math.cos(a)*r,y,Math.sin(a)*r);
+                Matrix4f shard=rt(torso,at,.38*Math.sin(age*.04+j),a,.32*Math.cos(a*2));
+                if(j%3==0)m.beveled(shard,.19+j%3*.05,.30+(j%4)*.09,.20,.065,j%4==0?STEEL:STAR,VIOLET);else m.box(shard,0,0,0,.19+j%3*.05,.30+(j%4)*.09,.20,j%4==0?STEEL:STAR);
+                m.gem(shard,v(0,.29,.04),.12,.19,.12,j%5==0?HAIR:VIOLET);
+            }
+        }
+        m.spectral=true;for(int k=0;k<3;k++){
+            Vec3 prev=null;
+            int steps=m.highDetail?60:36;for(int j=0;j<=steps;j++){
+                double u=j/(double)steps,a=k*TAU/3+u*TAU*(1.45+k*.12)+age*.035*(k==1?-1:1);
+                double r=(1.89*(1-u)+.27+open*.19)*(.95+.08*Math.sin(u*14+age*.08));
+                Vec3 now=v(Math.cos(a)*r,-1.48-u*4.23+.13*Math.sin(u*16+age*.085),Math.sin(a)*r);
+                if(prev!=null){
+                    int col=k==0?PURPLE:k==1?EMBER:HAIR;double w=.105*(1-u)+.034;
+                    m.q(torso,prev.add(0,w*1.65,0),now.add(0,w*1.65,0),now.add(0,-w*1.65,0),prev.add(0,-w*1.65,0),col);m.q(torso,prev.add(0,-w*1.65,.028),now.add(0,-w*1.65,.028),now.add(0,w*1.65,.028),prev.add(0,w*1.65,.028),col);
+                    m.shaftOpen(torso,prev.add(0,w*1.70,0),now.add(0,w*1.70,0),w*.28,w*.25,WHITE,5);
+                    if((j+k)%11==0)m.gem(rt(torso,now,0,a,.22),v(0,0,0),.095,.21,.095,col);
+                }
+                prev=now;
+            }
+        }
+        m.spectral=false;
+        // The sample video has a violet celestial pool under the floating
+        // body. This is a model aura, not a hitbox or warning zone.
+        m.spectral=true;
+        for(int stream=0;stream<3;stream++){
+            Vec3 previous=null;double last=0;int steps=m.highDetail?62:38;
+            for(int j=0;j<=steps;j++){
+                double u=j/(double)steps,angle=stream*TAU/3+u*TAU*1.11-age*.025,rad=.25+u*3.00;
+                Vec3 now=v(Math.cos(angle)*rad,.15+.11*Math.sin(u*13+age*.15)+.19*Math.sin(u*PI),Math.sin(angle)*rad);
+                double width=(.075+.17*Math.sin(u*PI))*(1+.08*Math.sin(age*.06+stream));
+                if(previous!=null){
+                    Vec3 normal=v(Math.cos(angle),0,Math.sin(angle));int col=stream==0?VIOLET:stream==1?PURPLE:EMBER;
+                    Vec3 A=previous.add(normal.scale(last)),B=now.add(normal.scale(width)),C=now.subtract(normal.scale(width)),D=previous.subtract(normal.scale(last));
+                    m.q(root,A,B,C,D,col);m.q(root,D,C,B,A,PURPLE);
+                    m.shaftOpen(root,A.add(0,.034,0),B.add(0,.034,0),.025,.018,stream==2?EMBER:HAIR,6);
+                    if(j%7==0)m.gem(root,now.add(0,.12+.06*Math.sin(j),0),.055,.10,.055,WHITE);
+                }
+                previous=now;last=width;
+            }
+        }
+        m.spectral=false;
+        // Independent carved crystal orbit, below the waist,
+        // complementing the broken rings behind the upper body.
+        for(int layer=0;layer<2;layer++){
+            Matrix4f g=rt(torso,v(0,-3.8-layer*.74,0),.28+layer*.41,age*.024*(layer==0?1:-1),.15*Math.sin(age*.05));
+            for(int j=0;j<24;j++){
+                if((j+layer)%7==3)continue;double a=j*TAU/24,r=1.9+layer*.44+open*.16;
+                Vec3 at=v(Math.cos(a)*r,.17*Math.sin(2*a+age*.10),Math.sin(a)*r);
+                m.gem(rt(g,at,.20*Math.sin(a),a,.24*Math.cos(a)),v(0,0,0),.12+(j%3)*.045,.26+(j%4)*.065,.14,j%6==0?GOLD:j%5==0?VIOLET:STEEL);
+            }
+        }
+    }
+    private static void plate(Mesh m,Matrix4f mat,Vec3 center,double x,double y,double z,int face,int edge,int glow,int id){
+        // The source image is Minecraft-inspired but not a rigid grid of boxes:
+        // chamfer every exposed corner, with variable overlap and orientation.
+        Matrix4f p=rt(mat,center,.055*Math.sin(id*1.9),.047*Math.cos(id*.8),.105*Math.sin(id*2.11));
+        double bevel=Math.min(x,y)*(.20+.06*Math.sin(id*1.7));
+        m.beveled(p,x,y,z,bevel,face,edge);
+        // Short inset metallic edges and branching cracks, not a square frame
+        // around every chunk. Thin cyan/red seams follow the curved relief.
+        double a=.48*x,b=-.30*x,cy=.15*y,dy=-.45*y;
+        m.shaftOpen(p,v(a,y*.69,z+.018),v(b,cy,z+.025),.015,.012,glow,5);
+        m.shaftOpen(p,v(b,cy,z+.025),v(x*.18,dy,z+.020),.014,.009,glow,5);
+        if(id%3==0)m.gem(p,v(x*.50,-y*.32,z+.018),.043,.075,.035,glow);
+        if(id%2==0)m.shaftOpen(p,v(-x*.53,y*.88,z*.91),v(x*.42,y*.88,z*.91),.019,.014,edge,5);
+    }
+    private static void armArmor(Mesh m,Matrix4f a,int shell,int edge,int glow,boolean creation,int part){
+        for(int row=0;row<3;row++){
+            double y=.10-row*.42,rx=(part==1?.44:.37)-row*.020;
+            double sx=row%2==0?.10:-.13;
+            Matrix4f p=rt(a,v(sx,y,.29),.05*(row-1),.11*Math.sin(row*2.0),.07*(row-1));
+            plate(m,p,v(0,0,0),rx,.22,.17,shell,edge,glow,row+part*3);
+            for(int side:new int[]{-1,1}){
+                Matrix4f sidePlate=rt(a,v(side*.36,y,-.04),0,side*1.08,side*.08);
+                plate(m,sidePlate,v(0,0,0),.29,.23,.13,creation&&row==1?BRONZE:shell,edge,glow,row+side+part*3);
+            }
+        }
+    }
+    private static void energyVeins(Mesh m,Matrix4f a,double age,int id,double len,int body){
+        for(int q=0;q<4;q++){
+            Vec3 prev=null;
+            int samples=m.highDetail?12:8;for(int j=0;j<samples;j++){
+                double u=j/(double)(samples-1),angle=q*TAU/4+u*1.6+.45*Math.sin(u*6+age*.06+id),r=.36+.065*Math.sin(u*PI);
+                Vec3 now=v(Math.cos(angle)*r,.25-u*len,Math.sin(angle)*r);
+                if(prev!=null)m.shaftOpen(a,prev,now,.026,.021,q%3==0?WHITE:q%2==0?HAIR:VIOLET,5);
+                prev=now;
+            }
+        }
+    }
+    private static void galaxy(Mesh m,Matrix4f g,double age,double r,double pulse){
+        m.gem(g,v(0,0,0),r*1.00,r*1.02,.34,STAR);
+        // Preserve one coherent starfield texture across the full circular face,
+        // rather than painting the same texture onto every small triangle.
+        int n=m.highDetail?64:40;double rot=-age*.014;
+        for(int j=0;j<n;j++){
+            double a=j*TAU/n,b=(j+1)*TAU/n,ra=a+rot,rb=b+rot;
+            Vec3 A=v(Math.cos(a)*r*1.04,Math.sin(a)*r*1.04,.29),B=v(Math.cos(b)*r*1.04,Math.sin(b)*r*1.04,.29);
+            float[] uv={.5f,.5f,(float)(.5+.49*Math.cos(ra)),(float)(.5+.49*Math.sin(ra)),(float)(.5+.49*Math.cos(rb)),(float)(.5+.49*Math.sin(rb)),(float)(.5+.49*Math.cos(rb)),(float)(.5+.49*Math.sin(rb))};
+            m.qMapped(g,v(0,0,.43),A,B,B,NEBULA,uv);
+        }
+        m.gem(g,v(0,0,.30),r*.32,r*.33,.22,VOID);
+        // Thin unstable photon orbit and gaps reveal a genuinely black center.
+        for(int j=0;j<n;j++){
+            if((j+3)%13==0)continue;double a=j*TAU/n,b=(j+1)*TAU/n,rr=r*(.35+.018*Math.sin(a*5+age*.06));
+            m.shaftOpen(g,v(rr*Math.cos(a),rr*Math.sin(a),.50),v(rr*Math.cos(b),rr*Math.sin(b),.50),.024,.020,j%9==0?WHITE:HAIR,6);
+        }
+        for(int arm=0;arm<3;arm++){
+            Vec3 previous=null;double lastWidth=0;
+            int steps=m.highDetail?46:28;
+            for(int j=0;j<=steps;j++){
+                double u=j/(double)steps,a=arm*TAU/3+u*TAU*.69-age*.048,rr=r*(.36+u*.69),z=.43+.07*(1-u)+.055*Math.sin(a*2+age*.06);
+                Vec3 now=v(Math.cos(a)*rr,Math.sin(a)*rr,z);
+                double w=(.016+.028*Math.sin(u*PI))*(1+.12*pulse);
+                if(previous!=null){
+                    Vec3 normal=now.subtract(previous).cross(v(0,0,1)).normalize();
+                    int color=arm==0?(u<.22?PURPLE:u<.58?EMBER:GOLD):arm==1?(u<.28?HAIR:u<.70?PURPLE:NEBULA):(u<.44?PURPLE:EMBER);
+                    Vec3 A=previous.add(normal.scale(lastWidth)),B=now.add(normal.scale(w)),C=now.subtract(normal.scale(w)),D=previous.subtract(normal.scale(lastWidth));
+                    m.q(g,A,B,C,D,color);
+                    if(j%5!=0)m.shaftOpen(g,A.add(0,0,.018),B.add(0,0,.018),.009,.007,u<.42?WHITE:color,5);
+                }
+                previous=now;lastWidth=w;
+            }
+        }
+        for(int j=0;j<18;j++){
+            double a=j*TAU/18+age*.032,rr=r*(1.04+.08*Math.sin(j*2.6+age*.056));
+            if(j%3!=1)m.gem(rt(g,v(Math.cos(a)*rr,Math.sin(a)*rr,.25+.13*Math.sin(a*2)),0,a,.12),v(0,0,0),.052,.09,.052,j%5==0?WHITE:j%2==0?EMBER:VIOLET);
         }
     }
     /** Faceted closed octagonal volumes, tapered and beveled for weight. */
     private static final class Mesh {
-        final PoseStack.Pose pose;final VertexConsumer out;final int light,tint;
-        Mesh(PoseStack.Pose pose,VertexConsumer out,int light,int tint){this.pose=pose;this.out=out;this.light=light;this.tint=tint;}
+        final PoseStack.Pose pose;final VertexConsumer out;final int light,tint;final boolean originMaterials,highDetail;final int pass;boolean spectral;
+        Mesh(PoseStack.Pose pose,VertexConsumer out,int light,int tint){this(pose,out,light,tint,false,true,0);} Mesh(PoseStack.Pose pose,VertexConsumer out,int light,int tint,boolean originMaterials,boolean highDetail,int pass){this.pose=pose;this.out=out;this.light=light;this.tint=tint;this.originMaterials=originMaterials;this.highDetail=highDetail;this.pass=pass;}
         private final Vector3f A=new Vector3f(),B=new Vector3f(),C=new Vector3f(),D=new Vector3f();
         private static void transform(Matrix4f m,Vec3 q,Vector3f out){m.transformPosition((float)q.x,(float)q.y,(float)q.z,out);}
-        void q(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int material){
+        void q(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int material){qMapped(m,a,b,c,d,material,null);} void qMapped(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int material,float[] uv){if(originMaterials&&pass>0&&spectral!=(pass==2))return;
             transform(m,a,A);transform(m,b,B);transform(m,c,C);transform(m,d,D);
             double ux=B.x-A.x,uy=B.y-A.y,uz=B.z-A.z;
             double vx=D.x-A.x,vy=D.y-A.y,vz=D.z-A.z;
@@ -147,12 +339,12 @@ final class OlympusBossModels {
             double inv=1/Math.sqrt(mag);nx*=inv;ny*=inv;nz*=inv;
             double shade=.84+.16*Math.max(-1,Math.min(1,ny*.7+nz*.4-nx*.2));
             int color=0xff000000|((int)((tint>>16&255)*shade)<<16)|((int)((tint>>8&255)*shade)<<8)|(int)((tint&255)*shade);
-            boolean glow=material>=EMBER&&material<=WHITE;
-            if(glow)color=0xffffffff;
+            boolean glow=material>=EMBER&&material<=WHITE||originMaterials&&(material==HAIR||material==VIOLET);
+            if(glow)color=0xffffffff;if(originMaterials&&spectral){int alpha=material==WHITE||material==HAIR?230:material==PURPLE?160:material==EMBER?193:180;color=(color&0x00ffffff)|(alpha<<24);}
             float u=(material%4*64+2.5f)/256f,U=(material%4*64+61.5f)/256f;
             float w=(material/4*64+2.5f)/256f,W=(material/4*64+61.5f)/256f;
             int packed=glow?LightCoordsUtil.FULL_BRIGHT:materialLight(light,material);
-            put(A,nx,ny,nz,u,W,color,packed);put(B,nx,ny,nz,U,W,color,packed);put(C,nx,ny,nz,U,w,color,packed);put(D,nx,ny,nz,u,w,color,packed);
+            if(uv==null){put(A,nx,ny,nz,u,W,color,packed);put(B,nx,ny,nz,U,W,color,packed);put(C,nx,ny,nz,U,w,color,packed);put(D,nx,ny,nz,u,w,color,packed);}else{put(A,nx,ny,nz,u+(U-u)*uv[0],w+(W-w)*uv[1],color,packed);put(B,nx,ny,nz,u+(U-u)*uv[2],w+(W-w)*uv[3],color,packed);put(C,nx,ny,nz,u+(U-u)*uv[4],w+(W-w)*uv[5],color,packed);put(D,nx,ny,nz,u+(U-u)*uv[6],w+(W-w)*uv[7],color,packed);}
         }
         private static int materialLight(int light,int material){
             int emission=material==NEBULA?13:material==VIOLET?10:material==STAR?9:0;
@@ -169,24 +361,42 @@ final class OlympusBossModels {
                  e=v(x-rx,y-ry,z+rz),f=v(x+rx,y-ry,z+rz),g=v(x+rx,y+ry,z+rz),h=v(x-rx,y+ry,z+rz);
             q(m,a,d,c,b,mat);q(m,e,f,g,h,mat);q(m,a,e,h,d,mat);q(m,b,c,g,f,mat);q(m,d,h,g,c,mat);q(m,a,b,f,e,mat);
         }
-        void loft(Matrix4f m,int mat,int sides,double[][] sections){
+        void beveled(Matrix4f m,double x,double y,double z,double bevel,int face,int edge){
+            if(!highDetail){box(m,0,0,0,x,y,z,face);return;}
+            double b=Math.min(Math.min(x,y)*.36,Math.max(.025,bevel)),dz=Math.min(z*.42,b*.58);
+            double[][] outline={{-x+b,-y},{x-b,-y},{x,-y+b},{x,y-b},{x-b,y},{-x+b,y},{-x,y-b},{-x,-y+b}};
+            Vec3[] front=new Vec3[8],back=new Vec3[8],upper=new Vec3[8],lower=new Vec3[8];
+            for(int i=0;i<8;i++){
+                double a=outline[i][0],c=outline[i][1];
+                front[i]=v(a*(1-dz/(x+.0001)),c*(1-dz/(y+.0001)),z);
+                back[i]=v(a*(1-dz/(x+.0001)),c*(1-dz/(y+.0001)),-z);
+                upper[i]=v(a,c,z-dz);lower[i]=v(a,c,-z+dz);
+            }
+            for(int i=0;i<8;i++){
+                int j=(i+1)%8;tri(m,v(0,0,z),front[i],front[j],face);tri(m,v(0,0,-z),back[j],back[i],face);
+                q(m,front[i],upper[i],upper[j],front[j],i%4==0?edge:face);
+                q(m,upper[i],lower[i],lower[j],upper[j],face);
+                q(m,lower[i],back[i],back[j],lower[j],face);
+            }
+        }
+        void loft(Matrix4f m,int mat,int sides,double[][] sections){if(!highDetail)sides=Math.max(6,Math.min(sides,10));
             for(int i=0;i<sides;i++){
                 double a=(i+.5)*TAU/sides,b=(i+1.5)*TAU/sides;
                 for(int j=1;j<sections.length;j++){double[] s=sections[j-1],r=sections[j];
-                    q(m,ring(s,a),ring(r,a),ring(r,b),ring(s,b),mat);}
+                    if(originMaterials&&spectral)qMapped(m,ring(s,a),ring(r,a),ring(r,b),ring(s,b),mat,new float[]{i/(float)sides,(j-1)/(float)(sections.length-1),i/(float)sides,j/(float)(sections.length-1),(i+1)/(float)sides,j/(float)(sections.length-1),(i+1)/(float)sides,(j-1)/(float)(sections.length-1)});else q(m,ring(s,a),ring(r,a),ring(r,b),ring(s,b),mat);}
                 double[] lo=sections[0],hi=sections[sections.length-1];
                 tri(m,v(lo[3],lo[0],lo[4]),ring(lo,a),ring(lo,b),mat);
                 tri(m,v(hi[3],hi[0],hi[4]),ring(hi,b),ring(hi,a),mat);
             }
         }
         private static Vec3 ring(double[] s,double a){return v(s[3]+s[1]*Math.cos(a),s[0],s[4]+s[2]*Math.sin(a));}
-        void shaft(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides){
+        void shaft(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides){shaftImpl(m,a,b,r,s,mat,sides,true);} void shaftOpen(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides){shaftImpl(m,a,b,r,s,mat,sides,false);} void shaftImpl(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides,boolean caps){if(!highDetail)sides=Math.min(sides,6);
             Vec3 n=b.subtract(a);if(n.lengthSqr()<.00001)return;Vec3 unit=n.normalize(),u=unit.cross(Math.abs(unit.y)>.9?v(1,0,0):v(0,1,0)).normalize(),w=unit.cross(u);
             for(int i=0;i<sides;i++){double x=(i+.5)*TAU/sides,y=(i+1.5)*TAU/sides;
                 Vec3 p=u.scale(Math.cos(x)).add(w.scale(Math.sin(x))),q=u.scale(Math.cos(y)).add(w.scale(Math.sin(y)));
                 q(m,a.add(p.scale(r)),a.add(q.scale(r)),b.add(q.scale(s)),b.add(p.scale(s)),mat);
-                if(i%2==0){tri(m,a,a.add(q.scale(r)),a.add(p.scale(r)),mat);tri(m,b,b.add(p.scale(s)),b.add(q.scale(s)),mat);}
-                else{tri(m,a,a.add(q.scale(r)),a.add(p.scale(r)),mat);tri(m,b,b.add(p.scale(s)),b.add(q.scale(s)),mat);}
+                if(caps){tri(m,a,a.add(q.scale(r)),a.add(p.scale(r)),mat);tri(m,b,b.add(p.scale(s)),b.add(q.scale(s)),mat);}
+
             }
         }
         void gem(Matrix4f m,Vec3 at,double rx,double ry,double rz,int mat){
@@ -226,11 +436,7 @@ final class OlympusBossModels {
         int k=!f.chaos()&&f.attack()==9?0:f.attack();double e=f.effort(),a=f.tick()-f.windup();
         if(!f.chaos()){
             double crouch=0,turn=0,lean=0,roll=0,head=0;
-            if(com.everterra.next.boss.ChronosLaw.enabled(f.attack())){
-                double peak=0;for(int hit:com.everterra.next.boss.ChronosLaw.impacts(f.attack()))peak=Math.max(peak,pulse(f.tick(),hit-4,4,9));
-                boolean broad=f.attack()==2||f.attack()==5||f.attack()==6||f.attack()==9;
-                return new BodyPose(.13*e+.28*peak,.12*e*Math.sin(f.tick()*.08),-(broad?.19:.04)*e+.32*peak,.025*Math.sin(f.tick()*.13)*e,-.16*e+.18*peak,1-.35*e,0,0,0,0,0,.041,0,0);
-            }
+            if(com.everterra.next.boss.ChronosLaw.enabled(f.attack()))return BossCastChoreography.timeBody(f);
             // Follow-through torque peaks on the actual release and carries
             // through the hips; the next move can start from that weight.
             switch(k){
@@ -268,18 +474,7 @@ final class OlympusBossModels {
         if(f.intro()>0){ArmPose bound=new ArmPose(v(-1.13,2.89,.2),v(.79,2.75,.42),-.62,PI-.34,-.29);return bound.blend(idle,f.introProgress());}
         if(f.transition()>0){ArmPose raise=new ArmPose(v(-1.52,4.01,.22),v(1.59,4.13,.30),-.25,PI-.48,-.72);return idle.blend(raise,f.transitionPulse());}
         if(!f.casting())return idle;
-        if(!f.chaos()&&com.everterra.next.boss.ChronosLaw.enabled(f.attack())){
-            int i=f.attack();double age=f.tick(),e=f.effort(),strike=0;
-            for(int hit:com.everterra.next.boss.ChronosLaw.impacts(i))strike=Math.max(strike,pulse(age,hit-4,4,9));
-            // Open palms summon physical time machinery; each hand leads at a different height.
-            double high=(i==1||i==2||i==5||i==6||i==9)?1:0,spread=(i==4||i==8||i==6)?.85:.35;
-            double leftY=3.75+1.35*high,rightY=3.72+.90*high;
-            ArmPose summon=new ArmPose(v(-1.3-spread,rightY,.72),v(1.32+spread,leftY,.88),-.42-high*.34,PI-.36,-.24);
-            ArmPose release=new ArmPose(v(-1.23,3.08,1.15),v(1.22,3.18,1.35),.83,PI-.25,-.24);
-            if(i==3)release=new ArmPose(v(-.95,4.20,-.22),v(1.10,4.52,-.25),-.53,PI-.36,.08);
-            if(i==7)summon=new ArmPose(v(-1.04,3.45,.48),v(1.05,4.02,1.35),-.12,PI-.36,-.38);
-            return idle.blend(summon,e).blend(release,strike*e);
-        }
+        if(!f.chaos()&&com.everterra.next.boss.ChronosLaw.enabled(f.attack()))return BossCastChoreography.timeArms(f,idle);
         ArmPose prep,hit,follow;int k=f.attack()==9?0:f.attack();
         switch(k){
             case 0 -> {

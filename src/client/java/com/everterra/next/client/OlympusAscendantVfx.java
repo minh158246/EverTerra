@@ -241,7 +241,25 @@ final class OlympusAscendantVfx {
         }
         void vert(Vec3 q,double u,double w,int mat,int tint,double alpha,Vec3 n){
             float U=(float)((mat%4*512+4.5+503*clamp(u))/2048),W=(float)((mat/4*512+4.5+503*clamp(w))/2048);
-            int color=(Math.round((float)clamp(alpha)*255)<<24)|(timeTint(timeIndex,tint)&0xffffff);
+            int rgb=timeTint(timeIndex,tint)&0xffffff;
+            // View-dependent material sheen; dark event horizon stays dark.
+            int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255,max=Math.max(r,Math.max(g,b));
+            if(max>78&&mat!=10&&eye!=null){
+                double dx=eye.x-q.x,dy=eye.y-q.y,dz=eye.z-q.z,inv=1/Math.sqrt(Math.max(.0001,dx*dx+dy*dy+dz*dz));
+                dx*=inv;dy*=inv;dz*=inv;
+                double hx=dx-.32,hy=dy+.76,hz=dz+.56,hinv=1/Math.sqrt(Math.max(.0001,hx*hx+hy*hy+hz*hz));
+                double h=Math.min(1,Math.abs((n.x*hx+n.y*hy+n.z*hz)*hinv));h*=h;h*=h;h*=h;h*=h;
+                double grazing=1-Math.min(1,Math.abs(n.x*dx+n.y*dy+n.z*dz));grazing*=grazing;grazing*=grazing;
+                double strength=(mat==12||mat==14)?.43:(mat==8||mat==9||mat==13?.28:.15);
+                double running=.76+.24*Math.sin(age*.075+q.y*.35+q.x*.15-q.z*.14);
+                double sheen=Math.min(.42,strength*h+.11*grazing*running);
+                double lum=(r*.2126+g*.7152+b*.0722),sat=mat==12?1.06:1.17;
+                r=(int)Math.clamp(lum+(r-lum)*sat+(255-r)*sheen,0,255);
+                g=(int)Math.clamp(lum+(g-lum)*sat+(255-g)*sheen,0,255);
+                b=(int)Math.clamp(lum+(b-lum)*sat+(255-b)*sheen,0,255);
+                rgb=(r<<16)|(g<<8)|b;
+            }
+            int color=(Math.round((float)clamp(alpha)*255)<<24)|rgb;
             v.addVertex(pose,(float)q.x,(float)q.y,(float)q.z).setColor(color).setUv(U,W).setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
         }

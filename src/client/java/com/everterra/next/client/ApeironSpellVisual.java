@@ -102,10 +102,36 @@ public final class ApeironSpellVisual {
     private static void impact(Mesh g,int k,Vec3 c,double r,double age,double f,int seed){
         int[] col=COLORS[k];double wave=Math.pow(f,.63)*r;
         float a=alpha(1-f);
-        if(k==3){for(int j=0;j<3;j++)g.shock(c.add(0,.10+j*.13,0),wave*(1-j*.16),Math.max(.15,r*.18*(1-f)),j*.2,f,CRIMSON,ASH,a,30);}
-        else if(k==6){g.shock(c,wave,r*.22*(1-f),age*.02,f,MINT,COBALT,a,36);g.spiral(c.add(0,.25,0),basis(Y),r*(1-f),r*.20*(1-f),age*.14,1.2,.18,CYAN,a,30,true);}
-        else if(k==8||k==9){for(int i=0;i<5;i++){Vec3 at=around(c,i*TAU/5,r*f*.75,.7);g.crystal(at,Y,.25*(1-f),.80*(1-f),age*.13,i+seed,col[0],col[2],a);}g.shock(c,wave,r*.12*(1-f),seed*.001,f,col[1],col[0],a,30);}
-        else{g.shock(c,wave,r*.19*(1-f),seed*.001,f,col[2],col[1],a,36);}
+        // Each authoritative hit has its own visual silhouette, movement and
+        // density; the expanding shell remains where appropriate but isn't shared
+        // as an identical generic disc.
+        switch(k){
+            case 0 -> {g.shock(c,wave,r*.23*(1-f),seed*.001,f,ICE,COBALT,a,44);
+                for(int j=0;j<3;j++){Vec3 at=around(c,j*TAU/3+seed*.01,wave*.52,.45+1.35*(1-f));
+                    g.rift(at,tilt(j*2.1,.82),r*.23,r*.08,(1-f)*.85,age,WHITE,COBALT,a*.88f,seed+j);}}
+            case 1 -> {g.shock(c,wave,r*.16*(1-f),age*.02,f,MAGENTA,INDIGO,a,40);
+                g.spiral(c.add(0,.35,0),tilt(seed*.01,.58),r*(.16+.61*f),r*.19*(1-f),age*.15,1.18,r*.018,MAGENTA,a*.74f,44,false);}
+            case 2 -> {Vec3 at=c.add(0,r*.10*(1-f),0);
+                g.accretion(at,tilt(seed*.008,.76),Math.max(.02,wave*.32),Math.max(.05,wave),age*.08,age,ICE,a*.85f);
+                g.shock(c,wave,r*.20*(1-f),seed*.01,f,ICE,INDIGO,a,42);}
+            case 3 -> {for(int j=0;j<3;j++)g.shock(c.add(0,.10+j*.13,0),wave*(1-j*.16),Math.max(.15,r*.22*(1-f)),j*.2,f,j==0?ORANGE:CRIMSON,0x2d1022,a*(1-j*.09f),42);}
+            case 4 -> {g.shock(c,wave,r*.16*(1-f),seed*.01,f,CYAN,COBALT,a,36);
+                for(int j=0;j<2;j++)g.rift(c.add(0,.8+f*.4,0),tilt(seed*.008+j*1.57,1.1),r*.7*(.35+.6*f),r*.12,1-f,age,ICE,INDIGO,a*.84f,seed+j);}
+            case 5 -> {g.shock(c,wave,r*.25*(1-f),seed*.01,f,GOLD,MINT,a,40);
+                for(int i=0;i<5;i++){Vec3 at=around(c,i*TAU/5,wave*.58,.3+r*.08*(1-f));g.crystal(at,Y,r*.065*(1-f),r*.27*(1-f),age*.1,i+seed,GOLD,MINT,a);}}
+            case 6 -> {g.shock(c,wave,r*.28*(1-f),age*.02,f,MINT,0x113a5d,a,44);
+                g.spiral(c.add(0,.25,0),basis(Y),r*(1-f),r*.30*(1-f),age*.14,1.2,r*.025,CYAN,a,44,true);}
+            case 7 -> {g.shock(c,wave,r*.16*(1-f),seed*.01,f,SILVER,GOLD,a,36);
+                for(int i=0;i<6;i++){Vec3 at=around(c,i*TAU/6,wave*.62,.9+r*.07*(1-f));g.rift(at,tilt(i*1.04,1.2),r*.20,r*.055,1-f,age,GOLD,INDIGO,a*.7f,i+seed);}}
+            case 8 -> {g.shock(c,wave,r*.12*(1-f),seed*.001,f,CRIMSON,BLACK,a,38);
+                for(int i=0;i<5;i++){Vec3 at=around(c,i*TAU/5,wave*.75,.7);g.crystal(at,Y,r*.04*(1-f),r*.12*(1-f),age*.13,i+seed,BLACK,CRIMSON,a);
+                    g.orbit(at,tilt(i*1.2,1.1),r*.13*(1-f),r*.012,age*.11+i,TAU*.65,age,CRIMSON,a*.65f,20);}}
+            case 9 -> {for(int j=0;j<3;j++)g.shock(c.add(0,.06+j*.19,0),wave*(1-j*.13),r*.14*(1-f),j*.35,f,j%2==0?MAGENTA:CYAN,INDIGO,a*.87f,40);}
+            case 10 -> {g.shock(c,wave,r*.30*(1-f),seed*.008,f,GOLD,0x51222a,a,46);
+                g.accretion(c.add(0,r*.12*(1-f),0),tilt(seed*.01,.53),Math.max(.02,wave*.2),Math.max(.05,wave*.75),age*.1,age,CRIMSON,a*.60f);}
+            default -> {g.shock(c,wave,r*.30*(1-f),seed*.003,f,GOLD,OBSIDIAN,a,50);
+                for(int i=0;i<2;i++)g.accretion(c.add(0,.4+r*.06*(1-f),0),tilt(i*1.85+seed*.01,.42+i*.43),Math.max(.02,wave*.30),Math.max(.05,wave*.88),age*(i==0?.10:-.075),age,i==0?ICE:CRIMSON,a*.53f);}
+        }
         if(f<.33){
             double core=r*.10*(1-f/.33);g.sphere(c.add(0,core*.72,0),core,mix(col[1],WHITE,.72),a*.9f,12,6,age*.2);
         }
@@ -139,12 +165,13 @@ public final class ApeironSpellVisual {
         double o=grow(f),collapse=1-.94*ease((f-.76)/.22);
         Vec3 at=c.add(0,2.7*o,0);double core=Math.min(3.1,r*.20)*o*collapse;
         g.sphere(at,core,BLACK,1,26,13,age*.06);
-        for(int i=0;i<3;i++){
-            Plane plane=tilt(i*2.05+age*.008,.54+i*.39);
-            double rad=core*(1.35+i*.53);
-            g.orbit(at,plane,rad,.09+core*.08,age*(i%2==0?.08:-.065)+i,TAU*.92,age,i==0?WHITE:i==1?ICE:INDIGO,.93f,42);
-            g.spiral(at,plane,rad*1.38,core*.28,age*.12+i*2,1.25,.12+core*.05,i==0?SILVER:i==1?COBALT:CRIMSON,.72f,34,true);
-        }
+        // A dominant optically thick accretion sheet, secondary polar
+        // stream, and thin photon rim anchored in one dark singularity.
+        Plane disk=tilt(.35+age*.006,.72);
+        g.accretion(at,disk,core*1.10,core*2.65,age*.08,age,ICE,.94f);
+        g.orbit(at,disk,core*1.16,core*.035,age*.07,TAU,age,WHITE,.97f,72);
+        g.accretion(at,tilt(2.0+age*.004,1.31),core*1.21,core*1.94,-age*.05,age,INDIGO,.48f);
+        g.spiral(at,disk,core*3.0,core*.54,age*.10,1.38,core*.09,COBALT,.82f,65,true);
         for(int i=0;i<18;i++){
             double q=(f*1.28+i*.083)%1,rr=r*(1-q)*.80;Vec3 d=dir(i*GOLDEN+age*.13,Math.sin(i*2.2)*.54);
             Vec3 p=at.add(d.scale(rr*o));g.crystal(p,d,.23*(1-q)+.06,.42*(1-q)+.13,age*.11,i+seed,OBSIDIAN,SILVER,.90f);
@@ -159,13 +186,13 @@ public final class ApeironSpellVisual {
             g.sphere(core,(.75+.12*Math.sin(age*.2+i))*o*(1-.82*collapse),BLACK,.96f,14,8,age*.05);
             g.crystal(core,Y,.38*o,.84*o,age*.15,i+seed,CRIMSON,ORANGE,.9f);
             for(int j=0;j<3;j++){
-                Vec3 prev=null;double a=theta+j*.55;
-                for(int l=0;l<=18;l++){
-                    double u=l/18.0,rad=r*(.80-.66*u)*(1-.5*collapse);
-                    Vec3 p=around(c,a+u*1.7+age*.018,rad*o,.4+Math.sin(Math.PI*u)*2.8+j*.32).lerp(core,u*.70);
-                    if(prev!=null){g.beam(prev,p,(.16+.42*envelope(u))*o, j==0?CRIMSON:j==1?ASH:ORANGE,.76f,6);g.beam(prev,p,(.06+.11*envelope(u))*o,WHITE,.52f,4);}
-                    prev=p;
+                int n=32;Vec3[] path=new Vec3[n+1];double[] widths=new double[n+1];double a=theta+j*.55;
+                for(int l=0;l<=n;l++){
+                    double u=l/(double)n,rad=r*(.80-.66*u)*(1-.5*collapse);
+                    path[l]=around(c,a+u*1.9+age*.018,rad*o,.45+Math.sin(Math.PI*u)*3.5+j*.36).lerp(core,u*.70);
+                    widths[l]=(.10+.61*envelope(u))*o;
                 }
+                if(o>.01)g.sweep(path,basis(Y),widths,j==0?CRIMSON:j==1?INDIGO:ORANGE,.91f);
             }
         }
         // Independently cracking matter fragments; dark-to-ash material transition.
@@ -188,7 +215,7 @@ public final class ApeironSpellVisual {
     }
     private static void genesis(Mesh g,Vec3 c,double r,double age,double f,int seed){
         double o=grow(f),e=1-ease((f-.78)/.22);Vec3 at=c.add(0,5.2*o,0);double core=(1.15+.45*Math.sin(age*.09))*o*e;
-        g.sphere(at,core,GOLD,.93f,20,10,age*.06);g.sphere(at.add(.10,.12,0),core*.48,WHITE,.95f,16,8,age*.06);
+        g.sphere(at,core,GOLD,.93f,20,10,age*.06);g.accretion(at,tilt(age*.009,.62),core*1.03,core*1.90,age*.09,age,GOLD,.65f);g.sphere(at.add(.10,.12,0),core*.48,WHITE,.95f,16,8,age*.06);
         for(int j=0;j<4;j++){
             Plane p=tilt(j*1.25+age*.016,.45+j*.34);double rad=(1.6+j*.70)*o;
             g.orbit(at,p,rad,.055,age*.04+j,TAU*.77,age,MINT,.78f,30);
@@ -263,7 +290,7 @@ public final class ApeironSpellVisual {
         for(int i=0;i<2;i++){
             Vec3 at=around(c,age*.033+i*Math.PI,r*.53*(1-.95*converge),3.4+1.1*Math.sin(age*.06+i*Math.PI));
             int a=i==0?GOLD:BLACK,b=i==0?WHITE:CRIMSON;
-            g.sphere(at,s,a,.91f,22,12,age*.025);
+            g.sphere(at,s,a,.91f,22,12,age*.025);g.accretion(at,tilt(i*1.8+age*.008,.77),s*1.02,s*1.64,age*(i==0?.08:-.07),age,b,.83f);
             for(int j=0;j<12;j++){
                 Vec3 d=dir(j*GOLDEN+age*.06,1-2*(j+.5)/12);
                 g.crystal(at.add(d.scale(s*1.12)),d,s*.16,s*.30,age*.14,j+seed,a,b,.91f);
@@ -294,7 +321,7 @@ public final class ApeironSpellVisual {
             }
         }
         double core=r*.11*o*(1-.88*ease((f-.87)/.13));Vec3 at=c.add(0,3.1,0);
-        g.sphere(at,core,BLACK,.93f,22,12,age*.02);g.sphere(at.add(.12,0,0),core*.24,WHITE,.92f,14,8,age*.05);
+        g.sphere(at,core,BLACK,1,22,12,age*.02);g.accretion(at,tilt(age*.006,.55),core*1.06,core*2.52,age*.08,age,GOLD,.91f);g.accretion(at,tilt(2.2-age*.003,1.22),core*1.17,core*2.04,-age*.066,age,ICE,.58f);
         for(int i=0;i<3;i++)g.spiral(at,tilt(i*2.1+age*.006,.53+i*.55),core*2.1,core*.40,age*.08+i,1.4,.16,colors[i],.74f,34,true);
     }
 }

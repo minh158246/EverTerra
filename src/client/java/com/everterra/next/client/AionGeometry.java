@@ -36,6 +36,7 @@ final class AionGeometry {
         if(op<=.006f)return;if(AionMaterialPass.quad(v,a,b,c,d,color,op))return;
         vertex(m,v,a,color,op);vertex(m,v,b,color,op);vertex(m,v,c,color,op);vertex(m,v,d,color,op);
     }
+    static void mapped(Matrix4fc m,VertexConsumer v,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float op,double from,double to){if(op<=.006f)return;if(AionMaterialPass.quad(v,a,b,c,d,color,op,from,to))return;quad(m,v,a,b,c,d,color,op);}
     static void tri(Matrix4fc m,VertexConsumer v,Vec3 a,Vec3 b,Vec3 c,int color,float op){quad(m,v,a,b,c,c,color,op);}
     /** Rectangular-section beam with two material shades and end caps. */
     static void bar(Matrix4fc m,VertexConsumer v,Vec3 a,Vec3 b,double width,int color,float op){
@@ -69,10 +70,10 @@ final class AionGeometry {
         for(int i=0;i<steps;i++){
             double a=start+span*i/steps,b=start+span*(i+1)/steps;
             Vec3 ai=point(c,u,w,a,inside),bi=point(c,u,w,b,inside),ao=point(c,u,w,a,outside),bo=point(c,u,w,b,outside);
-            quad(m,v,ai.add(n),ao.add(n),bo.add(n),bi.add(n),color,op);
-            quad(m,v,ai.subtract(n),bi.subtract(n),bo.subtract(n),ao.subtract(n),shade(color,.56),op);
-            quad(m,v,ao.subtract(n),bo.subtract(n),bo.add(n),ao.add(n),shade(color,.84),op);
-            quad(m,v,ai.subtract(n),ai.add(n),bi.add(n),bi.subtract(n),shade(color,.67),op);
+            mapped(m,v,ao.add(n),bo.add(n),bi.add(n),ai.add(n),color,op,(double)i/steps,(double)(i+1)/steps);
+            mapped(m,v,ai.subtract(n),bi.subtract(n),bo.subtract(n),ao.subtract(n),shade(color,.72),op,(double)i/steps,(double)(i+1)/steps);
+            mapped(m,v,ao.subtract(n),bo.subtract(n),bo.add(n),ao.add(n),shade(color,.90),op,(double)i/steps,(double)(i+1)/steps);
+            mapped(m,v,ai.add(n),bi.add(n),bi.subtract(n),ai.subtract(n),shade(color,.74),op,(double)i/steps,(double)(i+1)/steps);
             if(i==0)quad(m,v,ai.subtract(n),ao.subtract(n),ao.add(n),ai.add(n),shade(color,1.05),op);
             if(i==steps-1)quad(m,v,bi.subtract(n),bi.add(n),bo.add(n),bo.subtract(n),shade(color,.85),op);
         }

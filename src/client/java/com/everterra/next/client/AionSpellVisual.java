@@ -12,6 +12,9 @@ public final class AionSpellVisual {
     private AionSpellVisual(){}
     public static boolean handles(OlympianSpellVisualPayload p){return p.kind()==0&&p.style()>=40&&p.style()<=59;}
     public static void draw(Matrix4fc m,VertexConsumer v,OlympianSpellVisualPayload p,double age,Vec3 c,float opacity){
+        if(!handles(p))return;AionMaterialPass.withScene(age,(p.style()-40)%10,()->drawScoped(m,v,p,age,c,opacity));
+    }
+    private static void drawScoped(Matrix4fc m,VertexConsumer v,OlympianSpellVisualPayload p,double age,Vec3 c,float opacity){
         if(!handles(p)||age<0||age>p.duration()||opacity<=.01f)return;
         int mode=(p.style()-40)%10;double f=clamp(age/p.duration()),r=Math.clamp(p.radius(),.25,40);
         Vec3 d=p.direction();d=new Vec3(d.x,0,d.z).normalize();if(d.lengthSqr()<.001)d=Z;
@@ -20,7 +23,7 @@ public final class AionSpellVisual {
         // Preserve player view: when camera sits inside large fields, show
         // structural ribs and edges rather than opaque center surfaces.
         float near=(float)Math.clamp(c.length()/(r*.45+1),.30,1);
-        if(p.style()>=50){impact(m,v,c,r,f,mode,a,near);return;}
+        if(p.style()>=50){impact(m,v,c,r,f,mode,a,near);AionSkillDetail.impact(m,v,c,r,f,mode,a);return;}
         switch(mode){
             case 0->decay(m,v,c,d,side,r,f,age,a);
             case 1->lock(m,v,c,r,f,age,a,near);
@@ -34,6 +37,7 @@ public final class AionSpellVisual {
             case 9->zero(m,v,c,d,side,r,f,age,a,near);
             default->{}
         }
+        AionSkillDetail.draw(m,v,mode,c,d,side,r,f,age,a);
     }
     private static int primary(int mode){return switch(mode){case 0->ASH;case 2,7,8->VIOLET;case 4,9->WHITE;default->CYAN;};}
     private static void impact(Matrix4fc m,VertexConsumer v,Vec3 c,double r,double f,int mode,float a,float near){
@@ -87,11 +91,7 @@ public final class AionSpellVisual {
         if(f<.89){
             shell(m,v,base,radius,spin,BLUE,a*.85f*(1-(float)breakup),10);
             shell(m,v,base,radius*.79,-spin*.72,CYAN,a*.58f*near*(1-(float)breakup),6);
-            for(int k=0;k<6;k++){
-                double q=k*TAU/6+spin;
-                Vec3 n=p(Math.cos(q),0,Math.sin(q)),u=Y.cross(n).normalize(),at=base.add(n.scale(radius*.78)).add(0,radius*.43,0);
-                dial(m,v,at,u,Y,.44+radius*.11,spin*1.6+k*.17,PALE,a*.84f,false);
-            }
+            // Raised engraved escutcheons are rendered by AionSkillDetail.
             for(int j=0;j<9;j++){
                 double q=j*2.399963,rr=radius*(.22+.5*((j*.618)%1)),y=.8+radius*(.15+.32*Math.sin(j*.66)*Math.sin(j*.66));
                 Vec3 at=base.add(Math.cos(q)*rr,y,Math.sin(q)*rr);
@@ -160,16 +160,12 @@ public final class AionSpellVisual {
         double height=r*(.37+.13*build)*(1-.48*end);Vec3 hub=base.add(0,height,0);
         int color=f<.50?mix(CYAN,WHITE,f/.50):mix(BLUE,VIOLET,(f-.50)/.5);
         if(end<.92){
-            dial(m,v,hub,X,Z,radius*.80,spin,color,a*.94f,true);
-            for(int k=0;k<3;k++){
-                Vec3 u=rot(X,.19+k*.61,spin*(k%2==0?1:-1)+k,0),w=rot(Z,.19+k*.61,spin*(k%2==0?1:-1)+k,0);
-                double rr=radius*(.49+.11*k);
-                for(int j=0;j<4;j++)arc(m,v,hub,u,w,rr,Math.max(.06,r*.023),r*.012,spin+j*TAU/4,TAU/4-.11,18,k==0?WHITE:color,a*.76f*near);
-            }
+            bar(m,v,hub,point(hub,X,Z,spin*1.7,radius*.61),r*.016,WHITE,a*.94f);bar(m,v,hub,point(hub,X,Z,-spin*.83+.9,radius*.36),r*.026,CYAN,a*.94f);
+            // Precision armillary orbit rails are now supplied by AionSkillDetail.
             crystal(m,v,hub,r*.15*(1-.60*end),r*.24*(1-.64*end),Y,WHITE,a*.86f*near);
             for(int k=0;k<8;k++){
                 double q=k*TAU/8+spin*.48;Vec3 at=point(base,X,Z,q,radius*.77).add(0,1.2+height*.15*Math.sin(q*2),0);
-                dial(m,v,at,rot(X,.89,q,.11),rot(Z,.89,q,.11),r*.11,spin*2+k,color,a*.75f,false);
+                // Replaced by precision raised orbit rails.
                 Vec3 upper=point(hub,X,Z,q,radius*.63);
                 bar(m,v,upper,upper.lerp(at,.78),r*.008,PALE,a*.45f);
             }
@@ -241,7 +237,7 @@ public final class AionSpellVisual {
             ghost(m,v,at,q,1.0,Math.sin(phaseAge*3+k),col,a*(k==beat?.79f:.37f),true);
             Vec3 u=rot(X,k*.32,q,.18),w=rot(Z,k*.32,q,.18);
             trail(m,v,at.add(0,1.05,0),u,w,r*(.45+.09*k),q-.98,2.02+phaseAge*.45,.18+r*.026,col,a*(k==beat?.86f:.46f));
-            dial(m,v,at.add(0,2.22,0),side,Y,r*.12,age*.026-k,WHITE,a*.63f,false);
+            // Replaced by memory clock badge.
             if(k==beat&&local>.42)shock(m,v,at,r*.54,(local-.42)/.58,col,a*.91f);
         }
         for(int k=0;k<3;k++)arc(m,v,base.add(0,.12+k*.17,0),X,Z,r*(.94-.10*k),r*.025,.08,age*.03*(k==1?-1:1),TAU-.25,44,k==beat?WHITE:VIOLET,a*.72f);

@@ -1,51 +1,66 @@
-"""Original procedural 1024px primordial material atlas. 4x4 tiles.
-Star fields, layered nebulae, plasma matter and a dark event horizon.
-No external imagery is sampled.
-"""
-import math,random,struct,zlib
+"""Deterministic original 2048x2048 primordial atlas. No external source.
+4x4 512px tiles with fractal turbulence, high-frequency filaments, emission veins
+and original star fields. Tile 15 is near-black event horizon; 10 is white plasma."""
+import math, random, struct, zlib
 from pathlib import Path
-W=1024; T=256; rng=random.Random(152731)
+W=2048; T=512
 root=Path(__file__).resolve().parent.parent
 out=root/'src/main/resources/assets/everterra_next/textures/effect/apeiron_cosmic_material.png'
-base=[(12,8,24),(22,24,76),(15,52,62),(15,15,24),(145,95,25),(20,112,99),(26,89,156),(92,25,110),(26,50,128),(50,96,161),(220,227,237),(58,19,88),(45,10,22),(119,30,39),(62,26,117),(4,3,8)]
-glow=[(35,95,160),(86,54,201),(43,204,187),(76,87,116),(255,222,142),(132,254,219),(189,248,255),(232,129,242),(118,177,252),(174,224,255),(255,255,255),(194,102,245),(235,57,80),(255,119,75),(206,116,250),(6,5,10)]
-# Each tile has original star locations and size distribution.
-stars={}
+base=[(7,4,16),(11,13,42),(5,28,28),(9,11,21),(42,23,10),(7,31,26),(9,28,61),(27,5,32),(10,15,45),(15,35,56),(120,132,152),(14,5,33),(22,3,9),(46,6,9),(24,5,37),(2,1,4)]
+glow=[(59,105,192),(86,60,245),(46,227,193),(108,132,182),(255,199,83),(107,251,180),(156,229,255),(254,91,214),(90,124,253),(124,210,255),(255,255,255),(190,75,255),(238,34,67),(255,104,32),(202,94,255),(4,3,8)]
+def clamp(v): return max(0,min(255,int(v)))
+# Smooth deterministic multiscale lattice noise, row-resampled to keep generation lightweight.
+def field(tile, freq, seed):
+ rng=random.Random(seed+tile*971)
+ lattice=[[rng.random() for x in range(freq+1)] for y in range(freq+1)]
+ xs=[]
+ for x in range(T):
+  u=x*freq/(T-1); i=min(freq-1,int(u)); s=u-i; xs.append((i,s*s*(3-2*s)))
+ result=[]
+ for y in range(T):
+  v=y*freq/(T-1); j=min(freq-1,int(v)); s=v-j;s=s*s*(3-2*s)
+  a=lattice[j];b=lattice[j+1]; rr=[a[k]*(1-s)+b[k]*s for k in range(freq+1)]
+  result.append([rr[i]*(1-q)+rr[i+1]*q for i,q in xs])
+ return result
+tiles=[]
 for tile in range(16):
- positions={}
+ rng=random.Random(908721+tile*117)
+ layers=[field(tile,f,41+n*71) for n,f in enumerate((3,8,19,47,111))]
+ stars={}
  if tile!=15:
-  for k in range(120 if tile<10 or tile>10 else 40):
-   sx=rng.randrange(T);sy=rng.randrange(T);size=1 if rng.random()<.87 else 2
-   for dy in range(-size,size+1):
-    for dx in range(-size,size+1):
-     if 0<=sx+dx<T and 0<=sy+dy<T:
-      weight=max(0,1-math.sqrt(dx*dx+dy*dy)/(size+.2))
-      if weight>positions.get((sx+dx,sy+dy),0):positions[(sx+dx,sy+dy)]=weight
- stars[tile]=positions
-rows=[]
-for y in range(W):
- row=bytearray()
- for x in range(W):
-  tile=x//T+4*(y//T);u=(x%T)/T;v=(y%T)/T
-  if tile==15:
-   shade=.12+.06*math.sin(u*math.tau)*math.cos(v*math.tau)
-   color=[int(base[tile][i]+shade*glow[tile][i]) for i in range(3)]
-  else:
-   # Layered tangled cloud fields. Their spectrum and density differ per tile.
-   theta=math.atan2(v-.5,u-.5);rad=math.hypot(u-.5,v-.5)
-   a=math.sin((u*4.2+v*2.7)*math.tau+tile*1.31+2.1*math.sin(v*9.1))
-   b=math.sin((u*9.9-v*6.2)*math.tau+.7*math.cos(u*15+v*7))
-   c=math.sin((theta*2.5-rad*18)+tile*.8+1.7*math.sin(v*13))
-   density=max(0,min(1,.28+.21*a+.13*b+.18*c+.21*math.sin((u-v)*24)))
-   filament=max(0,1-abs(b+c)*2.5)*.23
-   if tile==10:
-    density=.46+.35*density; filament*=.5
-   if tile<4 or tile in (11,12,14):
-    density*=.65
-   n=rng.uniform(-7,7);s=stars[tile].get((x%T,y%T),0)
-   color=[int(max(0,min(255,base[tile][i]*(.68+n*.017)+glow[tile][i]*(density*.80+filament)+s*(230 if i==2 else 205)))) for i in range(3)]
-  row.extend(color+[255])
- rows.append(b'\x00'+row)
-def chunk(t,b):return struct.pack('!I',len(b))+t+b+struct.pack('!I',zlib.crc32(t+b)&0xffffffff)
+  for k in range(260 if tile!=10 else 100):
+   sx=rng.randrange(3,T-3); sy=rng.randrange(3,T-3);rad=1 if rng.random()<.91 else 2
+   for dy in range(-rad,rad+1):
+    for dx in range(-rad,rad+1):
+     weight=(max(0,1-math.hypot(dx,dy)/(rad+.1))**2)*rng.uniform(.65,1.0)
+     stars[(sx+dx,sy+dy)]=max(weight,stars.get((sx+dx,sy+dy),0))
+ rows=[]
+ for y in range(T):
+  row=bytearray(); v=y/(T-1)
+  for x in range(T):
+   u=x/(T-1)
+   if tile==15:
+    q=.23*layers[1][y][x]+.1*layers[3][y][x]
+    rgb=[clamp(base[tile][i]+glow[tile][i]*q) for i in range(3)]
+   else:
+    p,q,r,s,t=(l[y][x] for l in layers)
+    theta=math.atan2(v-.5,u-.5); rad=math.hypot(u-.5,v-.5)
+    warp=2.1*(p-.5)+.45*(q-.5)
+    swirl=math.sin(theta*2.5-rad*17+warp*5+tile*.74)
+    cloud=max(0, .52*p+.27*q+.15*r+.045*s+.015*t-.31)
+    density=min(1,cloud**1.6*2.2)
+    band=math.sin((u*3.3-v*2.1+warp)*math.tau+tile*.71+1.8*swirl)
+    vein=(1-min(1,abs(band)*4.3))**2
+    knots=max(0,(q+r+s)*.45-.59)
+    fine=(.09 + .25*knots)*vein
+    if tile==10: density=.35+.58*density;fine*=.45
+    st=stars.get((x,y),0)
+    rgb=[clamp(base[tile][i]*(.65+.35*p)+glow[tile][i]*(density+fine)+st*(235 if i!=0 else 204)) for i in range(3)]
+   row.extend(rgb+[255])
+  rows.append(bytes(row))
+ tiles.append(rows)
+ print('tile',tile,'done',flush=True)
+rows=[b'\x00'+b''.join(tiles[ty*4+tx][y] for tx in range(4)) for ty in range(4) for y in range(T)]
+def chunk(t,b): return struct.pack('!I',len(b))+t+b+struct.pack('!I',zlib.crc32(t+b)&0xffffffff)
 out.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',W,W,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows),7))+chunk(b'IEND',b''))
 print('Apeiron original cosmic material',W,'x',W,out.stat().st_size,'bytes')

@@ -30,6 +30,25 @@ public final class AlphaClientTest implements FabricClientGameTest {
   return mc.level.getEntity(id) instanceof OlympusBossEntity b?b:null;
  }
  static void film(ClientGameTestContext c,Path root,String name,int count){var dir=root.resolve("film").resolve(name);try{Files.createDirectories(dir);}catch(Exception e){throw new RuntimeException(e);}for(int n=0;n<count;n++){c.waitTicks(1);shot(c,dir.resolve(String.format("frame-%03d.png",n)));}}
+ /** Fixed front-quarter camera in the actual game. Sample the anticipation,
+  * contact, and follow-through every two game ticks; no interpolated footage. */
+ static void castClose(ClientGameTestContext c,net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,Path dir,int id,int skill,int duration,int[] impacts,boolean chaos){
+   c.runOnClient(mc->{mc.options.fov().set(60);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(1); var folder=dir.resolve("cast-close").resolve((chaos?"chaos-":"chronos-")+String.format("%02d",skill+1));try{Files.createDirectories(folder);}catch(Exception e){throw new RuntimeException(e);}
+   var beats=new java.util.TreeSet<Integer>();beats.add(impacts[0]);if(impacts.length>1)beats.add(impacts[Math.min(1,impacts.length-1)]);if(skill==23||skill==6)beats.add(impacts[impacts.length-1]);
+   for(int beat:beats){
+    server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();var at=b.position();var d=b.attackDirection();if(d==null||d.horizontalDistanceSqr()<.001)d=new net.minecraft.world.phys.Vec3(0,0,1);else d=new net.minecraft.world.phys.Vec3(d.x,0,d.z).normalize();double distance=chaos?14.8:11.7;double side=chaos?3.8:3.3;double xx=at.x+d.x*distance+d.z*side,zz=at.z+d.z*distance-d.x*side,yy=at.y+(chaos?4.5:3.6),look=chaos?6.3:4.6;float yaw=(float)Math.toDegrees(-Math.atan2(at.x-xx,at.z-zz)),pitch=(float)-Math.toDegrees(Math.atan2(at.y+look-(yy+1.62),Math.hypot(at.x-xx,at.z-zz)));p.teleportTo(l,xx,yy,zz,java.util.Set.of(),yaw,pitch,false);return true;});c.waitTicks(2);
+    var clip=folder.resolve("impact-"+beat);try{Files.createDirectories(clip);}catch(Exception e){throw new RuntimeException(e);}
+    final int from=Math.max(2,beat-(chaos?18:16)),to=Math.min(duration-2,beat+14);
+    int frame=0;
+    for(int goal=from;goal<=to;goal+=2){
+      int now=server.computeOnServer(s->((OlympusBossEntity)s.overworld().getEntity(id)).attackTick());if(goal<now)continue;if(goal>now)server.runCommand("tick step "+(goal-now));
+      final int mark=goal;c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=mark;},700);c.waitTicks(2);
+      shot(c,clip.resolve(String.format("frame-%04d.png",frame++)));
+    }
+    require(frame>=5,"actual cast close frames "+skill+" "+beat);
+    System.out.println("BOSS CAST CLOSE "+(chaos?"Chaos":"Chronos")+" skill="+skill+" impact="+beat+" frames="+frame);
+   }
+ }
  static net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext openArenaReplay(ClientGameTestContext c,String name){
   c.runOnClient(mc->mc.createWorldOpenFlows().openWorld(name,()->{}));
   c.waitFor(mc->mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null,3600);
@@ -50,7 +69,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
   };
  }
  public void runTest(ClientGameTestContext c) {
-  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");
+  boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");boolean motionOnly=Boolean.getBoolean("everterra.alpha.bossMotionOnly");boolean castMotion=Boolean.getBoolean("everterra.alpha.bossCastMotion");
   var dir=c.computeOnClient(mc->mc.gameDirectory.toPath());
   boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean prismaticReview=Boolean.getBoolean("everterra.alpha.prismaticReview");boolean chaosOriginReview=Boolean.getBoolean("everterra.alpha.chaosOriginReview");boolean chaosOriginFilm=Boolean.getBoolean("everterra.alpha.chaosOriginFilm");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm||prismaticReview||chaosOriginReview;
   var preset=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse(venue?"everterra_next:everterra":"minecraft:flat"));
@@ -202,7 +221,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
      }
     }
     int[] enabled=c.computeOnClient(mc->clientBoss(mc,id).activeSkillIndices());require(enabled.length==(chaos?24:10),"expected 24 Chaos / 10 Chronos gameplay skills "+key);
-    for(int a:(chaosOriginReview?(quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?new int[]{1,2,3,4,5,6,7,8,9}:clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
+    for(int a:(chaosOriginReview?(castMotion?new int[]{0,7,12,23}:quick?new int[]{0,7,12,23}:chaosOriginFilm?java.util.Arrays.stream(enabled).filter(x->x>=Integer.getInteger("everterra.alpha.chaosFilmStart",0)&&x<Integer.getInteger("everterra.alpha.chaosFilmEnd",24)).toArray():enabled):prismaticReview?(castMotion?new int[]{1,3,6,9}:new int[]{1,2,3,4,5,6,7,8,9}):clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
      final int skill=a; boolean actor=(clockworkFilm&&!chaos&&skill==1)||(!timeAudit&&!chaos&&(skill==3||skill==4||skill==5))||(!chaosOriginReview&&chaos&&(skill==1||skill==4));
      long beforeCue=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames());
      // Position the camera anew so movement from an earlier skill cannot hide the next.
@@ -231,7 +250,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
         float yaw=(float)Math.toDegrees(-Math.atan2(focus.x-x,focus.z-z)),pitch=(float)-Math.toDegrees(Math.atan2(focus.y+look-y,Math.hypot(focus.x-x,focus.z-z)));
         p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
        var times=spec.impacts();var checkpoints=new java.util.TreeSet<Integer>();checkpoints.add(Math.max(8,times[0]/2));checkpoints.add(times[0]-3);checkpoints.add(Math.min(duration-2,times[0]+4));checkpoints.add(Math.min(duration-2,times[times.length-1]+5));
-       if(chaosOriginFilm){
+       if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
+       else if(chaosOriginFilm){
         var footage=dir.resolve("chaos-film").resolve(String.format("%02d",skill+1));try{Files.createDirectories(footage);}catch(Exception e){throw new RuntimeException(e);}
         int frame=0;int step=skill==23?8:6;
         for(int goal=2;goal<duration-1;goal+=step){
@@ -251,7 +271,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
       }finally{server.runCommand("tick unfreeze");}
       c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},650);
       require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"Chaos origin renderer "+skill);
-      System.out.println("CHAOS ORIGIN VISUAL PASS skill="+skill+" phase="+spec.phase()+(chaosOriginFilm?" full dual-angle footage":" four frame captures"));continue;
+      System.out.println("CHAOS ORIGIN VISUAL PASS skill="+skill+" phase="+spec.phase()+(castMotion?" actual two-tick close motion":chaosOriginFilm?" full dual-angle footage":" four frame captures"));continue;
      }
      if(prismaticReview){
       // Exact server pose snapshots, not unsynchronised screenshot spam. Test-only frozen clock.
@@ -263,7 +283,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
         p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
        var times=com.everterra.next.boss.ChronosLaw.impacts(skill);var checkpoints=new java.util.TreeSet<Integer>();
        checkpoints.add(Math.max(6,times[0]/2));checkpoints.add(times[0]-3);checkpoints.add(Math.min(duration-2,times[0]+4));checkpoints.add(Math.min(duration-2,times[times.length-1]+5));
-       if(chaosOriginFilm){
+       if(castMotion){castClose(c,server,dir,id,skill,duration,times,chaos);checkpoints.clear();}
+       else if(chaosOriginFilm){
         var footage=dir.resolve("chaos-film").resolve(String.format("%02d",skill+1));try{Files.createDirectories(footage);}catch(Exception e){throw new RuntimeException(e);}
         int frame=0;int step=skill==23?8:6;
         for(int goal=2;goal<duration-1;goal+=step){

@@ -17,7 +17,7 @@ public record OlympianCastPosePayload(int entity,int kind,int mode,int duration,
     };
     public Type<OlympianCastPosePayload> type(){return TYPE;}
     public static void register(){PayloadTypeRegistry.clientboundPlay().register(TYPE,CODEC);}
-    public boolean valid(){return kind>=0&&kind<=4&&mode>=0&&(mode<=3||kind==0&&mode==4)&&duration>=8&&duration<=90&&release>=1&&release<duration;}
+    public boolean valid(){return kind>=0&&kind<=4&&mode>=0&&(kind==0?mode<10:kind==1?mode<12:mode<=3)&&duration>=8&&duration<=260&&release>=1&&release<duration;}
     public static void send(ServerPlayer p,int kind,int mode,int duration,int release){
         var msg=new OlympianCastPosePayload(p.getId(),kind,mode,duration,release);if(!msg.valid())return;
         for(ServerPlayer v:p.level().players())if(v.position().distanceToSqr(p.position())<100*100&&ServerPlayNetworking.canSend(v,TYPE))ServerPlayNetworking.send(v,msg);

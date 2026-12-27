@@ -18,7 +18,7 @@ param(
     [switch]$OlympianAstralAudit,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
-    [switch]$BossMotionFilm,
+    [switch]$BossMotionFilm,[switch]$BossMotionOnly,
     [switch]$BossPlaytest,
     [switch]$BossTemplePlaytest,
     [switch]$BossVenueFilm,
@@ -29,7 +29,7 @@ param(
     [switch]$BossTimeAudit,
     [switch]$BossClockworkFilm,
     [switch]$BossPrismaticReview,
-    [switch]$BossChaosOriginReview,
+    [switch]$BossChaosOriginReview,[switch]$BossChaosOriginFilm,[ValidateRange(0,23)][int]$BossChaosFilmStart=0,[ValidateRange(1,24)][int]$BossChaosFilmEnd=24,
     [ValidateRange(600,3600)][int]$BossTrialTicks = 3000,
     [ValidateSet('both','cronus','chronos','chaos')][string]$BossFilmOnly = 'both',
     [switch]$BossArenaReplay,
@@ -143,10 +143,10 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
-if ($BossMotionFilm) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' }
+if ($BossMotionFilm -or $BossMotionOnly) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' };if($BossMotionOnly){$arguments += '-Deverterra.alpha.bossMotionOnly=true'}
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
-$arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.prismaticReview=$($BossPrismaticReview.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosOriginReview=$($BossChaosOriginReview.ToString().ToLowerInvariant())"
+$arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.prismaticReview=$($BossPrismaticReview.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosOriginReview=$($BossChaosOriginReview.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosOriginFilm=$($BossChaosOriginFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.chaosFilmStart=$BossChaosFilmStart","-Deverterra.alpha.chaosFilmEnd=$BossChaosFilmEnd"
 $arguments += "-Deverterra.alpha.bossTrialTicks=$BossTrialTicks"
 if ($BossMotionHighlights) { $arguments += '-Deverterra.alpha.bossMotionHighlights=true' }
 if ($BossFilmWideOnly) { $arguments += '-Deverterra.alpha.bossFilmWideOnly=true' }

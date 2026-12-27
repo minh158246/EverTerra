@@ -1,0 +1,303 @@
+package com.everterra.next.client;
+
+import com.everterra.next.mining.OlympianSpellVisualPayload;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4fc;
+import static com.everterra.next.client.ApeironGeometry.*;
+
+/**
+ * Original player-scale primordial manifestations. Styles 60..71 are cast
+ * timelines; 72..83 are server-confirmed impacts; 84..95 are locked points.
+ * The renderer never invents hitboxes or damage, and never edits world state.
+ */
+public final class ApeironSpellVisual {
+    public static final Identifier MATERIAL=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/apeiron_cosmic_material.png");
+    private static final long[][] FRAMES=new long[3][12];
+    private static final int[][] COLORS={
+        {COBALT,CYAN,WHITE},{VIOLET,MAGENTA,ICE},{BLACK,INDIGO,SILVER},{BLACK,CRIMSON,ASH},
+        {COBALT,CYAN,WHITE},{GOLD,MINT,WHITE},{0x123f6a,0x2cd9cf,MAGENTA},{SILVER,GOLD,ICE},
+        {BLACK,CRIMSON,WHITE},{MAGENTA,CYAN,SILVER},{BLACK,CRIMSON,GOLD},{OBSIDIAN,ICE,GOLD}
+    };
+    private ApeironSpellVisual(){}
+    public static long frames(int skill,int stage){return FRAMES[Math.clamp(stage,0,2)][Math.clamp(skill,0,11)];}
+    public static void draw(Matrix4fc mat,VertexConsumer out,OlympianSpellVisualPayload packet,double age,Vec3 c,float opacity){drawImpl(mat,null,out,packet,age,c,opacity);}
+    public static void drawMaterial(PoseStack.Pose pose,VertexConsumer out,OlympianSpellVisualPayload packet,double age,Vec3 c,float opacity){drawImpl(pose.pose(),pose,out,packet,age,c,opacity);}
+    private static void drawImpl(Matrix4fc mat,PoseStack.Pose pose,VertexConsumer out,OlympianSpellVisualPayload packet,double age,Vec3 c,float opacity){
+        int style=packet.style();if(style<60||style>95||age<0||age>packet.duration()+1||opacity<.01)return;
+        int stage=style>=84?2:style>=72?1:0,k=style-(60+12*stage);
+        double f=sat(age/packet.duration()),radius=packet.radius(),end=1-ease((f-.88)/.12);
+        // Fade large surfaces near first-person camera; no near-camera opaque rift walls.
+        double cameraDistance=c.length(),near=ease((cameraDistance-1.5)/4);
+        float vis=opacity*(float)(.32+.68*near);
+        if(k==4)vis=opacity*(float)(.10+.90*ease((cameraDistance-2.5)/6));
+        Mesh g=pose==null?new Mesh(mat,out,vis*(float)end):new Mesh(pose,out,vis*(float)end,age,packet.center().subtract(c),cameraDistance);FRAMES[stage][k]++;
+        int seed=(int)(Math.round(packet.center().x*53)^Math.round(packet.center().z*31)^style*677);
+        Vec3 dir=flat(packet.direction());
+        if(stage==2){lock(g,k,c,radius,age,f,seed,dir);return;}
+        if(stage==1){impact(g,k,c,radius,age,f,seed);return;}
+        switch(k){
+            case 0->astral(g,c,radius,age,f,seed,dir);
+            case 1->disorder(g,c,radius,age,f,seed);
+            case 2->horizon(g,c,radius,age,f,seed);
+            case 3->unmaking(g,c,radius,age,f,seed);
+            case 4->seam(g,c,radius,age,f,seed,dir);
+            case 5->genesis(g,c,radius,age,f,seed);
+            case 6->sea(g,c,radius,age,f,seed);
+            case 7->laws(g,c,radius,age,f,seed);
+            case 8->causality(g,c,radius,age,f,seed,dir);
+            case 9->probability(g,c,radius,age,f,seed);
+            case 10->convergence(g,c,radius,age,f,seed);
+            case 11->before(g,c,radius,age,f,seed);
+        }
+    }
+    private static Vec3 around(Vec3 c,double a,double r,double y){return c.add(Math.cos(a)*r,y,Math.sin(a)*r);}
+    private static double grow(double f){return ease(f/.14);}
+    private static float alpha(double x){return (float)sat(x);}
+    private static void debris(Mesh g,Vec3 c,double r,double f,int count,int seed,int dark,int light){
+        for(int i=0;i<count;i++){
+            Vec3 d=dir(i*GOLDEN+seed*.001,1-2*(i+.5)/count);
+            Vec3 p=c.add(d.scale(r*(.12+.85*f)*(.7+.3*hash(i,seed)))).add(0,-.32*r*f*f,0);
+            g.crystal(p,d,(.20+.20*hash(seed,i))*(1-.65*f),(.38+.18*hash(i,seed))*(1-.65*f),i+f*3,i+seed,dark,light,alpha(1-f*.85));
+        }
+    }
+    private static void lock(Mesh g,int k,Vec3 c,double r,double age,double f,int seed,Vec3 dir){
+        int[] col=COLORS[k];float a=alpha(.52+.45*Math.sin(f*Math.PI));
+        double opening=ease(f/.18),rr=r*(.90+.10*Math.sin(age*.25));
+        // Landing markers appear only at server-confirmed coordinates. Broken
+        // raised sections leave the inside visible and preserve read of the floor.
+        for(int i=0;i<5;i++)g.orbit(c.add(0,.07,0),basis(Y),rr,.035+rr*.008,i*TAU/5+age*.025,.54,tiny(age),col[1],a,9);
+        for(int i=0;i<4;i++){Vec3 p=around(c,i*TAU/4+age*.03,rr,.25+r*.12);g.crystal(p,Y,.10+r*.025,.25+r*.08,age*.08,i+seed,col[0],col[2],a);}
+        if(k==0){
+            // Each actual locked meteor has a matching 3D wound, projectile and tail.
+            double h=6+r*.9,travel=ease((f-.16)/.84);Vec3 portal=c.add(0,h,0);
+            g.rift(portal,tilt(seed*.001+.3,1.38),r*1.25,r*.44,opening*(1-ease((f-.7)/.3)),age,ICE,COBALT,.88f,seed);
+            Vec3 at=c.add(0,h*(1-travel)+.7,0).add(dir.scale(.75*Math.sin(f*Math.PI)));
+            double s=(.70+.35*opening);
+            g.sphere(at,s*.46,WHITE,.94f,12,7,age*.12);g.crystal(at,Y,s,s*1.9,age*.19,seed,COBALT,ICE,1);
+            for(int j=0;j<7;j++){Vec3 prev=at.add(0,j*.4,0),next=at.add(0,(j+1)*.4,0).add(dir.scale(.15*Math.sin(j+.2*age)));g.beam(prev,next,Math.max(.018,s*.25*(1-j/8.0)),j%2==0?ICE:GOLD,.55f,5);}
+        }else if(k==1){
+            Vec3 at=c.add(0,1.30+opening*.8,0);double morph=.5+.5*Math.sin(age*.20+seed*.03);
+            double s=(.62+.48*morph)*opening;
+            g.sphere(at,s*(1-.65*morph),INDIGO,.77f,14,8,age*.07);
+            for(int j=0;j<5;j++){
+                Vec3 d=ApeironGeometry.dir(j*TAU/5+age*.13,Math.sin(j*1.52+age*.08)*.78);
+                Vec3 q=at.add(d.scale(s*(.32+.67*morph)));
+                g.crystal(q,d,.38*s,.91*s,age*.12+j,seed+j,VIOLET,mix(MAGENTA,ICE,morph),.94f);
+                g.beam(at,q,.09*s,MAGENTA,.68f,5);
+            }
+        }else if(k==4){
+            Vec3 at=c.add(0,2.3,0);if(at.length()>4)g.rift(at,basis(dir),r*1.22,r*.35,opening,age,CYAN,COBALT,.84f,seed);
+        }else if(k==11){
+            Vec3 at=c.add(0,2.0,0);
+            g.crystal(at,Y,.76*opening,1.6*opening,age*.14,seed,BLACK,GOLD,.9f);
+            g.orbit(at,tilt(age*.03,.82),r*.32*opening,.09,age*.18,TAU*.85,age,ICE,.78f,26);
+        }else if(k==8){g.crystal(c.add(0,1.1,0),Y,.34,.7,age*.13,seed,BLACK,CRIMSON,a);}
+        else if(k==9){g.crystal(c.add(0,1.4,0),dir,.38,.82,age*.18,seed,MAGENTA,WHITE,a);}
+        else if(k==5){g.crystal(c.add(0,.8+f*.8,0),Y,.40*opening,.86*opening,age*.17,seed,GOLD,MINT,a);}
+    }
+    private static double tiny(double t){return t*.06;}
+    private static void impact(Mesh g,int k,Vec3 c,double r,double age,double f,int seed){
+        int[] col=COLORS[k];double wave=Math.pow(f,.63)*r;
+        float a=alpha(1-f);
+        if(k==3){for(int j=0;j<3;j++)g.shock(c.add(0,.10+j*.13,0),wave*(1-j*.16),Math.max(.15,r*.18*(1-f)),j*.2,f,CRIMSON,ASH,a,30);}
+        else if(k==6){g.shock(c,wave,r*.22*(1-f),age*.02,f,MINT,COBALT,a,36);g.spiral(c.add(0,.25,0),basis(Y),r*(1-f),r*.20*(1-f),age*.14,1.2,.18,CYAN,a,30,true);}
+        else if(k==8||k==9){for(int i=0;i<5;i++){Vec3 at=around(c,i*TAU/5,r*f*.75,.7);g.crystal(at,Y,.25*(1-f),.80*(1-f),age*.13,i+seed,col[0],col[2],a);}g.shock(c,wave,r*.12*(1-f),seed*.001,f,col[1],col[0],a,30);}
+        else{g.shock(c,wave,r*.19*(1-f),seed*.001,f,col[2],col[1],a,36);}
+        if(f<.33){
+            double core=r*.10*(1-f/.33);g.sphere(c.add(0,core*.72,0),core,mix(col[1],WHITE,.72),a*.9f,12,6,age*.2);
+        }
+        debris(g,c.add(0,.45,0),r,f,k>=10?22:13,seed,col[0],col[2]);
+    }
+    private static void astral(Mesh g,Vec3 c,double r,double age,double f,int seed,Vec3 dir){
+        double open=grow(f)*(1-ease((f-.83)/.17));
+        // Broad sky fractures form a canopy above the actual target arena.
+        for(int i=0;i<4;i++){
+            double a=i*TAU/4+seed*.005;Vec3 p=around(c,a,r*.43,8.5+i%2*2.2);
+            g.rift(p,tilt(a+.3,1.2),r*.29,r*.084,open,age,ICE,COBALT,.80f,seed+i);
+            Vec3 at=p.add(0,-.65,0);g.crystal(at,dir,.48*open,1.15*open,age*.10,i+seed,COBALT,WHITE,.86f);
+        }
+        // No random impact location: separate lock packets create descending bodies.
+    }
+    private static void disorder(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),burst=ease((f-.72)/.28);
+        for(int i=0;i<6;i++){
+            double a=i*TAU/6+age*.018;Vec3 p=around(c,a,r*.48*(.9+.1*Math.sin(age*.05+i)),1.5+o*(.65+.48*Math.sin(age*.12+i)));
+            double morph=.5+.5*Math.sin(age*.105+i*1.57),rr=(.65+.48*morph)*o*(1-.8*burst);
+            g.sphere(p,rr*(1-morph*.66),mix(INDIGO,ICE,.3*morph),.72f,12,7,age*.05);
+            for(int j=0;j<5;j++){
+                Vec3 d=dir(j*TAU/5+age*.068,Math.sin(j*1.8+age*.05)*.72);
+                Vec3 q=p.add(d.scale(rr*(.35+.56*morph+burst*1.2)));
+                g.crystal(q,d,rr*.32,rr*(.8+.48*morph),age*.12+i+j,seed+i*11+j,VIOLET,mix(MAGENTA,ICE,morph),.88f);
+                g.beam(p.add(d.scale(rr*.18)),q,.065+rr*.035,mix(MAGENTA,WHITE,morph),.68f,5);
+            }
+        }
+    }
+    private static void horizon(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),collapse=1-.94*ease((f-.76)/.22);
+        Vec3 at=c.add(0,2.7*o,0);double core=Math.min(3.1,r*.20)*o*collapse;
+        g.sphere(at,core,BLACK,1,26,13,age*.06);
+        for(int i=0;i<3;i++){
+            Plane plane=tilt(i*2.05+age*.008,.54+i*.39);
+            double rad=core*(1.35+i*.53);
+            g.orbit(at,plane,rad,.09+core*.08,age*(i%2==0?.08:-.065)+i,TAU*.92,age,i==0?WHITE:i==1?ICE:INDIGO,.93f,42);
+            g.spiral(at,plane,rad*1.38,core*.28,age*.12+i*2,1.25,.12+core*.05,i==0?SILVER:i==1?COBALT:CRIMSON,.72f,34,true);
+        }
+        for(int i=0;i<18;i++){
+            double q=(f*1.28+i*.083)%1,rr=r*(1-q)*.80;Vec3 d=dir(i*GOLDEN+age*.13,Math.sin(i*2.2)*.54);
+            Vec3 p=at.add(d.scale(rr*o));g.crystal(p,d,.23*(1-q)+.06,.42*(1-q)+.13,age*.11,i+seed,OBSIDIAN,SILVER,.90f);
+            g.beam(p,p.add(d.scale(.45*(1-q))),.035,ICE,.54f,4);
+        }
+        if(f>.78)g.shock(c,r*ease((f-.78)/.22),r*.11*(1-f),age*.01,f,ICE,INDIGO,alpha(1-f),40);
+    }
+    private static void unmaking(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),collapse=ease((f-.70)/.25);
+        for(int i=0;i<3;i++){
+            double theta=i*TAU/3+age*.028;Vec3 core=around(c,theta,r*.25*(1-.74*collapse),2.1+1.3*Math.sin(theta));
+            g.sphere(core,(.75+.12*Math.sin(age*.2+i))*o*(1-.82*collapse),BLACK,.96f,14,8,age*.05);
+            g.crystal(core,Y,.38*o,.84*o,age*.15,i+seed,CRIMSON,ORANGE,.9f);
+            for(int j=0;j<3;j++){
+                Vec3 prev=null;double a=theta+j*.55;
+                for(int l=0;l<=18;l++){
+                    double u=l/18.0,rad=r*(.80-.66*u)*(1-.5*collapse);
+                    Vec3 p=around(c,a+u*1.7+age*.018,rad*o,.4+Math.sin(Math.PI*u)*2.8+j*.32).lerp(core,u*.70);
+                    if(prev!=null){g.beam(prev,p,(.16+.42*envelope(u))*o, j==0?CRIMSON:j==1?ASH:ORANGE,.76f,6);g.beam(prev,p,(.06+.11*envelope(u))*o,WHITE,.52f,4);}
+                    prev=p;
+                }
+            }
+        }
+        // Independently cracking matter fragments; dark-to-ash material transition.
+        for(int i=0;i<19;i++){
+            double t=(f+i*.035)%1;Vec3 d=dir(i*GOLDEN+age*.04,0.12+.45*hash(i,seed));
+            Vec3 p=c.add(d.scale(r*.76*(1-t)*o)).add(0,.7+t*1.4,0);
+            g.crystal(p,d,.24*(1-t)+.05,.46*(1-t)+.08,age*.12,i+seed,mix(BLACK,ASH,t),mix(CRIMSON,WHITE,t),alpha(1-t*.8));
+        }
+    }
+    private static void seam(Mesh g,Vec3 c,double r,double age,double f,int seed,Vec3 dir){
+        double o=grow(f)*(1-ease((f-.72)/.28));Plane p=basis(dir);
+        // Keep all main structures displaced from the camera and open-sided.
+        for(int i=0;i<3;i++){
+            Vec3 at=c.add(p.u().scale((i-1)*r*.33)).add(dir.scale((i%2==0?1:-1)*r*.18)).add(0,2.4+i*.75,0);
+            if(at.length()<4)continue;
+            g.rift(at,tilt(i*.8+seed*.01+age*.003,1.40),r*.39,r*.15,o,age,ICE,COBALT,.83f,seed+i*23);
+            g.rift(at.add(dir.scale(.36)),tilt(i*.8+seed*.01+age*.003,1.40),r*.36,r*.07,o,age,CYAN,INDIGO,.46f,seed+i*23);
+        }
+        for(int i=0;i<15;i++){Vec3 at=around(c,i*GOLDEN+age*.03,r*.55*o,1.4+4*hash(i,seed));g.crystal(at,dir,.26,.65,age*.13,i+seed,COBALT,WHITE,alpha(o));}
+    }
+    private static void genesis(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),e=1-ease((f-.78)/.22);Vec3 at=c.add(0,5.2*o,0);double core=(1.15+.45*Math.sin(age*.09))*o*e;
+        g.sphere(at,core,GOLD,.93f,20,10,age*.06);g.sphere(at.add(.10,.12,0),core*.48,WHITE,.95f,16,8,age*.06);
+        for(int j=0;j<4;j++){
+            Plane p=tilt(j*1.25+age*.016,.45+j*.34);double rad=(1.6+j*.70)*o;
+            g.orbit(at,p,rad,.055,age*.04+j,TAU*.77,age,MINT,.78f,30);
+            Vec3 body=at.add(p.point(age*(.04+j*.012)+j*1.7,rad,0));
+            g.sphere(body,(.30+j*.075)*o,MINT,.95f,14,7,age*.03);g.crystal(body,Y,.25*o,.52*o,age*.10,seed+j,GOLD,WHITE,.74f);
+        }
+        for(int i=0;i<7;i++){
+            Vec3 at2=around(c,i*TAU/7+age*.018,r*.5,.4+o*.5);
+            double b=ease((f-i*.025)/.32)*e;g.crystal(at2,Y,.48*b,1.8*b,age*.11,i+seed,GOLD,WHITE,.9f);
+            for(int j=0;j<3;j++)g.crystal(at2.add(dir(j*TAU/3+i,.1).scale(.55*b)),dir(j*TAU/3,.65),.25*b,.85*b,age*.09,i*7+j,MINT,ICE,.8f);
+        }
+    }
+    private static void sea(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),decay=1-ease((f-.82)/.18);
+        // Three curved wave fronts. Walls are raised free-form surfaces, not a floor decal.
+        for(int crest=0;crest<3;crest++){
+            double front=r*(.25+.24*crest+.17*Math.sin(age*.045+crest))*o,phase=age*.025+crest*1.3;
+            for(int i=0;i<46;i++){
+                double a=i*TAU/46+phase,b=(i+1)*TAU/46+phase,h=(.65+.65*Math.sin(a*3+age*.13+crest))*o*decay;
+                double h2=(.65+.65*Math.sin(b*3+age*.13+crest))*o*decay;
+                Vec3 A=around(c,a,front,.1),B=around(c,b,front,.1),C=around(c,b,front*.89,h2*1.9),D=around(c,a,front*.89,h*1.9);
+                g.grad(A,B,C,D,COBALT,CYAN,.32f,.87f);g.beam(D,C,.08+o*.07,MINT,.89f,5);
+            }
+        }
+        for(int i=0;i<3;i++){
+            Vec3 at=around(c,i*TAU/3,r*.46,.35);g.spiral(at,basis(Y),r*.22*o,1.2*o,age*.15+i,1.8,.13, i==1?MAGENTA:CYAN,.66f,36,true);
+        }
+    }
+    private static void laws(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f);
+        for(int i=0;i<5;i++){
+            double a=i*TAU/5+age*.014,breakage=ease((f-.42-i*.055)/.24);Vec3 at=around(c,a,r*.51,1.5+o*.7);
+            Plane p=tilt(a*1.2,1.45);double size=1.1*o*(1-.38*breakage);
+            for(int j=0;j<6;j++){
+                double q=j*TAU/6+age*.045;
+                Vec3 A=at.add(p.point(q,size*(1+breakage),breakage*Math.sin(j*2))),B=at.add(p.point(q+.68,size*(1+breakage),breakage*Math.cos(j)));
+                g.beam(A,B,.095*o,j%2==0?SILVER:GOLD,.88f,5);
+                g.crystal(A,p.n(),.18*o,.35*o,age*.13,seed+i*6+j,OBSIDIAN,ICE,.9f);
+            }
+            Vec3 up=at.add(0,.85*o,0),down=at.subtract(Y.scale(.85*o));g.beam(up,down,.075*o,ICE,.76f,6);
+            if(breakage>.1)debris(g,at,2.4,breakage,7,seed+i,SILVER,GOLD);
+        }
+    }
+    private static void causality(Mesh g,Vec3 c,double r,double age,double f,int seed,Vec3 dir){
+        double o=grow(f),breakage=ease((f-.48)/.34);
+        for(int i=0;i<6;i++){
+            double a=i*TAU/6+seed*.01;Vec3 at=around(c,a,r*.58,1.1+1.1*Math.sin(i*1.7));
+            g.crystal(at,Y,.43*o,.82*o,age*.10,seed+i,BLACK,CRIMSON,.88f);
+            Vec3 prev=c.add(0,2.2,0);
+            for(int j=1;j<=12;j++){
+                double t=j/12.0;Vec3 p=prev.lerp(at,.12).add(0,.15*Math.sin(j*.9+age*.08),0);
+                if(j%3!=1||breakage<.25)g.beam(prev,p,.075*o,breakage>.4?CRIMSON:GOLD,.75f,5);
+                if(j%3==0)g.crystal(p,dir,.13,.24,age*.11,i*12+j,BLACK,WHITE,.9f);prev=p;
+            }
+        }
+    }
+    private static void probability(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),converge=ease((f-.52)/.33);
+        for(int i=0;i<5;i++){
+            Vec3 at=around(c,i*TAU/5+age*.05,r*.50*(1-.94*converge)*o,2.0+Math.sin(i+age*.08)*.6);
+            double s=.75*o*(1-.58*converge);int col=i%2==0?MAGENTA:CYAN;
+            if(i==0)g.sphere(at,s,col,.75f,12,8,age*.03);
+            else if(i==1)g.crystal(at,Y,s*.64,s*1.8,age*.1,seed+i,OBSIDIAN,SILVER,.86f);
+            else if(i==2)g.orbit(at,tilt(age*.03,1.2),s*1.15,.12,age*.05,TAU,age,col,.86f,20);
+            else if(i==3){g.crystal(at,X,s*.5,s*1.35,age*.12,seed+i,INDIGO,CYAN,.9f);g.crystal(at,Z,s*.5,s*1.35,age*.1,seed+i,INDIGO,CYAN,.9f);}
+            else g.spiral(at,tilt(age*.05,.7),s*1.3,.45,age*.14,1.0,.14,MAGENTA,.86f,18,true);
+            g.beam(at,c.add(0,2.0,0),.045+converge*.07,col,.42f,5);
+        }
+    }
+    private static void convergence(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),converge=ease((f-.44)/.35),s=r*.15*o*(1-.82*ease((f-.79)/.20));
+        for(int i=0;i<2;i++){
+            Vec3 at=around(c,age*.033+i*Math.PI,r*.53*(1-.95*converge),3.4+1.1*Math.sin(age*.06+i*Math.PI));
+            int a=i==0?GOLD:BLACK,b=i==0?WHITE:CRIMSON;
+            g.sphere(at,s,a,.91f,22,12,age*.025);
+            for(int j=0;j<12;j++){
+                Vec3 d=dir(j*GOLDEN+age*.06,1-2*(j+.5)/12);
+                g.crystal(at.add(d.scale(s*1.12)),d,s*.16,s*.30,age*.14,j+seed,a,b,.91f);
+            }
+            g.spiral(at,tilt(age*.012+i,.74),s*1.76,s*.33,age*.12,1.2,.13,b,.84f,32,true);
+        }
+    }
+    private static void before(Mesh g,Vec3 c,double r,double age,double f,int seed){
+        double o=grow(f),collapse=ease((f-.72)/.15);
+        int[] colors={GOLD,CRIMSON,CYAN,VIOLET,MINT,SILVER};
+        // Six independently animated manifestations surrounding an open domain.
+        for(int i=0;i<6;i++){
+            double a=i*TAU/6+age*.006,dist=r*.62*(1-.93*collapse);
+            Vec3 at=around(c,a,dist*o,2.6+Math.sin(age*.055+i)*1.8);
+            switch(i){
+                case 0->{g.beam(at.add(0,-2.3*o,0),at.add(0,3.2*o,0),.20,GOLD,.90f,6);g.crystal(at.add(0,2.6*o,0),Y,.86*o,2.8*o,age*.08,i+seed,MINT,WHITE,.95f);}
+                case 1->{g.crystal(at.add(0,1.0*o,0),Y,1.35*o,4.8*o,age*.04,i+seed,BLACK,CRIMSON,.93f);g.beam(at.add(0,-2.4*o,0),at.add(0,.42,0),.25,ORANGE,.85f,6);}
+                case 2->{g.sphere(at,1.9*o,BLACK,.96f,18,10,age*.03);g.orbit(at,tilt(age*.012,.73),3.1*o,.19,age*.12,TAU,age,CYAN,.89f,36);}
+                case 3->{for(int sign:new int[]{-1,1})g.crystal(at.add(sign*1.15*o,0,0),ApeironGeometry.dir(sign*.5,.75),.65*o,3.25*o,age*.06,seed+i*3+sign,COBALT,ICE,.92f);}
+                case 4->{for(int j=0;j<6;j++){Vec3 part=at.add(ApeironGeometry.dir(age*.04+j*TAU/6,.3).scale(1.45*o));g.crystal(part,Y,.52*o,1.1*o,age*.08,j+seed,VIOLET,MAGENTA,.90f);g.beam(at,part,.10,MINT,.75f,5);}}
+                default->{for(int j=0;j<9;j++){Vec3 d=ApeironGeometry.dir(j*GOLDEN+age*.07,1-2*(j+.5)/9);g.crystal(at.add(d.scale(2.4*o)),d,.48*o,1.30*o,age*.11,j+seed,OBSIDIAN,j%2==0?GOLD:SILVER,.85f);}}
+            }
+            g.spiral(at,tilt(a,1.1),r*.13*o,2.4*o,age*.045+i,1.2,.18,colors[i],.74f,30,true);
+            if(i%2==0&&at.length()>5)g.rift(at,tilt(a,1.4),r*.14,r*.055,o*(1-collapse),age,colors[i],INDIGO,.76f,seed+i);
+            for(int j=0;j<4;j++){
+                Vec3 p=around(c,a+j*.17,r*.86*o*(1-.80*collapse),.4+j*.72);
+                g.crystal(p,Y,.5*o,.95*o,age*.10,i*7+j,BLACK,colors[i],.80f);
+            }
+        }
+        double core=r*.11*o*(1-.88*ease((f-.87)/.13));Vec3 at=c.add(0,3.1,0);
+        g.sphere(at,core,BLACK,.93f,22,12,age*.02);g.sphere(at.add(.12,0,0),core*.24,WHITE,.92f,14,8,age*.05);
+        for(int i=0;i<3;i++)g.spiral(at,tilt(i*2.1+age*.006,.53+i*.55),core*2.1,core*.40,age*.08+i,1.4,.16,colors[i],.74f,34,true);
+    }
+}
+
+
+

@@ -31,7 +31,7 @@ public final class RelicVisuals {
     public static int mode(ItemStack stack, ItemDisplayContext context){
         if(context!=ItemDisplayContext.FIRST_PERSON_LEFT_HAND&&context!=ItemDisplayContext.FIRST_PERSON_RIGHT_HAND&&
            context!=ItemDisplayContext.THIRD_PERSON_LEFT_HAND&&context!=ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)return 0;
-        int olympian=com.everterra.next.mining.OlympianWeapons.kind(stack);if(olympian>=0)return FabricLoader.getInstance().isModLoaded("bettercombat")&&olympian!=1&&olympian!=2?0:10+olympian;
+        int olympian=com.everterra.next.mining.OlympianWeapons.kind(stack);if(olympian==0||olympian==1)return 0;if(olympian>=0)return FabricLoader.getInstance().isModLoaded("bettercombat")&&olympian!=1&&olympian!=2?0:10+olympian;
         if(stack.is(StormveinWorld.DECREE))return 3;
         if(stack.is(com.everterra.next.mining.PenglaiRelicsWorld.PEARL))return 4;
         if(PenglaiAuraVisuals.kind(stack)>=0)return 1;

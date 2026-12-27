@@ -117,26 +117,26 @@ final class OlympusAscendantVfx {
             // An independent volumetric signature per ability, with no Chronos dial/gear geometry.
             switch(i){
                 case 0->planetSystem(core,d,4.0+warm*1.8,5,a*.08,fade,c,false);
-                case 1->{Vec3 sky=o.lerp(t,.4).add(0,22,0);sphere(sky,4.8*(1-ease((a-45)/110.)),10,0x55131e,fade*.95,.17);shatteredOrb(sky,d,4.6,a*.035,fade,c);}
+                case 1->{Vec3 sky=o.lerp(t,.4).add(0,22,0);primordialOrb(sky,d,6.0*(1-ease((a-45)/110.)),a*.045,fade,c,seed,true);}
                 case 2->{for(int k=0;k<4;k++){double ang=k*TAU/4+a*.028;Vec3 p=radial(core,d,ang,4.7).add(0,Math.sin(a*.10+k)*1.0,0);mutableSeed(p,d,1.3,a+k*17,fade,c);}}
-                case 3->{sphere(core,1.8+1.9*warm,10,c[0],fade*.82,.15);orbitDebris(core,d,3.8*(1-.45*warm),a*.12,fade,c,12);}
+                case 3->{primordialOrb(core,d,2.0+2.9*warm,a*.055,fade,c,seed,true);}
                 case 4->{for(int k=0;k<8;k++){double ang=k*TAU/8+a*.023;Vec3 end=radial(o,d,ang,17).add(0,3.5+Math.sin(a*.04+k)*1.8,0);curvedTendril(core,end,d,1.6,fade,CHAOS_COLORS[k][0],seed+k);}}
-                case 5->{Vec3 sky=o.lerp(t,.4).add(0,23,0);planetSystem(sky,d,9.5*warm,8,a*.05,fade,c,true);sphere(sky,2+1.3*warm,4,c[2],fade*.95,.12);}
+                case 5->{Vec3 sky=o.lerp(t,.4).add(0,23,0);planetSystem(sky,d,9.5*warm,8,a*.05,fade,c,true);primordialOrb(sky,d,3.0+2.1*warm,-a*.03,fade,c,seed,true);}
                 case 6->{for(int k=0;k<3;k++){Vec3 at=radial(core,d,k*TAU/3+a*.045,6.0);rift(at,turn(d,k+a*.025),1.65,3.8,warm,fade*.72,seed+k);}}
                 case 7->{Vec3 at=t.add(0,5.0,0);eventHorizon(at,d,5.3,16,warm,fade,.85,0x67bfff);orbitDebris(at,d,9+3*warm,-a*.085,fade,c,18);}
                 case 8->{for(int k=0;k<plan.locked();k++)if(lock[k]!=null&&a>=ChaosOriginLaw.lockTick(i,k)&&a<plan.impacts()[k]+7){Vec3 cen=lock[k].add(0,3,0);waveShell(cen,d,6.5,0,TAU,a*.025,fade*.48,c[1]);orbitDebris(cen,d,4.2,a*.08,fade,c,10);}}
                 case 9->{for(int k=0;k<3;k++){Vec3 at=ChaosOriginLaw.pattern(o,t,d,k,seed,13).add(0,5,0);Vec3 toward=turn(d,k*TAU/3);rift(at.add(toward.scale(3*(1-warm))),toward,5.7,6.4,warm,fade*.9,seed+k);rift(at.subtract(toward.scale(3*(1-warm))),toward.scale(-1),3.2,5.4,warm,fade*.6,seed+k+9);}}
                 case 10->{for(int k=0;k<4;k++){Vec3 at=ChaosOriginLaw.pattern(o,t,d,k,seed,10);double real=k==Math.floorMod(seed+(a>plan.impacts()[0]?1:0),3)?1:.42;rift(at.add(0,4.5,0),turn(d,k),2.5,5,warm,fade*real,seed+k);ghostAvatar(at,turn(d,k),fade*real,c);}}
                 case 11->{Vec3 at=t.add(0,18,0);abyssWound(at,d,11*warm,a,fade,c,seed);for(int k=0;k<3;k++)eventHorizon(radial(t,d,k*TAU/3,10).add(0,2.4,0),d,2.8,7,warm,fade*.7,.4,c[0]);}
-                case 12->{cosmicSea(o,d,30*warm,a,fade,c,seed);sphere(core,1.9,4,c[1],fade*.6,.15);}
+                case 12->{cosmicSea(o,d,30*warm,a,fade,c,seed);primordialOrb(core,d,2.7,a*.09,fade*.75,c,seed,false);}
                 case 13->{for(int k=0;k<3;k++){Vec3 at=radial(core,d,k*TAU/3+a*.012,7.0).add(0,2,0);lawGlyph(at,d,2.8,a*.036+k,fade,c,k);}}
                 case 14->{Vec3 previous=core;for(int k=0;k<lock.length;k++)if(lock[k]!=null&&a<plan.impacts()[k]+10){Vec3 at=lock[k].add(0,2.1,0);curvedTendril(previous,at,d,.7,fade,c[2],seed+k);lawGlyph(at,d,1.3,a*.06,fade,c,k);previous=at;}}
                 case 15->{for(int k=0;k<4;k++){Vec3 dir=turn(d,k*PI/4);double yes=k==Math.floorMod(seed,4)?1:.38*(1-ease((a-54)/19.));for(int n=0;n<4;n++)angularWave(o,dir,4,28,n*PI/2+Math.floorMod(k==Math.floorMod(seed,4)?seed:k,2)*PI/4,n*PI/2+Math.floorMod(k==Math.floorMod(seed,4)?seed:k,2)*PI/4+PI/4,1.8,11,c[k%4],fade*yes*.56);}}
-                case 16->{for(int k=0;k<3;k++){Vec3 at=radial(o,d,k*TAU/3+a*.025,12+k*3);sphere(at.add(0,3.0,0),3.8,8,c[0],fade*.30,.30);orbitDebris(at,d,6.8,a*.06,fade,c,14);}}
+                case 16->{for(int k=0;k<3;k++){Vec3 at=radial(o,d,k*TAU/3+a*.025,12+k*3);primordialOrb(at.add(0,3.0,0),d,4.4,a*.06,fade*.77,c,seed+k,false);}}
                 case 17->{for(int k=0;k<4;k++){double ang=k*TAU/4+a*.025;Vec3 at=radial(core,d,ang,7.0);spectralHand(at,turn(d,ang),2.6,fade,c);}}
-                case 18->{sphere(core,3.6*warm,10,c[2],fade*.66,.17);for(int k=0;k<25;k++){double a0=k*TAU/25+a*.01;Vec3 at=radial(o,d,a0,12+15*rnd(seed,k)).add(0,1+10*warm*rnd(k,seed),0);shard(at,UP,1.2*(1-warm*.65),2.6*(1-warm*.60),12,c[k%4],fade*.78);}}
+                case 18->{primordialOrb(core,d,5.3*warm,a*.045,fade,c,seed,true);for(int k=0;k<25;k++){double a0=k*TAU/25+a*.01;Vec3 at=radial(o,d,a0,12+15*rnd(seed,k)).add(0,1+10*warm*rnd(k,seed),0);shard(at,UP,1.2*(1-warm*.65),2.6*(1-warm*.60),12,c[k%4],fade*.78);}}
                 case 19->{for(int k=0;k<plan.locked();k++)if(lock[k]!=null){double e=clamp((a-ChaosOriginLaw.lockTick(i,k))/29.);if(a<plan.impacts()[k]+10)voidFlower(lock[k].add(0,.5,0),d,6.1,e,fade,c);}}
-                case 20->{for(int k=0;k<4;k++){double ang=k*TAU/4+a*.055,r=11*(1-.50*warm);Vec3 at=radial(core,d,ang,r);int[] x=CHAOS_COLORS[k%2==0?0:1];sphere(at,2.7,10,x[0],fade*.92,.1);orbitDebris(at,d,3.9,-a*.1,fade,x,8);}}
+                case 20->{for(int k=0;k<4;k++){double ang=k*TAU/4+a*.055,r=11*(1-.50*warm);Vec3 at=radial(core,d,ang,r);int[] x=CHAOS_COLORS[k%2==0?0:1];primordialOrb(at,d,3.5,-a*.1,fade,x,seed+k,true);}}
                 case 21->{for(int k=0;k<4;k++){double end=plan.impacts()[k];if(a<end+12){Vec3 at=o.add(0,6+k*3.4,0);lawGlyph(at,d,4.5+k*.6,a*.026*(k%2==0?1:-1),fade*(1-ease((a-end)/12.)),c,k);}}}
                 case 22->{planetSystem(core,d,4+8*warm,8,a*.05,fade,c,true);waveShell(o,d,Math.max(2,36*ease(a/188.)),0,TAU,a*.03,fade*.22,c[1]);}
                 case 23->{double r=18+42*ease(a/95.);waveShell(o,d,r,0,TAU,a*.025,fade*.20,c[3]);abyssWound(o.add(0,23,0),d,13*warm,a,fade,c,seed);cosmicSea(o,d,36,a*.8,fade*.65,CHAOS_COLORS[6],seed);planetSystem(core,d,9+5*warm,8,a*.044,fade*.79,c,true);}
@@ -153,10 +153,11 @@ final class OlympusAscendantVfx {
                         for(double[] span:dangerSpans(z)){
                             double r0=Math.max(z.inner(),rr*(.3+.7*ease(dt/12.)));
                             angularWave(z.center(),z.gap(),Math.max(z.inner(),r0-1.0),Math.max(z.inner()+.2,r0),span[0],span[1],2.2+Math.sin(dt/17.*PI)*3.0,11,c[0],alpha*.92);
-                            waveShell(z.center(),z.gap(),r0,span[0],span[1],a*.02,alpha*.47,c[1]);
+                            waveShell(z.center(),z.gap(),r0,span[0],span[1],a*.02,alpha*.62,c[1]);
+                            if(dt<12){double outer=Math.max(z.inner()+.3,r0*.95);angularWave(z.center(),z.gap(),Math.max(z.inner(),outer-.48),outer,span[0],span[1],3.6+2.4*Math.sin(dt/12.*PI),14,c[2],alpha*.46);double mid=Math.max(z.inner()+.3,r0*.72);waveShell(z.center(),z.gap(),mid,span[0],span[1],-a*.04,alpha*.40,c[3]);}
                         }
                         fragments(z.center(),d,rr,dt/17.,alpha,11,c[2],eye.distanceTo(z.center())<32?22:10,seed+k);
-                        if(i==1||i==5||i==21||i==23)sphere(z.center().add(0,1.5,0),Math.min(rr,4.5)*(1-ease(dt/12.)),9,c[0],alpha*.85,.22);
+                        if(i==1||i==5||i==21||i==23)primordialOrb(z.center().add(0,1.5,0),d,Math.min(rr,5.3)*(1-ease(dt/12.)),a*.08,alpha*.94,c,seed+k,false);
                     }
                 }
             }
@@ -167,13 +168,53 @@ final class OlympusAscendantVfx {
             if(z.inner()>0)angularWave(z.center(),z.gap(),Math.max(0,z.inner()-.16),z.inner()+.10,a,b,.15,11,color,fade*.72);
             int n=Math.max(3,(int)((b-a)*5));for(int j=0;j<n;j++){double ang=a+(b-a)*j/n;Vec3 A=radial(z.center(),z.gap(),ang,r-.34).add(0,.15,0),B=radial(z.center(),z.gap(),ang,r+.09).add(0,.65+.45*p,0);crest(A,B,.07,WHITE,fade*.82);}
         }}
-        void planetaryBody(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors){sphere(c,r,10,colors[0],fade*.94,.09);Vec3 axis=turn(d,spin);disk(c,axis,side(axis).add(0,.3,0).normalize(),r*1.55,.17,spin,11,colors[1],fade*.48);orbitDebris(c,d,r*1.6,spin,fade,colors,5);}
-        void planetSystem(Vec3 c,Vec3 d,double r,int count,double spin,double fade,int[] color,boolean huge){if(r<.2)return;sphere(c,huge?2.3:1.3,2,color[2],fade*.90,.09);for(int k=0;k<count;k++){double a=k*TAU/count+spin*(k%2==0?1:-1),rr=r*(.68+.32*(k%3)/2.);Vec3 at=radial(c,d,a,rr).add(0,Math.sin(a*(1+k%3))*(1.3+r*.23),0);planetaryBody(at,turn(d,a),.62+(huge?.27:.13)*(k%4),spin,fade,color);}}
+        /** A dense core with a high-resolution, fractured irregular surface. Light is limited to veins, rims and debris, not the whole mass. */
+        void primordialOrb(Vec3 c,Vec3 d,double r,double spin,double alpha,int[] colors,int seed,boolean major){
+            if(r<.10||alpha<.025||eye!=null&&eye.distanceTo(c)<r+.32)return;
+            boolean near=eye==null||eye.distanceTo(c)<28;boolean tiny=r<1.8;int N=near?(major?36:tiny?16:22):(major?20:14),M=near?(major?18:tiny?9:12):9;
+            int shadow=0x110b22,deep=0x37265b,accent=colors[1],edge=colors[0];
+            // Closed irregular dark celestial matter; subtly illuminated faceted ridges.
+            for(int j=0;j<M;j++)for(int k=0;k<N;k++){
+                double a=-PI/2+j*PI/M,b=-PI/2+(j+1)*PI/M,x=k*TAU/N+spin,y=(k+1)*TAU/N+spin;
+                Vec3 A=orbPoint(c,r,a,x,seed),B=orbPoint(c,r,a,y,seed),C=orbPoint(c,r,b,y,seed),D=orbPoint(c,r,b,x,seed);
+                double lum=.37+.46*Math.pow(.5+.5*Math.sin(j*1.8+k*.9+seed),2);
+                int tint=mixColor(shadow,deep,lum);if((j*7+k*31+seed)%23==0)tint=mixColor(deep,edge,.28);
+                quad(A,B,C,D,k/(double)N,j/(double)M,(k+1.)/N,(j+1.)/M,10,tint,alpha*.99);
+                // Asymmetric discontinuous crack network clinging to surface, not a ring.
+                if((j*13+k*7+seed)%17==0){Vec3 U=A.lerp(C,.23),V=B.lerp(D,.6);crest(U,V,Math.max(.017,r*.031),accent,alpha*.94);if(major)crest(U,U.lerp(D,.7),Math.max(.01,r*.018),WHITE,alpha*.72);}
+            }
+            // Visible torn energy channels across the dark mass, not a glowing solid sphere.
+            int cracks=major?(near?10:5):(near&&!tiny?5:3);
+            for(int j=0;j<cracks;j++){double lon=j*TAU/cracks+spin+.27*rnd(seed,j),lat=-1.1+2.2*rnd(j,seed);Vec3 prev=orbPoint(c,r*1.015,lat,lon,seed);
+                for(int k=1;k<=7;k++){double u=k/7.;Vec3 next=orbPoint(c,r*1.017,lat+.65*u*Math.sin(j*1.9+seed),lon+u*.7+.08*Math.sin(k*2+seed),seed);
+                    crest(prev,next,r*(.013+.012*Math.sin(u*PI)),accent,alpha*.90);if(k%3==0)crest(prev,next,r*.009,WHITE,alpha*.80);prev=next;}
+            }
+            int layers=major?3:2;
+            for(int axis=0;axis<layers;axis++){
+                Vec3 u=turn(d,spin*(axis%2==0?1:-1)+axis*1.73),v=side(u).scale(.76-axis*.08).add(0,.65+axis*.15,0).normalize();
+                double rad=r*(1.14+axis*.25),width=r*(.053+axis*.025);int steps=near?(major?32:tiny?14:20):14;
+                for(int k=0;k<steps;k++){if((k+axis*2+seed)%8==1||(k+seed)%13==0)continue;
+                    double a=k*TAU/steps+spin*(axis%2==0?1:-1),b=(k+.77)*TAU/steps+spin*(axis%2==0?1:-1);
+                    Vec3 A=c.add(u.scale(rad*Math.cos(a))).add(v.scale(rad*Math.sin(a))),B=c.add(u.scale(rad*Math.cos(b))).add(v.scale(rad*Math.sin(b)));
+                    tube(A,B,width,10,0x17101f,alpha*.93,5,.14);
+                    crest(A.add(v.scale(width*.32)),B.add(v.scale(width*.32)),width*.25,axis==0?accent:edge,alpha*.65);
+                }
+            }
+            int debris=major?(near?22:11):(near&&!tiny?8:4);
+            for(int k=0;k<debris;k++){double a=k*TAU/debris+spin*(k%2==0?1:-1),rad=r*(1.3+.35*rnd(seed,k));Vec3 at=radial(c,d,a,rad).add(0,r*.83*Math.sin(a*2+k*.4+spin),0);
+                Vec3 axis=UP.add(turn(d,a).scale(.7));double size=r*(.065+.065*rnd(k,seed));
+                shard(at,axis,size,size*2.6,10,0x151027,alpha*.96);crest(at.subtract(axis.scale(size*.60)),at.add(axis.scale(size*.60)),size*.16,k%3==0?WHITE:accent,alpha*.82);
+            }
+        }
+        Vec3 orbPoint(Vec3 c,double r,double a,double b,int seed){double h=.075*Math.sin(a*7+b*9+seed)+.048*Math.sin(b*17-a*11)+.025*Math.sin(a*29+b*23+seed);double q=r*(1+h);return c.add(Math.cos(a)*q*Math.cos(b),Math.sin(a)*q,Math.cos(a)*q*Math.sin(b));}
+        int mixColor(int a,int b,double t){int R=(int)(((a>>16)&255)*(1-t)+((b>>16)&255)*t),G=(int)(((a>>8)&255)*(1-t)+((b>>8)&255)*t),B=(int)((a&255)*(1-t)+(b&255)*t);return R<<16|G<<8|B;}
+        void planetaryBody(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors){primordialOrb(c,d,r*1.18,spin,fade,colors,(int)(c.x*97+c.z*43),false);}
+        void planetSystem(Vec3 c,Vec3 d,double r,int count,double spin,double fade,int[] color,boolean huge){if(r<.2)return;primordialOrb(c,d,huge?3.3:1.7,spin,fade,color,31,true);for(int k=0;k<count;k++){double a=k*TAU/count+spin*(k%2==0?1:-1),rr=r*(.68+.32*(k%3)/2.);Vec3 at=radial(c,d,a,rr).add(0,Math.sin(a*(1+k%3))*(1.3+r*.23),0);planetaryBody(at,turn(d,a),.62+(huge?.27:.13)*(k%4),spin,fade,color);}}
         void orbitDebris(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors,int count){for(int j=0;j<count;j++){double ang=j*TAU/count+spin*(j%2==0?1:-1),rr=r*(.74+.26*rnd(j,33));Vec3 p=radial(c,d,ang,rr).add(0,Math.sin(ang*(1+j%3))*r*.27,0);shard(p,UP.add(turn(d,ang)),.17+.15*(j%3),.55+.27*(j%4),12,colors[j%4],fade*.88);}}
         void shatteredOrb(Vec3 c,Vec3 d,double r,double spin,double fade,int[] colors){for(int k=0;k<15;k++){double ang=k*TAU/15+spin;Vec3 at=radial(c,d,ang,r).add(0,Math.sin(k*2.3)*r*.65,0);shard(at,UP.add(turn(d,ang)),.55+.25*rnd(k,13),1.7+1.4*rnd(k,9),12,colors[k%4],fade*.94);}}
-        void mutableSeed(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color){sphere(c,r*.7,13,color[2],fade*.82,.24);for(int k=0;k<7;k++){double a=k*TAU/7+tick*.04;Vec3 p=radial(c,d,a,r*(.8+.4*Math.sin(tick*.08+k))).add(0,Math.sin(tick*.10+k)*r*.7,0);tube(c,p,.15,12,color[k%4],fade*.85,5,0);shard(p,UP.add(turn(d,a)),.28,.9,12,color[k%4],fade*.95);}}
+        void mutableSeed(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color){primordialOrb(c,d,r*.9,tick*.04,fade,color,(int)tick,false);for(int k=0;k<7;k++){double a=k*TAU/7+tick*.04;Vec3 p=radial(c,d,a,r*(.8+.4*Math.sin(tick*.08+k))).add(0,Math.sin(tick*.10+k)*r*.7,0);tube(c,p,.15,12,color[k%4],fade*.85,5,0);shard(p,UP.add(turn(d,a)),.28,.9,12,color[k%4],fade*.95);}}
         void curvedTendril(Vec3 from,Vec3 to,Vec3 d,double bend,double fade,int color,int seed){Vec3 last=from;for(int k=1;k<=18;k++){double u=k/18.;Vec3 next=from.lerp(to,u).add(side(d).scale(Math.sin(u*PI*2+seed*.2)*bend*Math.sin(u*PI))).add(0,Math.sin(u*PI)*bend,0);tube(last,next,.15+.13*Math.sin(u*PI),11,color,fade*.83,5,0);crest(last,next,.10,WHITE,fade*.8);last=next;}}
-        void waveShell(Vec3 c,Vec3 d,double r,double start,double end,double spin,double fade,int color){if(r<.20||fade<.025)return;int N=eye.distanceTo(c)<38?Math.max(18,(int)((end-start)*8)):Math.max(10,(int)((end-start)*4));int M=5;
+        void waveShell(Vec3 c,Vec3 d,double r,double start,double end,double spin,double fade,int color){if(r<.20||fade<.025)return;int N=eye.distanceTo(c)<38?Math.max(28,(int)((end-start)*12)):Math.max(12,(int)((end-start)*5));int M=eye.distanceTo(c)<30?8:5;
             for(int j=0;j<N;j++)for(int k=0;k<M;k++){double a=start+(end-start)*j/N,b=start+(end-start)*(j+1.)/N,u=k*PI/2/M,v=(k+1.)*PI/2/M;double h=r*.45;
                 Vec3 A=radial(c,d,a,r*Math.cos(u)).add(0,h*Math.sin(u),0),B=radial(c,d,b,r*Math.cos(u)).add(0,h*Math.sin(u),0),C=radial(c,d,b,r*Math.cos(v)).add(0,h*Math.sin(v),0),D=radial(c,d,a,r*Math.cos(v)).add(0,h*Math.sin(v),0);quad(A,B,C,D,0,0,1,1,13,color,fade*(.25+.24*Math.sin(j*2.1+k+spin)));if(j%5==0&&k%2==0)crest(A,D,.11,color,fade*.8);}}
         void cosmicSea(Vec3 c,Vec3 d,double r,double tick,double fade,int[] color,int seed){if(r<1)return;int N=36,M=6;for(int j=0;j<N;j++)for(int k=0;k<M;k++){double a=j*TAU/N,b=(j+1)*TAU/N,r1=r*k/M,r2=r*(k+1.)/M;
@@ -186,7 +227,7 @@ final class OlympusAscendantVfx {
         void voidFlower(Vec3 c,Vec3 d,double r,double u,double fade,int[] color){sphere(c.add(0,1.0,0),.8+u*.65,10,0x080512,fade*.94,.1);for(int k=0;k<7;k++){double ang=k*TAU/7;Vec3 p=c.add(0,.3,0);for(int j=1;j<=10;j++){double t=j/10.,width=(.2+Math.sin(t*PI)*1.4)*u;Vec3 q=radial(c,d,ang+.25*Math.sin(t*PI),r*t*u).add(0,Math.sin(t*PI)*3.7*u,0);Vec3 side=turn(d,ang+PI/2).scale(width);quad(p.subtract(side),p.add(side),q.add(side),q.subtract(side),0,0,1,1,14,color[0],fade*.79);crest(p.add(side),q.add(side),.10,color[2],fade*.91);p=q;}}}
         void targetedObject(int i,Vec3 c,Vec3 d,double p,double fade,int[] color,int seed){Vec3 at=c.add(0,17*(1-ease(p))+.8,0);switch(i){
             case 0,5->planetaryBody(at,d,1.4+.7*p,age*.10,fade,color);
-            case 1->{shard(at,UP,1.4,3.4,12,color[0],fade*.96);curvedTendril(at,at.add(0,5,0),d,.75,fade,color[1],seed);}
+            case 1->{primordialOrb(at,d,1.7+p,age*.09,fade,color,seed,true);curvedTendril(at,at.add(0,7,0),d,1.15,fade,color[1],seed);}
             case 2->mutableSeed(c.add(0,1.1+2*p,0),d,1.4+1.7*p,age,fade,color);
             case 6->rift(c.add(0,3.7,0),turn(d,seed*.3),2.2,4.4,ease(p),fade,seed);
             case 14->lawGlyph(c.add(0,2.5,0),d,1.9,age*.08,fade,color,seed);

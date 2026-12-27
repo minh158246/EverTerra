@@ -198,5 +198,185 @@
         "stream": true
       }
     ]
+  },
+  "aion.decay.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/decay_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.decay.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/decay_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.lock.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/lock_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.lock.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/lock_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.paradox.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/paradox_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.paradox.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/paradox_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.epoch.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/epoch_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.epoch.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/epoch_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.end_ages.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/end_ages_cast",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.end_ages.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/end_ages_impact",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.reversal.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/reversal_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.reversal.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/reversal_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.step.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/step_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.step.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/step_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.future.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/future_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.future.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/future_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.recurrence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/recurrence_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.recurrence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/recurrence_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "aion.zero.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/zero_cast",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "aion.zero.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:aion/zero_impact",
+        "stream": false,
+        "attenuation_distance": 56
+      }
+    ]
   }
 }

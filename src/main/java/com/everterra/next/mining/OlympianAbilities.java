@@ -102,7 +102,7 @@ public final class OlympianAbilities {
     public static void onHit(ItemStack stack,LivingEntity target,LivingEntity attacker,int kind){
         if(!(attacker instanceof ServerPlayer p)||!eligible(p,target)||kind<0)return;
         int before=fullPower(kind);
-        if(kind<2)OlympianMythicSkills.hit(p.level(),p,target,stack,kind,before);
+        if(kind<2){DivineAscendantSystem.onMelee(p,kind);if(kind==0)AionAbilities.recordMelee(p,target);OlympianMythicSkills.hit(p.level(),p,target,stack,kind,before);}
         else OlympianLegendarySkills.hit(p.level(),p,target,stack,kind,before);
     }
     public static InteractionResult use(Level level,Player player,InteractionHand hand,int kind){
@@ -119,6 +119,7 @@ public final class OlympianAbilities {
         Player player=p;
         ItemStack stack=player.getItemInHand(hand);
         if(p.isSpectator()||!p.isAlive()||kind<0||OlympianWeapons.kind(stack)!=kind||gate&&kind!=4)return InteractionResult.FAIL;
+        if(kind<2)return hand==InteractionHand.MAIN_HAND&&DivineAscendantSystem.cast(p,alt?1:0)?InteractionResult.CONSUME:InteractionResult.FAIL;
         boolean magic=kind==1||kind==2||gate||kind==0&&!alt;
         if(gate){
             boolean returning=OlympianUnderworldGate.hasReturnAnchor(p);

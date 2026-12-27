@@ -17,6 +17,7 @@ abstract class OlympianPlayerCombatMixin {
  private void everterra$castPose(HumanoidRenderState state,CallbackInfo ci){if(state instanceof AvatarRenderState a)com.everterra.next.client.OlympianCastPoseClient.thirdPerson((HumanoidModel<?>)(Object)this,state,a.id);}
  @Inject(method="setupAttackAnimation(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",at=@At("HEAD"),cancellable=true)
  private void everterra$divineAttack(HumanoidRenderState state,CallbackInfo ci){
+  if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat"))return;
   if(!(state instanceof AvatarRenderState)||state.currentSwing==null||state.swingAnimation<=0||state.isUsingItem||state.isFallFlying||state.isVisuallySwimming)return;
   HumanoidArm arm=state.currentSwing.hand().asArm(state.mainArm);
   var stack=arm==HumanoidArm.RIGHT?state.rightHandItemStack:state.leftHandItemStack;

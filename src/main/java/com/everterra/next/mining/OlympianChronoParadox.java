@@ -75,7 +75,7 @@ public final class OlympianChronoParadox {
 
     public static void register(){
         PayloadTypeRegistry.serverboundPlay().register(CastPayload.TYPE,CastPayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(CastPayload.TYPE,(payload,context)->{if(OlympianWeapons.kind(context.player().getMainHandItem())==3)OlympianWaterLift.cast(context.player());else cast(context.player());});
+        ServerPlayNetworking.registerGlobalReceiver(CastPayload.TYPE,(payload,context)->{if(OlympianWeapons.kind(context.player().getMainHandItem())==3)OlympianWaterLift.cast(context.player());else if(OlympianWeapons.kind(context.player().getMainHandItem())==0)DivineAscendantSystem.cast(context.player(),2);});
         ServerTickEvents.END_SERVER_TICK.register(OlympianChronoParadox::tick);
     }
     private static long clock(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}

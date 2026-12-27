@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class RelicModelResolverMixin {
     @Inject(method="updateForTopItem",at=@At("TAIL"))
     private void everterra$motion(ItemStackRenderState state,ItemStack stack,ItemDisplayContext context,Level level,ItemOwner owner,int seed,CallbackInfo ci){
-        state.setData(RelicVisuals.MODE,RelicVisuals.mode(stack,context));
+        int kind=com.everterra.next.mining.OlympianWeapons.kind(stack);state.setData(RelicVisuals.MODE,0);state.setData(com.everterra.next.client.AionWeaponModel.STATE,com.everterra.next.client.AionWeaponModel.state(stack,context,owner));state.setData(com.everterra.next.client.ApeironWeaponModel.STATE,com.everterra.next.client.ApeironWeaponModel.state(stack,context,owner));
     }
 }

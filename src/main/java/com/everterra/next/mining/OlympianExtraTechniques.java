@@ -34,6 +34,7 @@ public final class OlympianExtraTechniques {
     public static boolean cast(ServerPlayer p,int mode){
         if(p.isSpectator()||!p.isAlive())return false;
         ItemStack stack=p.getMainHandItem();int k=OlympianWeapons.kind(stack),cd;AttachmentType<Long> key;String name;
+        if(k>=0&&k<2){int newMode=switch(mode){case 4->0;case 5->1;case 1->2;case 2->3;case 3->4;default->-1;};return newMode>=0&&DivineAscendantSystem.cast(p,newMode);}
         if(mode==4||mode==5||mode==6){
             if(k<0||mode==6&&k!=4)return false;
             return OlympianAbilities.castSkill(p.level(),p,InteractionHand.MAIN_HAND,k,mode==5,mode==6).consumesAction();

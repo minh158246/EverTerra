@@ -15,4 +15,24 @@ for y in range(h):
   if tile in (11,13):a=min(255,int(a*1.18))
   raw[i:i+4]=bytes((k,k,k,a))
 def chunk(k,v):return struct.pack('!I',len(v))+k+v+struct.pack('!I',zlib.crc32(k+v)&0xffffffff)
-out=base/'chaos_origin_vfx.png';out.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',header)+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''));print(out,out.stat().st_size)
+# Re-author the 4096 atlas from the 2048 material base with fine independently
+# generated sub-pixel crystalline/nebular detail. Preserve alpha and UV layout.
+W,H=w*2,h*2;scan=bytearray();S=W*4+1
+for yy in range(H):
+ row=bytearray(S);sy=yy//2;stride0=sy*stride+1
+ for xx in range(W):
+  i=stride0+(xx//2)*4;k=raw[i];a=raw[i+3];tile=(yy//1024)*4+xx//1024
+  x=xx%1024;y=yy%1024
+  if a:
+   # Multi-octave deterministic cellular grain, delicate fractures and fine ridges;
+   # retain original macro alpha so zone edges and geometry remain legible.
+   hsh=(x*3+y*5+((x//23)^(y//19))*7+tile*11)&31
+   fine=((hsh&7)-3)
+   if tile in (8,10,13,14):
+    ridge=abs((x*5+y*3+((x//31)^(y//23))*19)%137-68)
+    k=max(0,min(255,k+fine+(14 if ridge<2 else -5 if ridge<7 else 0)))
+   else:k=max(0,min(255,k+fine))
+  k=round(k/4)*4;k=min(255,k);off=xx*4+1;row[off]=k;row[off+1]=k;row[off+2]=k;row[off+3]=a
+ scan.extend(row)
+out=base/'chaos_origin_vfx.png';head=struct.pack('!2I5B',W,H,8,6,0,0,0)
+out.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',head)+chunk(b'IDAT',zlib.compress(scan,9))+chunk(b'IEND',b''));print(out,W,H,out.stat().st_size)

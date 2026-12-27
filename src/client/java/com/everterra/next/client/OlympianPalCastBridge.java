@@ -102,6 +102,7 @@ public final class OlympianPalCastBridge {
         var e=world.getEntity(entityId);
         if(!(e instanceof Avatar avatar)||active(avatar)==null)return false;synchronized(AVATARS){return AVATARS.stream().anyMatch(ref->ref.get()==avatar);}
     }
+    public static void cancel(int id){CASTS.remove(id);}
     private static void touch(ClientLevel level){
         if(world!=level){world=level;CASTS.clear();}
     }
@@ -220,7 +221,7 @@ public final class OlympianPalCastBridge {
                 blend(a.torsoX,b.torsoX,t),blend(a.torsoY,b.torsoY,t),blend(a.torsoZ,b.torsoZ,t));
     }
     // All rotations in radians, independently authored for the weapon motifs.
-    private static Pose windup(int k,int mode){
+    private static Pose windup(int k,int mode){float[] g=AscendantPlayerGestures.get(k,mode,false);if(g!=null)return new Pose(g[0],g[1],g[2],g[3],g[4],g[5],g[7],g[6],0);
         return switch(k){
             case 0->switch(mode){
                 case 1->new Pose(-2.15f,.12f,.45f,-1.25f,-.5f,-.3f,-.12f,.30f,-.05f);

@@ -142,7 +142,7 @@ public final class OlympianRangedCombat {
         if (segmentLength >= .25) OlympianSpellVisualPayload.send(level, owner, shot.kind, 4,
                 from, hit.subtract(from), (float) segmentLength, 2);
         if (target != null) {
-            float damage = shot.kind == CHAOS ? 32f : 20f;
+            float damage = shot.kind == CHAOS ? 32f : 20f;if(shot.kind==CHAOS)DivineAscendantSystem.onMelee(owner,1);
             if (target.hurtServer(level, level.damageSources().indirectMagic(owner, owner), damage)
                     && owner.getMainHandItem() == shot.stack && isRanged(shot.stack)) {
                 if (shot.kind == CHAOS && target.isAlive())

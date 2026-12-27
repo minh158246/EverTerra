@@ -15,7 +15,7 @@ public final class OlympianWeaponAuras {
     private static final int GOLD=0xFFBB4A, BLUE=0x83DBFF, TEAL=0x44DAD2, RED=0xF44242, VIOLET=0xB35AFF, WHITE=0xFFFFE8;
     private OlympianWeaponAuras(){}
     public static void submit(PoseStack pose,SubmitNodeCollector nodes,int kind,float age,float height){
-        if(kind<0||kind>=5)return;
+        if(kind<2||kind>=5)return;
         nodes.submitCustomGeometry(pose,RenderTypes.lightning(),(p,v)->draw(p.pose(),v,kind,age,Math.max(.5f,height)));
     }
     private static Vec3 ring(double a,double r,double y){return new Vec3(Math.cos(a)*r,y,Math.sin(a)*r);}

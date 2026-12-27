@@ -26,12 +26,13 @@ public final class OlympianCastPoseClient {
     public static void register(){
         ClientPlayNetworking.registerGlobalReceiver(OlympianCastPosePayload.TYPE,(msg,ctx)->{
             ClientLevel l=ctx.client().level;if(l==null||!msg.valid())return;
-            touch(l);CASTS.put(msg.entity(),new Cast(msg,l.getGameTime()));OlympianPalCastBridge.receive(msg,l);
+            touch(l);CASTS.put(msg.entity(),new Cast(msg,l.getGameTime()));AionWeaponModel.cast(msg,l.getGameTime());ApeironWeaponModel.cast(msg,l.getGameTime());OlympianPalCastBridge.receive(msg,l);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc->{touch(mc.level);if(world!=null)CASTS.values().removeIf(c->world.getGameTime()-c.start>=c.p.duration());});
     }
+    public static void cancel(int id){CASTS.remove(id);OlympianPalCastBridge.cancel(id);AionWeaponModel.cancel(id);ApeironWeaponModel.cancel(id);}
     private static void touch(ClientLevel l){if(world!=l){world=l;CASTS.clear();}}
-    private static Pose windup(int k,int mode){
+    private static Pose windup(int k,int mode){float[] g=AscendantPlayerGestures.get(k,mode,false);if(g!=null)return new Pose(g[0],g[1],g[2],g[3],g[4],g[5],g[6],g[7],Math.max(-.15f,-g[0]*.09f),g[1]*30,g[2]*25);
         return switch(k){
             case 0 -> switch(mode){case 2->new Pose(-1.3f,.6f,.45f,-1.05f,-.55f,-.3f,.18f,.03f,.16f,20,12);case 3->new Pose(-2.45f,.14f,.24f,-2.20f,-.36f,-.22f,.12f,-.14f,.22f,10,4);case 4->new Pose(-1.3f,.32f,.36f,-1.13f,-.36f,-.32f,.06f,.08f,.1f,12,3);case 0->new Pose(-1.38f,.12f,.30f,-1.47f,-.41f,-.28f,.06f,-.06f,.14f,12,4);default->new Pose(-.8f,1.05f,.7f,-1.0f,-.4f,-.2f,.48f,.12f,.10f,55,26);};
             case 1 -> mode==1?new Pose(-1.9f,.34f,.34f,-1.85f,-.34f,-.35f,0,-.12f,.25f,7,10):new Pose(-1.05f,.75f,.22f,-.95f,-.5f,-.24f,.08f,-.06f,.10f,25,14);
@@ -40,7 +41,7 @@ public final class OlympianCastPoseClient {
             default -> NEUTRAL;
         };
     }
-    private static Pose release(int k,int mode){
+    private static Pose release(int k,int mode){float[] g=AscendantPlayerGestures.get(k,mode,true);if(g!=null)return new Pose(g[0],g[1],g[2],g[3],g[4],g[5],g[6],g[7],Math.max(-.15f,-g[0]*.09f),g[1]*30,g[2]*25);
         return switch(k){
             case 0 -> switch(mode){case 2->new Pose(-.8f,-.35f,-.28f,-1.2f,-.2f,-.12f,-.2f,-.04f,.0f,-20,-12);case 3->new Pose(-1.88f,.12f,.48f,-1.65f,-.42f,-.44f,.08f,-.04f,.17f,5,5);case 4->new Pose(-.75f,.10f,.25f,-1.08f,-.27f,-.18f,.03f,.12f,.02f,0,5);case 0->new Pose(-1.65f,.08f,.12f,-1.12f,-.41f,-.19f,.04f,.08f,.06f,0,0);default->new Pose(-1.35f,-1.1f,-.48f,-.65f,-.45f,-.15f,-.70f,.15f,-.10f,-58,-34);};
             case 1 -> mode==1?new Pose(-.95f,1.1f,.5f,-.95f,-1.1f,-.5f,0,.02f,.04f,35,20):new Pose(-1.6f,-.12f,.01f,-.72f,-.4f,-.12f,-.10f,.05f,-.10f,-12,0);

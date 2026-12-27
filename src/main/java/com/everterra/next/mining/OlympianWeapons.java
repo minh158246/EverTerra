@@ -53,6 +53,7 @@ public final class OlympianWeapons {
         OlympianRangedCombat.register();
         OlympianSpellVisualPayload.register();
         OlympianSeaControlPayload.register();
+        DivineAscendantSystem.register();AionSounds.register();
         OlympianUnderworldGate.register();
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out->{for(Item w:ALL)out.accept(w);});
     }
@@ -69,6 +70,7 @@ public final class OlympianWeapons {
             out.accept(Component.translatable(kind<2?"tooltip.everterra_next.olympian.mythic":"tooltip.everterra_next.olympian.legendary").withStyle(kind<2?ChatFormatting.RED:ChatFormatting.GOLD));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".lore").withStyle(ChatFormatting.GRAY));
             if(kind==1||kind==2)out.accept(Component.translatable("tooltip.everterra_next.olympian.ranged",kind==1?32:20).withStyle(ChatFormatting.AQUA));
+            if(kind<2){out.accept(Component.literal("V / B / R / Z / X — Skills; G — cycle pages").withStyle(ChatFormatting.AQUA));out.accept(Component.literal(kind==0?"Temporal Charge boosts power; no kills required.":"Primordial Instability rewards varied casts; no kills required.").withStyle(ChatFormatting.GRAY));return;}
             out.accept(Component.translatable("tooltip.everterra_next.olympian.cooldown_only").withStyle(ChatFormatting.AQUA));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".primary",Component.keybind("key.everterra_next.divine_primary"),OlympianAbilities.cooldown(kind,false)/20).withStyle(ChatFormatting.GOLD));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".alternate",Component.keybind("key.everterra_next.divine_alternate"),OlympianAbilities.cooldown(kind,true)/20).withStyle(ChatFormatting.LIGHT_PURPLE));

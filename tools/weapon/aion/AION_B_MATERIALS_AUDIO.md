@@ -1,0 +1,7 @@
+# Aion B material & sound revision
+
+The default Aion native mesh uses an original generated 256×256 grayscale material atlas, tinted by the palette of its articulated geometry. Each 64×64 tile has different brushed metal, ceramic, filigree, or energy engraving; no external texture. Source `tools/ore/aion_native_materials.py`, output `textures/item/aion_native_materials.png`. `AionMaterialPass.java` supports two native Minecraft render types: opaque entity cutout plating and translucent emissive energy/spectral geometry. It scopes the context only inside a held model submit callback; world-space skill geometry remains on its established debugQuads path.
+
+Twenty original non-musical procedural OGG cues cover each Aion ability's cast and impact. Mono 32 kHz, total ~266 kB; every OGG decoded successfully with FFmpeg. Source `tools/ore/aion_weapon_audio.py`, output `assets/everterra_next/sounds/aion/*.ogg`, registration class `AionSounds.java`, sound entries `tools/weapon/aion/aion_sound_entries.json`. No copyrighted music/audio assets or external samples. In-game audio playback/balance remains a separate runtime test; video frame-sampling recordings are silent.
+
+API preflight compiled the two standalone B classes against exact Preview89-A dependencies. This is not visual proof; actual B render screenshots and mechanic logs are required after integration. No Sodium claim, no unsupported shader effects.

@@ -203,6 +203,14 @@ final class BossCastChoreography {
             prep=q(-1.20,4.86,.27,1.43,4.35,-.28,-.64,P-.64,.39,.14,-.47,-.23,-.21,-.17);
             hit=q(-1.49,3.22,1.02,.72,3.43,1.44,.81,-.19,.24,.32,.53,.26,.23,.17);
         }
+        // Short multi-impact windows remain one connected phrase (no repeated neutral snap).
+        for(int beat=0;beat<hits.length-1;beat++){
+            double gap=hits[beat+1]-hits[beat];if(gap>30||f.tick()<hits[beat]||f.tick()>hits[beat+1])continue;
+            ChronosPose prev=clip.hit,nextPrep=clip.gather,nextHit=clip.hit;
+            if(clip.alternate&&(beat&1)==1)prev=q(-1.49,3.22,1.02,.72,3.43,1.44,.81,-.19,.24,.32,.53,.26,.23,.17);
+            if(clip.alternate&&((beat+1)&1)==1){nextPrep=q(-1.20,4.86,.27,1.43,4.35,-.28,-.64,P-.64,.39,.14,-.47,-.23,-.21,-.17);nextHit=q(-1.49,3.22,1.02,.72,3.43,1.44,.81,-.19,.24,.32,.53,.26,.23,.17);}
+            double u=(f.tick()-hits[beat])/gap;return u<.42?cm(prev,nextPrep,ease(u/.42)):cm(nextPrep,nextHit,ease((u-.42)/.58));
+        }
         if(delta<-lead)return base;
         if(delta<-lead*.38)return cm(base,prep,ease((delta+lead)/(lead*.62)));
         if(delta<0)return cm(prep,hit,ease((delta+lead*.38)/(lead*.38)));

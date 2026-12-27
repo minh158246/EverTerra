@@ -48,7 +48,15 @@ final class ChronosBossModel {
     private static void setRotation(Quaternionf[] q,String name,Quaternionf rotation){q[bone(name)].set(rotation);}
     private static Vector3f vec(Vec3 p,float s){return new Vector3f((float)p.x*s,(float)p.y*s,(float)p.z*s);}
     private static Quaternionf rotTo(Vector3f from,Vector3f to){if(to.lengthSquared()<.000001)return new Quaternionf();return new Quaternionf().rotationTo(new Vector3f(from).normalize(),new Vector3f(to).normalize());}
-    private static void jointArm(Quaternionf[] q,String side,int sign,Vec3 target,OlympusBossModels.ArmPose arms,boolean right){
+    /** Construct an oriented limb frame from the actual elbow plane. Unlike a shortest-arc rotation, this cannot spin 180 degrees when a forearm crosses the bind axis. */
+    private static Quaternionf orientedLink(Vector3f direction,Vector3f planeNormal,int sign){
+        Vector3f x=new Vector3f(direction).normalize().mul(sign);
+        Vector3f z=new Vector3f(planeNormal).normalize().mul(-sign);
+        Vector3f y=z.cross(x,new Vector3f()).normalize();
+        z=x.cross(y,new Vector3f()).normalize();
+        return new Quaternionf().setFromNormalized(new org.joml.Matrix3f().setColumn(0,x).setColumn(1,y).setColumn(2,z));
+    }
+    private static void jointArm(Quaternionf[] q,String side,int sign,Vec3 target,OlympusBossModels.ArmPose arms,boolean right,double cast){
         int upper=bone("upper_arm_"+side),lower=bone("forearm_"+side),hand=bone("hand_"+side);
         Vector3f origin=MESH.bones[upper].bind,aim=vec(target,1.27f).sub(origin);
         double l1=MESH.bones[lower].offset.length(),l2=MESH.bones[hand].offset.length();
@@ -60,13 +68,31 @@ final class ChronosBossModel {
         float height=(float)Math.sqrt(Math.max(0,l1*l1-along*along));
         Vector3f elbow=new Vector3f(aim).mul(along).fma(height,bend);
         Vector3f next=new Vector3f(aim).mul(length).sub(elbow),axis=new Vector3f(sign,0,0);
-        Quaternionf a=rotTo(axis,elbow),globalLower=rotTo(axis,next);
+                Quaternionf a=rotTo(axis,elbow),globalLower=rotTo(axis,next);
+        if(cast>0){
+                        // Keep the cast wrist comfortably in front of the shoulder instead
+            // of passing through the shoulder pivot and making the IK flip.
+            Vector3f ca=vec(target,1.27f).sub(origin);
+            float delta=ca.z-.46f;ca.z=.5f*(ca.z+.46f+(float)Math.sqrt(delta*delta+.06));
+            float cl=(float)Math.clamp(ca.length(),Math.abs(l1-l2)+.04,l1+l2-.045);ca.normalize();
+            Vector3f castBend=sign<0?new Vector3f(-.775f,-.530f,-.345f):new Vector3f(.931f,-.342f,-.131f);
+            castBend.fma(-castBend.dot(ca),ca).normalize();
+            float x=(float)((l1*l1-l2*l2+cl*cl)/(2*cl)),h=(float)Math.sqrt(Math.max(0,l1*l1-x*x));
+            Vector3f e=new Vector3f(ca).mul(x).fma(h,castBend),n=new Vector3f(ca).mul(cl).sub(e),plane=e.cross(n,new Vector3f());
+            a.slerp(orientedLink(e,plane,sign),(float)cast);globalLower.slerp(orientedLink(n,plane,sign),(float)cast);
+        }
         q[upper].set(a);q[lower].set(new Quaternionf(a).invert().mul(globalLower));
         // The wrist compensates the arm's bend, retaining the authored
         // upright scythe and following the old validated cast pose angles.
         Quaternionf wrist=new Quaternionf();
         if(right)wrist.rotateY((float)(arms.yaw()-Math.PI+.34)).rotateX((float)(arms.pitch()-.14)).rotateZ((float)(arms.roll()+.13));
-        else wrist.rotateX(.15f).rotateZ(sign*.20f);
+        else if(cast>0){
+            // Open-hand spellcasting: pronounce the wrist independently of elbow flex.
+            float extension=(float)Math.clamp((target.z-.55)*.65,-.55,.62);
+            float raise=(float)Math.clamp((target.y-4.0)*.42,-.55,.62);
+            Quaternionf spellWrist=new Quaternionf().rotateY((float)(-.40+extension*.92)).rotateX(.15f-raise*.78f).rotateZ(sign*(.20f+extension*.78f+raise*.24f));
+            wrist.rotateX(.15f).rotateZ(sign*.20f).slerp(spellWrist,(float)cast);
+        }else wrist.rotateX(.15f).rotateZ(sign*.20f);
         q[hand].set(new Quaternionf(globalLower).invert().mul(wrist));
     }
     static Rig rig(OlympusBossRenderer.Frame f,OlympusBossModels.ArmPose arms,OlympusBossModels.BodyPose body){
@@ -82,23 +108,31 @@ final class ChronosBossModel {
         }
         float walk=(float)(ease(clamp(f.speed()/.28))*body.footWeight()),wave=(float)Math.sin(f.walk());
         float crouch=(float)(body.crouch()+.35*f.transitionPulse());
+        boolean cast=!f.chaos()&&f.attack()>0&&com.everterra.next.boss.ChronosLaw.enabled(f.attack());
         pos[bone("pelvis")].y-=crouch;
         pos[bone("pelvis")].x+=wave*walk*.10f;
         rotate(q,"pelvis",0,-.12f*wave*walk,0);
         rotate(q,"spine",(float)(body.lean()*.70+.09*walk), (float)(body.turn()*.58), (float)(body.roll()*.65));
         rotate(q,"thorax",(float)(body.lean()*.30), (float)(body.turn()*.42), (float)(body.roll()*.35+.07*f.bank()));
-        rotate(q,"head",(float)body.head(),(float)(-body.turn()*.35),0);
+        if(cast){
+            rotate(q,"neck",(float)(body.head()*.34),(float)(-body.turn()*.12),(float)(-body.roll()*.14));
+            rotate(q,"head",(float)(body.head()*.66),(float)(-body.turn()*.23),(float)(-body.roll()*.08));
+            pos[bone("pelvis")].x+=(float)(body.roll()*.15);
+            pos[bone("pelvis")].z+=(float)(body.lean()*.12);
+        }else rotate(q,"head",(float)body.head(),(float)(-body.turn()*.35),0);
         rotate(q,"jaw",(float)(-.06*f.effort()),0,0);
         for(int side:new int[]{-1,1}){
             String s=side<0?"R":"L";float stride=wave*walk*side;
-            rotate(q,"thigh_"+s,-stride*.48f+.09f*crouch,0,0);
-            rotate(q,"shin_"+s,Math.max(0,stride)*.75f+crouch*.25f,0,0);
-            rotate(q,"foot_"+s,-Math.max(0,stride)*.35f,0,0);
+            float planted=cast?(float)(Math.abs(body.turn())*.13+Math.max(0,side*body.roll())*.30+Math.max(0,body.lean())*.11):0;
+            rotate(q,"thigh_"+s,-stride*.48f+.09f*crouch-planted*.30f,cast?(float)(side*body.turn()*.12):0,cast?(float)(side*planted*.30):0);
+            rotate(q,"shin_"+s,Math.max(0,stride)*.75f+crouch*.25f+planted*.57f,0,0);
+            rotate(q,"foot_"+s,-Math.max(0,stride)*.35f-planted*.27f,cast?(float)(side*body.turn()*.09):0,cast?(float)(-side*planted*.30):0);
             rotate(q,"robe_"+s,-stride*.20f,0,side*.035f);
             rotate(q,"cloak_"+s,(float)(.08*Math.sin(f.age()*.11+side)+walk*.16),0,side*.07f);
         }
         rotate(q,"mantle_hem",(float)(.07*Math.sin(f.age()*.09)+walk*.15),0,0);
-        jointArm(q,"R",-1,arms.right(),arms,true);jointArm(q,"L",1,arms.left(),arms,false);
+        double blend=cast?ease(clamp(f.tick()/8.))*ease(clamp((f.duration()-f.tick())/10.)):0;
+        jointArm(q,"R",-1,arms.right(),arms,true,blend);jointArm(q,"L",1,arms.left(),arms,false,blend);
         // Pauldrons counter part of the upper-arm rotation, maintaining
         // the shoulder armor silhouette instead of following a T-pose.
         q[bone("pauldron_R")].set(new Quaternionf(q[bone("upper_arm_R")]).invert().slerp(new Quaternionf(),.35f));

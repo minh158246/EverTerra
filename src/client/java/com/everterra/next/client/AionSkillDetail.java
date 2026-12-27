@@ -44,21 +44,7 @@ final class AionSkillDetail {
     /** Twelve Roman hour engravings and raised escapement tracks. Full major
      * clock only on the definitive time mechanisms; small skills use subsets. */
     private static void clock(Matrix4fc m,VertexConsumer v,Vec3 c,Vec3 u,Vec3 w,double r,double angle,int col,float op,boolean hours){
-        if(r<.15)return;Vec3 n=u.cross(w).normalize();double h=Math.max(.012,r*.012);
-        rail(m,v,c,u,w,r,r*.027,angle,TAU,col,op);
-        rail(m,v,c.add(n.scale(h*1.9)),u,w,r*.79,r*.016,-angle*.38,TAU,CHAMPAGNE,op*.91f);
-        int ticks=r<2.2?24:48;for(int k=0;k<ticks;k++){
-            double a=angle+k*TAU/ticks;Vec3 radial=u.scale(Math.cos(a)).add(w.scale(Math.sin(a))),tang=u.scale(-Math.sin(a)).add(w.scale(Math.cos(a)));
-            int perHour=ticks/12;boolean major=k%perHour==0;
-            Vec3 a0=c.add(radial.scale(r*(major?.84:.91))).add(n.scale(h*1.5)),a1=c.add(radial.scale(r*.98)).add(n.scale(h*1.5));
-            bar(m,v,a0,a1,r*(major?.012:.0055),major?GLEAM:col,op*(major?1:.83f));
-            if(hours&&major){Vec3 at=c.add(radial.scale(r*.68)).add(n.scale(h*1.6));numeral(m,v,at,tang,radial,r*.080,ROMAN[k/perHour],k%(perHour*3)==0?CHAMPAGNE:PEARL,op*.96f);}
-        }
-        for(int k=0;k<8;k++){
-            double a=angle+k*TAU/8;Vec3 radial=u.scale(Math.cos(a)).add(w.scale(Math.sin(a))),tang=u.scale(-Math.sin(a)).add(w.scale(Math.cos(a)));
-            Vec3 at=c.add(radial.scale(r*1.035));box(m,v,at,tang,radial,n,r*.034,r*.037,h*1.3,PEARL,op*.94f);
-            crystal(m,v,at.add(n.scale(h*1.65)),r*.023,r*.030,n,col,op);
-        }
+        AionClockwork.dial(m,v,c,u,w,r,angle,col,op,hours,false);
     }
     private static void chevron(Matrix4fc m,VertexConsumer v,Vec3 c,Vec3 dir,Vec3 side,double s,int col,float op){
         Vec3 point=c.add(dir.scale(s*.65)),l=c.subtract(dir.scale(s*.34)).add(side.scale(s*.41)),r=c.subtract(dir.scale(s*.34)).subtract(side.scale(s*.41));
@@ -133,7 +119,7 @@ final class AionSkillDetail {
             }
             case 6->{ // Step: paired narrow escapements, luminous transit lanes.
                 Vec3 at=c.add(0,1.06,0),end=at.add(d.scale(Math.min(r,9)*.75));double t=smooth(f/.36);
-                for(int k=0;k<2;k++){Vec3 p=k==0?at:end;double rr=(1.05+k*.16)*(.36+.64*t);clock(m,v,p.add(d.scale(.055)),side,Y,rr+.19,age*.09*(k==0?-1:1),k==0?AMETHYST:ICE,op*.89f,true);}
+                for(int k=0;k<2;k++){Vec3 p=k==0?at:end;double rr=(1.05+k*.16)*(.36+.64*t);AionClockwork.dial(m,v,p.add(d.scale(.055)),side,Y,rr+.19,age*.09*(k==0?-1:1),k==0?AMETHYST:ICE,op*.89f,true,true);}
                 for(int k=0;k<2;k++){Vec3 last=null;for(int j=0;j<=14;j++){double u=j/14.,q=u*TAU+age*.21+k*Math.PI;Vec3 p=at.lerp(end,u).add(side.scale(.24*Math.sin(q))).add(0,.18*Math.cos(q),0);if(last!=null)bar(m,v,last,p,.033,k==0?ICE:GLEAM,op*.93f);last=p;}}
             }
             case 7->{ // Future seam: jagged edges join a suspended delayed-impact frame.
@@ -151,7 +137,7 @@ final class AionSkillDetail {
             }
             case 9->{ // Absolute Time Zero: arrested temporal crown, four radial shattering beats.
                 double grow=smooth(f/.21),release=smooth((f-.71)/.29),rr=r*(.16+.84*grow),spin=Math.min(age,42)*.044;
-                if(release<.85){clock(m,v,base.add(0,.21,0),X,Z,rr*.96,spin,ICE,op*(float)(1-release*.78),true);
+                if(release<.85){clock(m,v,base.add(0,.21,0),X,Z,rr*.80,spin,ICE,op*(float)(1-release*.78),true);
                     // Existing twin shell meridians remain; avoid a redundant third heavy shell.
                     for(int k=0;k<8;k++){double q=k*TAU/8+spin;Vec3 at=point(base,X,Z,q,rr*.73).add(0,rr*.50,0),u=Y.cross(p(Math.cos(q),0,Math.sin(q))).normalize();double size=rr*.074;rail(m,v,at,u,Y,size,size*.06,spin,TAU,CHAMPAGNE,op*.80f);crystal(m,v,at,size*.35,size*.58,Y,ICE,op*.92f);}
                 }

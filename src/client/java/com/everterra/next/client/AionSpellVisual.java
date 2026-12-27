@@ -89,8 +89,8 @@ public final class AionSpellVisual {
         Vec3 base=c.add(0,.16,0);double expand=smooth(f/.23),breakup=smooth((f-.77)/.23);
         double radius=r*(.13+.87*expand),spin=Math.min(age,24)*.05;
         if(f<.89){
-            shell(m,v,base,radius,spin,BLUE,a*.85f*(1-(float)breakup),10);
-            shell(m,v,base,radius*.79,-spin*.72,CYAN,a*.58f*near*(1-(float)breakup),6);
+            AionClockwork.cage(m,v,base,radius,spin,CYAN,a*.94f*(1-(float)breakup),false);
+            // The old transparent duplicate shell is replaced by actual locking bars and hoops.
             // Raised engraved escutcheons are rendered by AionSkillDetail.
             for(int j=0;j<9;j++){
                 double q=j*2.399963,rr=radius*(.22+.5*((j*.618)%1)),y=.8+radius*(.15+.32*Math.sin(j*.66)*Math.sin(j*.66));
@@ -160,7 +160,7 @@ public final class AionSpellVisual {
         double height=AionConstructs.ageHeight(r,build,age);Vec3 hub=base.add(0,height,0);
         int color=f<.50?mix(CYAN,WHITE,f/.50):mix(BLUE,VIOLET,(f-.50)/.5);
         if(age<170){
-            bar(m,v,hub,point(hub,X,Z,spin*1.7,radius*.61),r*.016,WHITE,a*.94f);bar(m,v,hub,point(hub,X,Z,-spin*.83+.9,radius*.36),r*.026,CYAN,a*.94f);
+            // Three independent tapered chronometer hands supplied by AionClockwork.
             // Precision armillary orbit rails are now supplied by AionSkillDetail.
             AionConstructs.relic(m,v,hub,r*.145*(1-.53*end),r*.21*(1-.73*end),rot(Y,.09*Math.sin(age*.054),spin,0),spin,color,a*.91f*near,true);
             for(int k=0;k<8;k++){
@@ -189,7 +189,7 @@ public final class AionSpellVisual {
             Vec3 u=rot(X,.65+q*.16,spin+q,0),w=rot(Z,.65+q*.16,spin+q,0);
             arc(m,v,at.add(0,.74+q*.39,0),u,w,.75+q*.7,.083,.041,spin,TAU*.91,36,k%2==0?WHITE:VIOLET,a*.83f);
         }
-        for(int k=0;k<4;k++)dial(m,v,base.add(0,.3+k*.34,0),X,Z,r*(.26+.12*k)*(1-.49*rewind),spin*(k==1?-1:1)+k,CYAN,a*.74f,k==0);
+        for(int k=0;k<2;k++)AionClockwork.bevel(m,v,base.add(0,.67+k*.38,0),X,Z,r*(.29+.16*k)*(1-.49*rewind),Math.max(.035,r*.030),Math.max(.024,r*.022),spin*(k==1?-1:1)+k,TAU-.12,32,GOLD,a*.84f);
         if(f<.76)hourglass(m,v,base.add(0,2.0,0),.76,2.67,Math.PI*smooth(f/.30),spin,PALE,a*.89f);
         if(f>.67)shock(m,v,base,r*.82,(f-.67)/.33,VIOLET,a);
     }
@@ -249,11 +249,12 @@ public final class AionSpellVisual {
         Vec3 base=c.add(0,.1,0);double grow=smooth(f/.21),release=smooth((f-.71)/.29),rr=r*(.16+.84*grow);
         double spin=Math.min(age,42)*.044;
         if(release<.94){
-            shell(m,v,base,rr,spin,PALE,a*.93f*(1-(float)release),12);
-            shell(m,v,base,rr*.74,-spin,BLUE,a*.64f*near*(1-(float)release),8);
-            for(int i=0;i<3;i++){
-                Vec3 u=rot(X,.31+i*.45,spin*(i==1?-1:1)+i,0),w=rot(Z,.31+i*.45,spin*(i==1?-1:1)+i,0);
-                dial(m,v,base.add(0,rr*.42,0),u,w,rr*(.40+i*.14),spin*(i+1),i==1?BLUE:CYAN,a*.71f*near,false);
+            AionClockwork.cage(m,v,base,rr,spin,PALE,a*.94f*(1-(float)release),true);
+            // A separate nested mechanical crown is already contained in the ultimate cage.
+            for(int i=0;i<2;i++){
+                Vec3 u=rot(X,.31+i*.65,spin*(i==1?-1:1)+i,0),w=rot(Z,.31+i*.65,spin*(i==1?-1:1)+i,0);
+                if(i==0)AionClockwork.dial(m,v,base.add(0,rr*.42,0),u,w,rr*.40,spin,CYAN,a*.84f*near,true,false);
+                else {Vec3 hub=base.add(0,rr*.42,0);AionClockwork.bevel(m,v,hub,u,w,rr*.54,rr*.035,rr*.018,-spin,TAU,48,GOLD,a*.78f*near);arc(m,v,hub,u,w,rr*.524,rr*.009,rr*.006,spin,TAU,48,BLUE,a*.92f*near);}
             }
             for(int k=0;k<18;k++){double q=k*TAU/18+spin,rad=rr*(.26+.50*((k*.618)%1)),h=rr*(.12+.27*Math.sin(k*.85)*Math.sin(k*.85));
                 Vec3 at=point(base,X,Z,q,rad).add(0,h,0);

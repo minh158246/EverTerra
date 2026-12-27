@@ -23,7 +23,9 @@
     "FrostDamageMixin",
     "JadeBowMixin",
     "KunlunClimateSamplerMixin",
-    "KunlunRandomStateMixin"
+    "KunlunRandomStateMixin",
+    "MoonhunterArrowMixin",
+    "OlympianCestusTargetingMixin"
   ],
   "client": [
     "CreateWorldPacksMixin",

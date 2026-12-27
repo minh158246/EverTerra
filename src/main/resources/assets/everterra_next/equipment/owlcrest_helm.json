@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "everterra_next:owlcrest_helm"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "everterra_next:owlcrest_helm"
+      }
+    ]
+  }
+}

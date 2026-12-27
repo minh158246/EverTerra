@@ -98,6 +98,24 @@
           "name": "everterra_next:dawn_seal"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "everterra_next:apollo_emblem"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "everterra_next:hermes_emblem"
+        }
+      ]
     }
   ]
 }

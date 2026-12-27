@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "TCT",
+    "TIT"
+  ],
+  "key": {
+    "T": "minecraft:terracotta",
+    "C": "everterra_next:aether_crystal",
+    "I": "everterra_next:divine_ichor",
+    "E": "everterra_next:pandora_emblem"
+  },
+  "result": {
+    "id": "everterra_next:pandoras_pithos",
+    "count": 1
+  }
+}

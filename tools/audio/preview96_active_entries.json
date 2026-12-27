@@ -1,0 +1,66 @@
+{
+  "active96.lyre.renewal": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/lyre_renewal",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.chalice.revelry": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/chalice_revelry",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.pithos.open": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/pithos_open",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.pithos.blessing": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/pithos_blessing",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.pithos.curse": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/pithos_curse",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.spindle.mark": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/spindle_mark",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.spindle.return": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/spindle_return",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "active96.spindle.expire": {
+    "sounds": [
+      {
+        "name": "everterra_next:active96/spindle_expire",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

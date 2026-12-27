@@ -1,0 +1,26 @@
+{
+  "armor.owl_guard": {
+    "sounds": [
+      {
+        "name": "everterra_next:armor/owl_guard",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "armor.war_momentum": {
+    "sounds": [
+      {
+        "name": "everterra_next:armor/war_momentum",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "armor.talaria_glide": {
+    "sounds": [
+      {
+        "name": "everterra_next:armor/talaria_glide",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

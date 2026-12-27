@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "everterra_next:warborn_plate"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "everterra_next:warborn_plate"
+      }
+    ]
+  }
+}

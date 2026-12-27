@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AA ",
+    "ELC",
+    " I "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "L": "minecraft:leather",
+    "C": "everterra_next:aether_crystal",
+    "I": "everterra_next:divine_ichor",
+    "E": "everterra_next:hephaestus_emblem"
+  },
+  "result": {
+    "id": "everterra_next:forgeheart_gauntlet",
+    "count": 1
+  }
+}

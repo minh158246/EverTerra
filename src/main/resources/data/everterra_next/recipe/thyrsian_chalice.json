@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GEG",
+    " C ",
+    " A "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "C": "everterra_next:aether_crystal",
+    "A": "everterra_next:adamant_ingot",
+    "E": "everterra_next:dionysus_emblem"
+  },
+  "result": {
+    "id": "everterra_next:thyrsian_chalice",
+    "count": 1
+  }
+}

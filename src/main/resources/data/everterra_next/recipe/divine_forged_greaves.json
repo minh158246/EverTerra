@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AEA",
+    "D I",
+    "A A"
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "D": "minecraft:diamond_leggings",
+    "I": "everterra_next:divine_ichor",
+    "E": "everterra_next:hephaestus_emblem"
+  },
+  "result": {
+    "id": "everterra_next:divine_forged_greaves",
+    "count": 1
+  }
+}

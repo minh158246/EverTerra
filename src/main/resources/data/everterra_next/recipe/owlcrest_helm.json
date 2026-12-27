@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AEA",
+    "ADA",
+    " C "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "D": "minecraft:diamond_helmet",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:athena_emblem"
+  },
+  "result": {
+    "id": "everterra_next:owlcrest_helm",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "EAC",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "A": "everterra_next:adamant_ingot",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:ananke_emblem"
+  },
+  "result": {
+    "id": "everterra_next:fatebound_spindle",
+    "count": 1
+  }
+}

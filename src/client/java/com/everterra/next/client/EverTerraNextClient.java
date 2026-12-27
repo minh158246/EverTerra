@@ -58,6 +58,8 @@ public final class EverTerraNextClient implements ClientModInitializer {
         OlympianPoseidonRebornVisual.register();
         OlympianEarthquakeVisual.register();
         OlympianSpellVisuals.register();
+        OlympianActive96Visual.register();
+        OlympianArmor96Client.register();
         OlympianSeaControlClient.register();
         PenglaiAuraVisuals.register();
         AquaticCurrentClient.register();

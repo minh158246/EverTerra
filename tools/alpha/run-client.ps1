@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','olympus','olympian-weapons','legendary94','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
+    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','olympus','olympian-weapons','legendary94','olympian96','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run,
     [ValidateSet('default','vulkan','opengl')][string]$Backend = 'default',
     [switch]$LimitStartup,
@@ -17,6 +17,7 @@ param(
     [switch]$OlympianCosmicCloseAudit,
     [switch]$OlympianAstralAudit,
     [switch]$LegendaryStormCrownOnly,
+    [switch]$Olympian96AfterTrinkets,
     [switch]$HeadOnly,
     [switch]$BossVisualQuick,
     [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossTrackMotion,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
@@ -100,6 +101,7 @@ if ($Profile -eq 'kunlun') { $testSource = "$PSScriptRoot/kunlun/AlphaClientTest
 if ($Profile -eq 'olympus') { $testSource = "$PSScriptRoot/olympus/AlphaClientTest.java" }
 if ($Profile -eq 'olympian-weapons') { $testSource = "$PSScriptRoot/olympian-weapons/AlphaClientTest.java" }
 if ($Profile -eq 'legendary94') { $testSource = "$PSScriptRoot/legendary94/AlphaClientTest.java" }
+if ($Profile -eq 'olympian96') { $testSource = "$PSScriptRoot/olympian96/AlphaClientTest.java" }
 if ($Profile -eq 'olympus-bosses') { $testSource = "$PSScriptRoot/olympus-bosses/AlphaClientTest.java" }
 if ($Profile -eq 'olympus-bosses' -and ($BossPlaytest -or $BossTemplePlaytest)) { $testSource = "$PSScriptRoot/olympus-boss-playtest/AlphaClientTest.java" }
 if ($Profile -eq 'olympus-boss-ritual') { $testSource = "$PSScriptRoot/olympus-boss-ritual/AlphaClientTest.java" }
@@ -121,7 +123,8 @@ if ($Profile -eq 'relic-models') { $testSource = "$PSScriptRoot/relic-models/Alp
 if ($Profile -eq 'relic-motion') { $testSource = "$PSScriptRoot/relic-motion/AlphaClientTest.java" }
 if ($Profile -like 'basin*') { $testSource = "$PSScriptRoot/basin/AlphaClientTest.java" }
 $compileClasspath = $launch.classpath
-if ($Profile -eq 'legendary94') { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
+if ($Profile -in @('legendary94','olympian96')) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
+if ($Profile -eq 'olympian96') { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 if ($Profile -in @('jade-crafting','stormvein','stormvein-density','showcase-items','lightning','relic-buffs','trinket-slots','regional-relics')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 @('-cp', $compileClasspath, '-d', "$dir/test-classes", $testSource) |
     ForEach-Object { & $quote $_ } | Set-Content -LiteralPath "$dir/compile.args" -Encoding utf8NoBOM
@@ -138,7 +141,7 @@ $deps = ($launch.classpath.Split(';') | Where-Object {
     $_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"
 }) -join ';'
 $arguments = @($launch.jvm) + @(
-    $(if ($Profile -in @('olympus-bosses','legendary94') -or $OlympianAscensionAudit -or $OlympianQuakeAudit -or $OlympianNoChargeAudit -or $OlympianMythicReworkAudit -or $OlympianCosmicAudit -or $OlympianCosmicCloseAudit -or $OlympianAstralAudit) { '-Xmx2G' } else { '-Xmx3G' }), '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=everterra_alpha_client_test',
+    $(if ($Profile -in @('olympus-bosses','legendary94','olympian96') -or $OlympianAscensionAudit -or $OlympianQuakeAudit -or $OlympianNoChargeAudit -or $OlympianMythicReworkAudit -or $OlympianCosmicAudit -or $OlympianCosmicCloseAudit -or $OlympianAstralAudit) { '-Xmx2G' } else { '-Xmx3G' }), '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=everterra_alpha_client_test',
     "-Deverterra.alpha.profile=$Profile", '-Deverterra.freshwater.trace=true', '-Deverterra.kunlun.trace=true',
     "-XX:ErrorFile=$dir/hs_err_pid%p.log", "-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg", '-Dfabric.dli.env=client',
     '-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient'
@@ -148,8 +151,9 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 }
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
-if ($Profile -eq 'legendary94') { $arguments += '-Deverterra.alpha.lightweightStatues=true' }
+if ($Profile -in @('legendary94','olympian96')) { $arguments += '-Deverterra.alpha.lightweightStatues=true' }
 if ($LegendaryStormCrownOnly) { $arguments += '-Deverterra.legendary95.stormOnly=true' }
+if ($Olympian96AfterTrinkets) { $arguments += '-Deverterra.olympian96.afterTrinkets=true' }
 if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossCastMotion) { $arguments += '-Deverterra.alpha.bossCastMotion=true' }
 if ($BossReferenceDay) { $arguments += '-Deverterra.alpha.bossReferenceDay=true' }
@@ -188,7 +192,7 @@ $arguments += @('-cp', $deps, $launch.main) + @($launch.args) + @(
 if ($Backend -ne 'default') { $arguments += @('--graphicsBackend', $Backend) }
 $arguments | ForEach-Object { & $quote $_ } | Set-Content -LiteralPath "$dir/client.args" -Encoding utf8NoBOM
 $process = Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
-$timeoutMs=if ($Profile -in @('olympus','olympian-weapons','legendary94','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
+$timeoutMs=if ($Profile -in @('olympus','olympian-weapons','legendary94','olympian96','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
     $process.Kill()
     throw "Client exceeded configured test timeout. See $dir/logs/latest.log"
 }

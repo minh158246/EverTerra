@@ -1,0 +1,58 @@
+{
+  "active96.lyre.renewal": {
+    "duration": 1.47,
+    "peak_dbfs": -6.24,
+    "rms_dbfs": -19.54,
+    "hash": "b1a8b6cb95e4d0b94378dd88157ede401460157f0fc88f2e57793131a32bfb82",
+    "bytes": 13977
+  },
+  "active96.chalice.revelry": {
+    "duration": 1.12,
+    "peak_dbfs": -9.41,
+    "rms_dbfs": -19.62,
+    "hash": "6bc9e796eb11aafd0051f8664bbe1610f2a94a3d3d45bebd699282a2eacb69bd",
+    "bytes": 14064
+  },
+  "active96.pithos.open": {
+    "duration": 0.486,
+    "peak_dbfs": -7.43,
+    "rms_dbfs": -19.54,
+    "hash": "9b7703ecbcb0d1637bdfc0ccacbf8ba076325761a258214949d731f1f5656c90",
+    "bytes": 9005
+  },
+  "active96.pithos.blessing": {
+    "duration": 1.02,
+    "peak_dbfs": -6.8,
+    "rms_dbfs": -19.55,
+    "hash": "486ddb50ca52e27244819afa618478385ec5895e2a8176dc1468abe8974e6f96",
+    "bytes": 13830
+  },
+  "active96.pithos.curse": {
+    "duration": 1.19,
+    "peak_dbfs": -9.82,
+    "rms_dbfs": -19.56,
+    "hash": "d84a8e6616d61635f7cb865d513463020314148d640b5ba38553f41c68d2d5ac",
+    "bytes": 14561
+  },
+  "active96.spindle.mark": {
+    "duration": 0.856,
+    "peak_dbfs": -10.02,
+    "rms_dbfs": -19.53,
+    "hash": "4cdb0163b97c59411763565f44871b22ce5890584386ccd677382c67212206a6",
+    "bytes": 11956
+  },
+  "active96.spindle.return": {
+    "duration": 0.906,
+    "peak_dbfs": -7.76,
+    "rms_dbfs": -19.52,
+    "hash": "2df47b896b8661a2421e189fffae687f15539f941cb0c2cecb7f40e75e0bd1e0",
+    "bytes": 12402
+  },
+  "active96.spindle.expire": {
+    "duration": 0.606,
+    "peak_dbfs": -7.77,
+    "rms_dbfs": -19.5,
+    "hash": "9d209777b9dd44033097233765bad739c29748c3800593e4ea26288c1295b7ab",
+    "bytes": 9793
+  }
+}

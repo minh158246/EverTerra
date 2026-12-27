@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "everterra_next:jade_ring",
-    "everterra_next:frostcore_ring"
+    "everterra_next:frostcore_ring",
+    "everterra_next:sovereign_signet",
+    "everterra_next:harvest_ring"
   ]
 }

@@ -98,6 +98,24 @@
           "name": "everterra_next:oath_seal"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "everterra_next:athena_emblem"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "everterra_next:athena_emblem"
+        }
+      ]
     }
   ]
 }

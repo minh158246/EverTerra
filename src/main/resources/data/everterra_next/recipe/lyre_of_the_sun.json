@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "SES",
+    " C "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "S": "minecraft:string",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:apollo_emblem"
+  },
+  "result": {
+    "id": "everterra_next:lyre_of_the_sun",
+    "count": 1
+  }
+}

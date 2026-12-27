@@ -50,6 +50,11 @@ public class EverTerraNext implements ModInitializer {
         com.everterra.next.worldgen.KunlunWorld.register(); com.everterra.next.worldgen.PenglaiWorld.register(); com.everterra.next.worldgen.MythicFrontierWorld.register(); com.everterra.next.worldgen.OlympusTemples.register(); com.everterra.next.worldgen.MythicStructureLocate.register(); com.everterra.next.mining.OlympianStatues.register(); com.everterra.next.mining.OlympianMaterials.register(); com.everterra.next.mining.OlympianWeapons.register();
         com.everterra.next.worldgen.KunlunNephriteFilter.register();
         com.everterra.next.boss.OlympusBosses.register();
+        com.everterra.next.mining.OlympianAuxiliaryMaterials96.register();
+        com.everterra.next.mining.Moonhunter96.register();
+        com.everterra.next.mining.OlympianArmor96.register();
+        com.everterra.next.mining.OlympianAccessories96.register();
+        com.everterra.next.mining.OlympianActive96.register();
         FreshwaterSurveyCommand.register();
         FreshwaterWorldFeature.register();
         AquaticCurrentPayload.register();

@@ -1,0 +1,26 @@
+{
+  "moonhunter.loose": {
+    "sounds": [
+      {
+        "name": "everterra_next:moonhunter/loose",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "moonhunter.mark": {
+    "sounds": [
+      {
+        "name": "everterra_next:moonhunter/mark",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "moonhunter.pursuit": {
+    "sounds": [
+      {
+        "name": "everterra_next:moonhunter/pursuit",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

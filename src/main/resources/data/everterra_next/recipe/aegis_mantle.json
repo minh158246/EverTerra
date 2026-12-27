@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WAW",
+    "CEC",
+    "W W"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "A": "everterra_next:adamant_ingot",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:athena_emblem"
+  },
+  "result": {
+    "id": "everterra_next:aegis_mantle",
+    "count": 1
+  }
+}

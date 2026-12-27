@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "WEC",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "W": "minecraft:wheat",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:demeter_emblem"
+  },
+  "result": {
+    "id": "everterra_next:harvest_ring",
+    "count": 1
+  }
+}

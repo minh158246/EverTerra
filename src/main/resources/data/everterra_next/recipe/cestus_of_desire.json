@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLG",
+    " E ",
+    "CLS"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "L": "minecraft:leather",
+    "G": "minecraft:gold_ingot",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:aphrodite_emblem"
+  },
+  "result": {
+    "id": "everterra_next:cestus_of_desire",
+    "count": 1
+  }
+}

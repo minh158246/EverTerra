@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "AEC",
+    " G "
+  ],
+  "key": {
+    "A": "everterra_next:adamant_ingot",
+    "G": "minecraft:gold_ingot",
+    "C": "everterra_next:aether_crystal",
+    "E": "everterra_next:hera_emblem"
+  },
+  "result": {
+    "id": "everterra_next:sovereign_signet",
+    "count": 1
+  }
+}

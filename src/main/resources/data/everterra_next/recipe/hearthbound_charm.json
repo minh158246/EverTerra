@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "GEG",
+    " B "
+  ],
+  "key": {
+    "C": "everterra_next:aether_crystal",
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:blaze_powder",
+    "E": "everterra_next:hestia_emblem"
+  },
+  "result": {
+    "id": "everterra_next:hearthbound_charm",
+    "count": 1
+  }
+}

@@ -159,8 +159,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
             waitServer(c,server,22);
             server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setItemSlot(EquipmentSlot.FEET,new ItemStack(OlympianArmor96.TALARIA));p.setHealth(p.getMaxHealth());return true;});
             waitServer(c,server,10);
-            float bootFall=server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();p.setHealth(p.getMaxHealth());float before=p.getHealth();check(p.hurtServer(l,l.damageSources().fall(),8f),"Boot fall not accepted");return before-p.getHealth();});
-            check(bootFall>0&&bootFall<=bareFall*.49f,"60% Hermes fall protection failed bare="+bareFall+" boot="+bootFall);
+            float bootFall=server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();p.setHealth(p.getMaxHealth());float before=p.getHealth();check(!p.hurtServer(l,l.damageSources().fall(),8f),"Boot fall was not canceled");return before-p.getHealth();});
+            check(bareFall>0&&Math.abs(bootFall)<.0001,"Full Hermes fall immunity failed bare="+bareFall+" boot="+bootFall);
             System.out.println("HERMES98 FALL PASS bare="+bareFall+" boots="+bootFall);
             playerPos(server,.5,280,-22.5);
             c.waitTicks(12);
@@ -192,19 +192,40 @@ public final class AlphaClientTest implements FabricClientGameTest {
                 check(guard.accepted&&guard.before==100&&guard.after==65&&guard.cooldown>=295&&guard.loss>0,"Untouchable Traveler guard failed "+guard);
                 System.out.println("HERMES98 GUARD PASS "+guard+" maxSpeed="+high+" slowdown="+shortened);
                 waitMomentum(c,server,100);
-                // Sprint-jump, glide automatically in the descending portion. No crouch key.
-                c.getInput().holdKeyFor(o->o.keyJump,2);
-                int glide=0;
-                for(int i=0;i<24;i++){glide=server.computeOnServer(s->{var p=s.overworld().players().getFirst();check(!p.getAbilities().flying,"Hermes granted actual flight");return OlympianArmor98ForgeHermes.glideRemaining(p);});if(glide>0)break;c.waitTicks(2);}
-                check(glide>0&&glide<=30,"Real sprint-jump did not activate bounded glide");
-                shot(c,dir.resolve("hermes-real-glide.png"));
-                film(c,dir,"hermes-glide",0,14,1);
-                System.out.println("HERMES98 GLIDE PASS remaining="+glide);
             }finally{c.getInput().releaseKey(o->o.keyJump);c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+            playerPos(server,.5,280,-22.5);c.waitTicks(10);
+            check(server.computeOnServer(s->OlympianArmor98ForgeHermes.hasTalariaFlight(s.overworld().players().getFirst())),"Talaria did not grant mayfly");
+            c.waitFor(mc->mc.player!=null&&mc.player.getAbilities().mayfly,150);
+            c.getInput().holdKeyFor(o->o.keyJump,1);c.waitTicks(2);c.getInput().holdKeyFor(o->o.keyJump,1);
+            c.waitFor(mc->mc.player!=null&&mc.player.getAbilities().flying,160);
+            waitServer(c,server,6);
+            check(server.computeOnServer(sv->OlympianArmor98ForgeHermes.isTalariaFlying(sv.overworld().players().getFirst())),"Server did not accept native Skywalk");
+            c.getInput().holdKeyFor(o->o.keyJump,25);c.waitTicks(5);
+            double y0=server.computeOnServer(sv->sv.overworld().players().getFirst().getY());
+            check(y0>282,"Skywalk ascent failed");
+            var start=server.computeOnServer(sv->sv.overworld().players().getFirst().position());
+            view(c,CameraType.THIRD_PERSON_BACK);c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+            try{film(c,dir,"hermes-skywalk-back",0,16,2);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+            var end=server.computeOnServer(sv->sv.overworld().players().getFirst().position());
+            check(end.horizontalDistanceSqr()>0&&end.distanceToSqr(start)>4&&Math.abs(end.y-y0)<2,"Skywalk failed sustained horizontal movement");
+            view(c,CameraType.THIRD_PERSON_FRONT);c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);try{film(c,dir,"hermes-skywalk-front",0,12,2);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+            check(c.computeOnClient(mc->com.everterra.next.client.OlympianSkywalkClient.frames())>0,"Live foot aura missing");
+            check(c.computeOnClient(mc->com.everterra.next.client.OlympianSkywalkClient.poseFrames())>0,"Walking pose missing");
+            c.getInput().holdKeyFor(o->o.keyShift,12);c.waitTicks(5);
+            check(server.computeOnServer(sv->sv.overworld().players().getFirst().getY())<y0-.5,"Skywalk descent failed");
+            shot(c,dir.resolve("hermes-skywalk.png"));
+            System.out.println("HERMES99 SKYWALK PASS native flight, fall immunity, horizontal run, ascension/descent, aura and walking pose");
             server.computeOnServer(s->{var p=s.overworld().players().getFirst();p.setItemSlot(EquipmentSlot.FEET,ItemStack.EMPTY);return true;});
             waitServer(c,server,8);
-            check(server.computeOnServer(s->{var p=s.overworld().players().getFirst();return OlympianArmor98ForgeHermes.momentum(p)==0&&OlympianArmor98ForgeHermes.glideRemaining(p)==0&&Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-baseline)<.003;}),"Hermes passive state or speed persisted on unequip");
-            System.out.println("ALPHA PASS FORGE98 HERMES98 actual heat, durability, thermal, repair, fall, sprint, slowness, guard, glide, cleanup");
+            check(server.computeOnServer(s->{var p=s.overworld().players().getFirst();return OlympianArmor98ForgeHermes.momentum(p)==0&&!p.getAbilities().mayfly&&!p.getAbilities().flying&&Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-baseline)<.003;}),"Hermes passive state or speed persisted on unequip");
+            // Existing external flight permission belongs to the other source, not our boots.
+            server.computeOnServer(sv->{var p=sv.overworld().players().getFirst();p.getAbilities().mayfly=true;p.onUpdateAbilities();p.setItemSlot(EquipmentSlot.FEET,new ItemStack(OlympianArmor96.TALARIA));return true;});
+            waitServer(c,server,8);
+            server.computeOnServer(sv->{var p=sv.overworld().players().getFirst();p.setItemSlot(EquipmentSlot.FEET,ItemStack.EMPTY);return true;});
+            waitServer(c,server,8);
+            check(server.computeOnServer(sv->sv.overworld().players().getFirst().getAbilities().mayfly),"Pre-existing flight permission incorrectly revoked");
+            server.computeOnServer(sv->{var p=sv.overworld().players().getFirst();p.getAbilities().mayfly=false;p.getAbilities().flying=false;p.onUpdateAbilities();return true;});
+            System.out.println("ALPHA PASS FORGE98 HERMES99 actual heat, durability, thermal, repair, full fall immunity, sprint, slowness, guard, Skywalk, flight lease cleanup");
         }
     }
 }

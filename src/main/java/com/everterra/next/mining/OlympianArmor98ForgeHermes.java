@@ -2,6 +2,10 @@ package com.everterra.next.mining;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -34,25 +38,26 @@ import java.nio.file.Path;
 import java.util.*;
 
 /** Passive-only divine forge greaves and Hermes boots. Server gameplay state is
- * bound to a live, actually equipped wearer; never changes flight abilities. */
+ * bound to a live, actually equipped wearer. Talaria owns only its own Skywalk lease. */
 public final class OlympianArmor98ForgeHermes {
     private static final Logger LOG=LoggerFactory.getLogger("everterra_next/forge_hermes");
     private static final Identifier FORGE_KB=id("forge98_knockback"),HERMES_SPEED=id("hermes98_speed");
     public static final int MAX_HEAT=5,MAX_MOMENTUM=100;
     private static final Map<ServerPlayer,State> STATES=new WeakHashMap<>();
+    private static final AttachmentType<Boolean> SKYWALK_LEASE=AttachmentRegistry.createPersistent(id("talaria99_skywalk_lease"),Codec.BOOL);
     private static final EquipmentSlot[] REPAIR_SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET,EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND};
     private static boolean registered;
     private static final class State {
         ServerLevel level;
         float heatProgress,combatHeat,momentum;
-        int heat,glide;
+        int heat;
         long heatAt=-2000,combatAt=-2000,nextHeat=-2000,nextThermal=-2000,nextRepair=-2000,nextTempered=-2000,temperedUntil=-2000,nextTraveler=-2000,travelerUntil=-2000,lastSprint=-2000;
         Vec3 lastPosition;
-        boolean lastOnGround,armedJump,glidedThisAir,jumpWasPressed;
+
         double speedBonus;
         State(ServerLevel level){this.level=level;}
         void clearForge(){heat=0;heatProgress=0;combatHeat=0;heatAt=-2000;combatAt=-2000;temperedUntil=-2000;}
-        void clearHermes(){momentum=0;glide=0;lastPosition=null;lastOnGround=false;jumpWasPressed=false;armedJump=false;glidedThisAir=false;speedBonus=0;travelerUntil=-2000;lastSprint=-2000;}
+        void clearHermes(){momentum=0;lastPosition=null;speedBonus=0;travelerUntil=-2000;lastSprint=-2000;}
     }
     /** Server-local config. Limits prevent bypassing normal movement, damage or resource caps. */
     public static final class Tuning {
@@ -67,9 +72,9 @@ public final class OlympianArmor98ForgeHermes {
         public double sprintMomentumPerBlock=6.0,maxMomentumPerTick=2.2,momentumDecayPerTick=1.25;
         public int momentumDecayDelayTicks=8;
         public double speedTier0=.10,speedTier25=.20,speedTier50=.30,speedTier75=.40,speedTier100=.50;
-        public double fallReduction=.60,slownessDurationReduction=.30,travelerReduction=.35,travelerCost=35,glideCostPerTick=1.2;
-        public int travelerCooldownTicks=300,glideDurationTicks=30;
-        public double highMomentumAirControl=.018,glideForwardControl=.045,maxAirSpeed=.58;
+        public double slownessDurationReduction=.30,travelerReduction=.35,travelerCost=35;
+        public int travelerCooldownTicks=300;
+        public double highMomentumAirControl=.018,maxAirSpeed=.58;
     }
     private static Tuning tuning=new Tuning();
     private OlympianArmor98ForgeHermes(){}
@@ -95,20 +100,64 @@ public final class OlympianArmor98ForgeHermes {
         c.forgeKnockbackResistance=limit(c.forgeKnockbackResistance,.20,0,.30);c.environmentExplosionReduction=limit(c.environmentExplosionReduction,.25,0,.35);c.temperedPhysicalReduction=limit(c.temperedPhysicalReduction,.15,0,.25);c.temperedHeavyHit=limit(c.temperedHeavyHit,10,5,50);c.temperedDurationTicks=limit(c.temperedDurationTicks,20,160);c.temperedCooldownTicks=limit(c.temperedCooldownTicks,160,2400);
         c.sprintMomentumPerBlock=limit(c.sprintMomentumPerBlock,6,1,10);c.maxMomentumPerTick=limit(c.maxMomentumPerTick,2.2,.5,3);c.momentumDecayPerTick=limit(c.momentumDecayPerTick,1.25,.5,4);c.momentumDecayDelayTicks=limit(c.momentumDecayDelayTicks,0,40);
         c.speedTier0=limit(c.speedTier0,.10,0,.20);c.speedTier25=limit(c.speedTier25,.20,c.speedTier0,.30);c.speedTier50=limit(c.speedTier50,.30,c.speedTier25,.40);c.speedTier75=limit(c.speedTier75,.40,c.speedTier50,.50);c.speedTier100=limit(c.speedTier100,.50,c.speedTier75,.55);
-        c.fallReduction=limit(c.fallReduction,.60,0,.65);c.slownessDurationReduction=limit(c.slownessDurationReduction,.30,0,.40);c.travelerReduction=limit(c.travelerReduction,.35,0,.45);c.travelerCost=limit(c.travelerCost,35,25,75);c.glideCostPerTick=limit(c.glideCostPerTick,1.2,.8,4);
-        c.travelerCooldownTicks=limit(c.travelerCooldownTicks,200,1200);c.glideDurationTicks=limit(c.glideDurationTicks,8,30);
-        c.highMomentumAirControl=limit(c.highMomentumAirControl,.018,0,.025);c.glideForwardControl=limit(c.glideForwardControl,.045,0,.06);c.maxAirSpeed=limit(c.maxAirSpeed,.58,.25,.65);
+        c.slownessDurationReduction=limit(c.slownessDurationReduction,.30,0,.40);c.travelerReduction=limit(c.travelerReduction,.35,0,.45);c.travelerCost=limit(c.travelerCost,35,25,75);
+        c.travelerCooldownTicks=limit(c.travelerCooldownTicks,200,1200);
+        c.highMomentumAirControl=limit(c.highMomentumAirControl,.018,0,.025);c.maxAirSpeed=limit(c.maxAirSpeed,.58,.25,.65);
     }
     public static void register(){
         if(registered)return;registered=true;readTuning();
         ServerTickEvents.END_LEVEL_TICK.register(OlympianArmor98ForgeHermes::tick);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(OlympianArmor98ForgeHermes::afterDamage);
         ServerLivingEntityEvents.AFTER_DEATH.register(OlympianArmor98ForgeHermes::afterDeath);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,source,amount)->
+            !(entity instanceof ServerPlayer p&&isFallImmune(p,source)));
+        ServerPlayerEvents.JOIN.register(p->reconcileSkywalk(p,true));
+        ServerPlayerEvents.LEAVE.register(p->{releaseSkywalk(p,false);STATES.remove(p);});
+        // Respawn may copy vanilla abilities into a new entity. Copy our provenance too;
+        // reconciliation never revokes permissions whose source was not Talaria.
+        ServerPlayerEvents.COPY_FROM.register((old,p,alive)->{
+            if(ownsSkywalk(old))p.setAttached(SKYWALK_LEASE,true);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((old,p,alive)->reconcileSkywalk(p,true));
     }
     private static boolean alive(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&!p.isCreative();}
     private static boolean wears(ServerPlayer p,EquipmentSlot slot,net.minecraft.world.item.Item item){return alive(p)&&item!=null&&p.getItemBySlot(slot).is(item);}
     private static boolean forge(ServerPlayer p){return wears(p,EquipmentSlot.LEGS,OlympianArmor96.DIVINE_FORGED_GREAVES);}
     private static boolean hermes(ServerPlayer p){return wears(p,EquipmentSlot.FEET,OlympianArmor96.TALARIA);}
+    /** Native flight permission is shared; only acquire a lease when mayfly was false.
+     * Persistent provenance survives autosave, abnormal disconnect and respawn.
+     * Creative/spectator mayfly is never ours, even when boots are equipped. */
+    private static boolean ownsSkywalk(ServerPlayer p){return p.getAttachedOrElse(SKYWALK_LEASE,false);}
+    private static void releaseSkywalk(ServerPlayer p,boolean sync){
+        if(!ownsSkywalk(p))return;
+        p.removeAttached(SKYWALK_LEASE);
+        if(p.isCreative()||p.isSpectator())return;
+        var a=p.getAbilities();
+        boolean changed=a.mayfly||a.flying;
+        a.mayfly=false;a.flying=false;
+        // Remove any accumulated fall distance at release, not future fall damage.
+        p.resetFallDistance();
+        if(changed&&sync)p.onUpdateAbilities();
+    }
+    private static void reconcileSkywalk(ServerPlayer p,boolean sync){
+        var a=p.getAbilities();
+        if(p.isCreative()||p.isSpectator()){
+            if(ownsSkywalk(p))p.removeAttached(SKYWALK_LEASE);
+            return;
+        }
+        if(!hermes(p)){releaseSkywalk(p,sync);return;}
+        if(!a.mayfly){
+            p.setAttached(SKYWALK_LEASE,true);
+            a.mayfly=true;
+            if(sync)p.onUpdateAbilities();
+        }
+        // Existing true mayfly without a lease remains entirely external.
+    }
+    public static boolean hasTalariaFlight(ServerPlayer p){return hermes(p)&&p.getAbilities().mayfly;}
+    public static boolean isTalariaFlying(ServerPlayer p){return hasTalariaFlight(p)&&p.getAbilities().flying;}
+    public static boolean isFallImmune(ServerPlayer p,DamageSource source){
+        return hermes(p)&&source.is(DamageTypeTags.IS_FALL)&&appropriate(source);
+    }
     private static boolean full(ServerPlayer p){return forge(p)&&hermes(p)&&wears(p,EquipmentSlot.HEAD,OlympianArmor96.OWLCREST_HELM)&&wears(p,EquipmentSlot.CHEST,OlympianArmor96.WARBORN_PLATE);}
     private static int duration(ServerPlayer p,int ticks){return full(p)?(int)Math.ceil(ticks*1.25):ticks;}
     private static double generation(ServerPlayer p){return full(p)?1.15:1;}
@@ -139,6 +188,7 @@ public final class OlympianArmor98ForgeHermes {
      * one traveler charge consumed at most once per cooldown. */
     public static float incomingFactor(ServerPlayer p,DamageSource source,float amount){
         if(!Float.isFinite(amount)||amount<=0||!appropriate(source)||(!forge(p)&&!hermes(p)))return 1;
+        if(isFallImmune(p,source))return 0;
         State s=state(p);long t=now(p);double f=1;
         if(forge(p)){
             if(source.is(DamageTypeTags.IS_FIRE))f*=1-Math.min(.60,s.heat*tuning.heatFireReductionPerStack+(s.heat==MAX_HEAT?tuning.furnaceFireReduction:0));
@@ -149,8 +199,7 @@ public final class OlympianArmor98ForgeHermes {
             if(source.is(DamageTypeTags.IS_EXPLOSION)&&!(source.getEntity() instanceof Player))f*=1-tuning.environmentExplosionReduction;
         }
         if(hermes(p)){
-            if(source.is(DamageTypeTags.IS_FALL))f*=1-tuning.fallReduction;
-            else if(s.momentum>=MAX_MOMENTUM&&t>=s.nextTraveler&&enemySource(p,source)){
+            if(s.momentum>=MAX_MOMENTUM&&t>=s.nextTraveler&&enemySource(p,source)){
                 s.momentum=(float)Math.max(0,s.momentum-tuning.travelerCost);s.nextTraveler=t+tuning.travelerCooldownTicks;s.travelerUntil=t+10;
                 f*=1-tuning.travelerReduction;
                 ArmorSounds96.play(p,2,.48f);
@@ -225,6 +274,7 @@ public final class OlympianArmor98ForgeHermes {
         });
     }
     private static void afterDeath(LivingEntity victim,DamageSource source){
+        if(victim instanceof ServerPlayer player)releaseSkywalk(player,true);
         if(!(source.getEntity() instanceof ServerPlayer p)||!forge(p)||victim.level()!=p.level()||victim instanceof Player||!hostile(p,victim,false)||victim.getMaxHealth()<tuning.powerfulEnemyHealth||!appropriate(source))return;
         State s=state(p);long t=now(p);if(t<s.nextRepair)return;
         ItemStack damaged=ItemStack.EMPTY;double maxFraction=-1;
@@ -264,6 +314,7 @@ public final class OlympianArmor98ForgeHermes {
     private static void tick(ServerLevel l){
         long t=l.getGameTime();
         for(ServerPlayer p:l.players()){
+            reconcileSkywalk(p,true);
             State s=state(p);boolean forge=forge(p),hermes=hermes(p);
             if(!forge){s.clearForge();set(p.getAttribute(Attributes.KNOCKBACK_RESISTANCE),FORGE_KB,0,AttributeModifier.Operation.ADD_VALUE);}
             else{
@@ -283,58 +334,41 @@ public final class OlympianArmor98ForgeHermes {
     }
     private static void updateHermes(ServerPlayer p,State s,ServerLevel l,long t){
         Vec3 pos=p.position(),prior=s.lastPosition;boolean grounded=p.onGround();
-        boolean excluded=p.isInWater()||p.isInLava()||p.isPassenger()||p.isFallFlying()||p.getAbilities().flying||p.onClimbable();
+        boolean skywalk=isTalariaFlying(p);
+        boolean excluded=p.isInWater()||p.isInLava()||p.isPassenger()||p.isFallFlying()||p.onClimbable();
         Vec3 delta=prior==null?Vec3.ZERO:pos.subtract(prior);
         double travel=Math.hypot(delta.x,delta.z);
-        // Teleports and unphysical displacement cannot generate momentum or arm glides.
+        // Teleports and unphysical displacement cannot generate momentum.
         boolean plausible=prior!=null&&travel<=1.15&&Math.abs(delta.y)<=1.25;
         Vec3 view=p.getLookAngle();Vec3 forward=new Vec3(view.x,0,view.z).normalize();
         var input=p.getLastClientInput();
         boolean sprint=p.isSprinting()&&input.forward()&&!input.backward()&&!excluded&&plausible&&travel>=.045&&delta.x*forward.x+delta.z*forward.z>.025;
-        if(grounded&&sprint){
+        boolean running=(grounded||(skywalk&&Math.abs(delta.y)<=.18))&&sprint;
+        if(running){
             float previous=s.momentum;
             s.momentum=(float)Math.min(MAX_MOMENTUM,s.momentum+Math.min(tuning.maxMomentumPerTick,travel*tuning.sprintMomentumPerBlock)*generation(p));
             s.lastSprint=t;
             if(previous<MAX_MOMENTUM&&s.momentum>=MAX_MOMENTUM){ArmorSounds96.play(p,2,.40f);l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.1,p.getZ(),6,.23,.08,.23,.015);}
         }
-        if(!excluded&&plausible&&!grounded&&s.lastOnGround&&(input.jump()||s.jumpWasPressed)&&sprint&&s.momentum>=MAX_MOMENTUM&&(p.getDeltaMovement().y>.075||delta.y>.075)&&!s.glidedThisAir)s.armedJump=true;
-        if(!plausible||excluded){s.armedJump=false;s.glidedThisAir=false;s.glide=0;}
-        if(grounded){s.armedJump=false;s.glidedThisAir=false;s.glide=0;}
         Vec3 v=p.getDeltaMovement();
-        if(s.armedJump&&!grounded&&!s.glidedThisAir&&(v.y<-.025||delta.y<-.04)&&s.momentum>=75){
-            s.armedJump=false;s.glidedThisAir=true;s.glide=tuning.glideDurationTicks;
-            ArmorSounds96.play(p,2,.62f);
-            l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.1,p.getZ(),7,.32,.07,.32,.02);
-        }
-        if(s.glide>0&&!grounded){
-            if(s.momentum<1){s.glide=0;}
-            else{
-                s.glide--;s.momentum=(float)Math.max(0,s.momentum-tuning.glideCostPerTick);
-                // Never increase vertical velocity above a gentle descent.
-                Vec3 horizontal=new Vec3(v.x,0,v.z).scale(.96).add(forward.scale(tuning.glideForwardControl));
-                if(horizontal.length()>tuning.maxAirSpeed)horizontal=horizontal.normalize().scale(tuning.maxAirSpeed);
-                double y=Math.clamp(v.y,-.105,-.035);
-                p.setDeltaMovement(horizontal.x,y,horizontal.z);
-                p.push(0,0,0);p.connection.send(new ClientboundSetEntityMotionPacket(p));
-                if(s.glide%5==0)l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.12,p.getZ(),2,.22,.04,.22,.008);
-            }
-        }else if(!grounded&&!excluded&&sprint&&s.momentum>=50&&v.y>-.8&&t%2==0){
+        if(!grounded&&!skywalk&&!excluded&&sprint&&s.momentum>=50&&v.y>-.8&&t%2==0){
             // Small air-control correction only while actually moving.
             Vec3 horizontal=new Vec3(v.x,0,v.z).add(forward.scale(tuning.highMomentumAirControl));
             if(horizontal.length()>tuning.maxAirSpeed)horizontal=horizontal.normalize().scale(tuning.maxAirSpeed);
             p.setDeltaMovement(horizontal.x,v.y,horizontal.z);p.push(0,0,0);p.connection.send(new ClientboundSetEntityMotionPacket(p));
         }
-        if(!(grounded&&sprint)&&s.glide==0&&t-s.lastSprint>duration(p,tuning.momentumDecayDelayTicks))s.momentum=(float)Math.max(0,s.momentum-tuning.momentumDecayPerTick/(full(p)?1.25:1));
+        if(!running&&t-s.lastSprint>duration(p,tuning.momentumDecayDelayTicks))s.momentum=(float)Math.max(0,s.momentum-tuning.momentumDecayPerTick/(full(p)?1.25:1));
         double speed=s.momentum>=MAX_MOMENTUM?tuning.speedTier100:s.momentum>=75?tuning.speedTier75:s.momentum>=50?tuning.speedTier50:s.momentum>=25?tuning.speedTier25:tuning.speedTier0;
         s.speedBonus+=Math.clamp(speed-s.speedBonus,-.033,.033);
         if(Math.abs(speed-s.speedBonus)<.002)s.speedBonus=speed;
         set(p.getAttribute(Attributes.MOVEMENT_SPEED),HERMES_SPEED,s.speedBonus,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        if(sprint&&s.momentum>=75&&t%7==0)l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.10,p.getZ(),1,.055,.03,.055,.005);
-        s.lastPosition=pos;s.lastOnGround=grounded;s.jumpWasPressed=input.jump();
+        if(running&&s.momentum>=75&&t%7==0)l.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+.10,p.getZ(),1,.055,.03,.055,.005);
+        s.lastPosition=pos;
     }
     public static int heat(ServerPlayer p){return forge(p)?state(p).heat:0;}
     public static int momentum(ServerPlayer p){return hermes(p)?Math.min(MAX_MOMENTUM,(int)Math.floor(state(p).momentum)):0;}
-    public static int glideRemaining(ServerPlayer p){return hermes(p)?state(p).glide:0;}
+    /** Compatibility for old status consumers; Skywalk has no glide timer. */
+    public static int glideRemaining(ServerPlayer p){return 0;}
     public static int temperedRemaining(ServerPlayer p){return forge(p)?(int)Math.max(0,state(p).temperedUntil-now(p)):0;}
     public static int travelerProtectionRemaining(ServerPlayer p){return hermes(p)?(int)Math.max(0,state(p).travelerUntil-now(p)):0;}
     public static int thermalCooldownRemaining(ServerPlayer p){return forge(p)?(int)Math.max(0,state(p).nextThermal-now(p)):0;}

@@ -9,18 +9,18 @@ OUT.mkdir(parents=True,exist_ok=True)
 JAVA=ROOT/"src/client/java/com/everterra/next/client/OlympianArmor96Client.java"
 # base, dark, bright, finish, glow; original Greek palette
 MAT=[
-("27364c","0c1423","809ab0","metal",None),("b29658","58401f","efdcab","gold",None),
+("27364c","0c1423","809ab0","metal",None),("a2854b","55401f","d7be83","gold",None),
 ("dcecff","49647d","ffffff","silver",None),("1857a0","061735","9fd7ff","facet","589ef4"),
 ("242e42","111827","526683","metal",None),("abc3d2","65788d","f1fbff","feather",None),
 ("7eb7ef","2a4a82","e6f6ff","trace","9ac8ff"),("64758d","293349","d7e7f2","engraved",None),
 ("252b3d","0b1020","74859f","hammered",None),("202b40","080d19","778ca9","metal",None),
-("b01524","270711","f74946","fabric",None),("c9aa61","5b402a","ffedbb","gold",None),
+("b01524","270711","f74946","fabric",None),("ab8849","533c27","dcc38b","gold",None),
 ("e44b38","6c2137","ffb06d","trace","ff6852"),("a78d5d","463620","f7d69c","gold",None),
 ("612031","290f1b","9d4356","fabric",None),("b25d35","4b2522","e59762","engraved",None),
 ("272f42","0c101d","889bb4","hammered",None),("a98142","4a331e","eaca8b","hammered",None),
 ("ffb347","a14b22","fff3b6","trace","ffc660"),("e66a24","742318","ffce83","trace","ff7431"),
 ("ffd28a","b3692d","fff7cd","facet","ffdb91"),("363440","161721","686576","fabric",None),
-("ba9b60","4d3928","fbe3ac","engraved",None),("39485d","151c2c","a3b3c6","metal",None),
+("ba9b60","4d3928","fbe3ac","engraved",None),("344257","151c2c","8499ae","metal",None),
 ("f5f4ef","8b9bb0","ffffff","ivory",None),("d4dee8","879aaa","ffffff","silver",None),
 ("d4b669","634522","fff0bc","gold",None),("9edfef","3c869b","e3ffff","trace","a6f5ff"),
 ("33445d","111729","b3cadf","metal",None),("ebe8d7","a2a9ac","ffffff","feather",None),
@@ -33,13 +33,16 @@ def png(w,h,p):
  raw=b"".join(b"\0"+p[y*w*4:(y+1)*w*4]for y in range(h))
  return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
 def materials():
- n=1024;tile=128;p=bytearray(n*n*4);g=bytearray(n*n*4)
+ n=2048;tile=256;p=bytearray(n*n*4);g=bytearray(n*n*4)
  for m,(base,dark,light,kind,glow) in enumerate(MAT):
   b,d,l=rgb(base),rgb(dark),rgb(light);rng=random.Random(98181+m*4009)
   em=rgb(glow) if glow else (0,0,0)
   for yy in range(tile):
    for xx in range(tile):
-    x=(xx-4)/4.;y=(yy-4)/4.;noise=rng.uniform(-.055,.055)
+    x=(xx-8)/8.;y=(yy-8)/8.
+    # Real 4x texel density per logical UV axis: extra microscopic brushed
+    # grooves, pitting, grain and specular glints rendered at 2048, not resized.
+    noise=rng.uniform(-.021,.021)+.010*math.sin(xx*1.19+yy*.19)+.008*math.cos(yy*1.83-xx*.29)
     v=.54+.18*math.cos(x*.51+y*.22)+.15*math.sin(y*.66)+noise
     if kind in ("gold","silver","metal","ivory"):
      # Distinct broad polished reflection, high-contrast narrow specular band,
@@ -47,9 +50,12 @@ def materials():
      v+=.30*max(0,math.sin((x+y*.26)*.69))**18+.11*math.cos(y*1.22)*math.sin(x*.18)
      v+=.11*max(0,math.cos((y-x*.15)*.41))**7
      v-=.12*max(0,math.cos((x+y*.34)*.53))**11
+     v+=.027*math.sin(xx*1.27+yy*.015)+.018*math.cos(yy*.82+xx*.034)
+     v+=.018*max(0,math.cos(xx*.73+yy*1.11))**17
     elif kind=="hammered":
      v+=.15*math.sin(x*2.11)*math.cos(y*1.72)+.05*math.sin(x*3.5+y*2.1)+.19*max(0,math.sin((x-y*.23)*.85))**14
      if ((xx*73856093)^(yy*19349663)^(m*83492791))%53==0:v-=.15
+     v+=.036*math.sin(xx*.76)*math.cos(yy*.83)
     elif kind=="fabric":v=.53+.10*math.sin(x*math.pi)*math.cos(y*math.pi)+.07*math.sin(y*.55)+noise
     elif kind=="engraved":
      ix=int(x)%7;iy=int(y)%7
@@ -57,13 +63,18 @@ def materials():
     elif kind=="feather":v=.66+.20*math.cos((y+x*.9)*1.2)+.08*math.sin(x*.55)+noise-.15*(int(y)%4==1)
     elif kind=="facet":v=.48+.32*math.cos((x+y)*.78)*math.sin(x*.63-y*.37)+.11*math.sin(y*.23)
     elif kind=="trace":v=.64+.15*math.sin(x*.5+y*.58)+.12*(1-abs(math.sin((x-y*.9)*1.7)))+noise
+    # Small material-specific variations are visible even on bevel tips.
+    if kind=="engraved":v+=.03*math.sin(xx*.63)*math.cos(yy*.74)
+    if kind=="feather":v+=.027*math.cos(xx*.59+yy*1.13)
     v=max(.025,min(.99,v));color=lerp(d,b,v/.58) if v<.58 else lerp(b,l,(v-.58)/.42)
     i=(((m//8)*tile+yy)*n+(m%8)*tile+xx)*4;p[i:i+4]=bytes((*color,255))
     if glow:g[i:i+4]=bytes((*lerp(em,(255,255,255),max(0,(v-.58)*.65)),round(190+45*math.sin(x+y*.3)**2)))
  a=png(n,n,p);e=png(n,n,g)
  (R/"textures/entity/equipment/olympian_armor_atlas.png").write_bytes(a)
  (R/"textures/entity/equipment/olympian_armor_emissive.png").write_bytes(e)
- (R/"textures/item/olympian_armor_material.png").write_bytes(a)
+ # Pack only occupied rows in the inventory atlas. Same 256px material tile, no resampling.
+ ih=1<<(((len(MAT)+7)//8)*tile-1).bit_length()
+ (R/"textures/item/olympian_armor_material.png").write_bytes(png(n,ih,p[:n*ih*4]))
  return a
 PIVOTS={"head":(0,0,0),"hat":(0,0,0),"body":(0,0,0),"right_arm":(-5,2,0),"left_arm":(5,2,0),"right_leg":(-1.9,12,0),"left_leg":(1.9,12,0)}
 class Piece:
@@ -109,6 +120,19 @@ def convex_face(p,g,n,m,s,x,y,z,w,h,d,flare=15,rake=12):
     plate(p,g,n+"_flank",4,s*(x+w*.48),y+.22,z+d*.65,w*.47,h*.85,d*1.1,rx=rake*.7,ry=s*48,rz=s*flare)
 def athena():
     p=Piece(0);b=p.box
+    # A continuous helmet liner covers Steve/Alex skin and outer hat/hair
+    # layers on the crown, rear and side. Face alone remains intentionally open.
+    # The contiguous support is hidden behind convex sculpted plates.
+    b("head",4,-4.58,-8.92,3.80,9.16,9.30,1.07)
+    b("head",0,-4.38,-8.75,4.68,8.76,9.17,.88)
+    b("head",4,-4.66,-8.52,-4.16,1.08,8.65,8.73)
+    b("head",4,3.58,-8.52,-4.16,1.08,8.65,8.73)
+    b("head",4,-4.56,-8.69,-4.56,9.12,2.04,9.12)
+    # Rolled nape skirt extends below rear hair/neck; single swept shell rather than slats.
+    plate(p,"head","nape_center_visor",0,0,-.18,4.64,6.35,1.45,1.50,rx=-15)
+    for s,side in [(-1,"right"),(1,"left")]:
+        plate(p,"head","occipital_bevel_"+side,0,s*3.14,-3.56,4.30,3.53,6.30,1.97,ry=s*27,rz=s*9)
+        plate(p,"head","nape_side_guard_"+side,4,s*3.60,-.16,3.80,2.63,2.09,2.36,ry=s*33,rz=s*15)
     # Curved skull-cap with bevelled temple transitions and deep nape.
     b("head",4,-4.27,-9.0,-4.32,8.54,2.64,8.64)
     b("head",0,-3.63,-9.57,-3.53,7.26,1.22,7.06)
@@ -136,6 +160,12 @@ def athena():
         curved(p,crown,"crown_edge_"+side,1,[(s*.25,.05,-.78),(s*1.38,-.75,-.21),(s*2.23,-2.22,.10),(s*2.36,-3.47,.94),(s*1.69,-4.75,1.84)],.36,.48)
         curved(p,crown,"crown_inner_"+side,7,[(0,-.23,.31),(s*.73,-1.91,.66),(s*.98,-3.31,1.24),(s*.38,-4.04,1.74)],.85,.81)
         plate(p,crown,"blue_temporal_crystal_"+side,3,s*1.12,-1.38,-.54,.56,.94,.38,rz=s*27)
+    # Rear owl crest: broad raised dart-shaped central plate with protective
+    # angled occipital facets and engraved sweeping metallic feather motif.
+    plate(p,"head","rear_crest_foundation",4,0,-4.27,5.03,4.50,6.48,.90,rx=-8)
+    plate(p,"head","rear_crest_relief",0,0,-4.31,5.42,3.30,4.48,.48,rx=-9)
+    plate(p,"head","rear_crest_rhombus",1,0,-4.46,5.70,.87,.87,.18,rz=45)
+    plate(p,"head","rear_crest_sapphire",3,0,-4.46,5.82,.58,.58,.14,rz=45)
     # Prominent curved hooked beak and ridge, leaving actual player face open.
     plate(p,"head","beak_root",0,0,-7.36,-5.61,1.27,1.88,1.83,rx=-24)
     plate(p,"head","beak_hook",1,0,-6.36,-6.01,.86,1.69,1.02,rx=22)
@@ -151,7 +181,9 @@ def athena():
 
 def ares():
     p=Piece(1);b=p.box
-    p.shell("body",9,-4.40,-.06,-2.67,8.8,11.58,5.34,.85)
+    p.shell("body",9,-4.55,-.19,-2.78,9.10,12.10,5.56,.85)
+    plate(p,"body","rear_gorget",8,0,.46,2.58,7.66,1.55,1.62,rx=-17)
+    plate(p,"body","front_gorget",9,0,.33,-2.64,6.11,1.46,1.33,rx=17)
     # Tall curved breastplate: convex overlapping face/chest and lower V.
     for s,side in [(-1,"right"),(1,"left")]:
         convex_face(p,"body","pectoral_"+side,8,s,2.04,2.10,-3.66,3.94,4.08,2.22,17,-10)
@@ -162,13 +194,24 @@ def ares():
         curved(p,"body","chest_ruby_"+side,12,[(s*1.45,3.28,-4.68),(s*2.85,2.87,-4.95),(s*3.73,2.14,-4.24)],.20,.22)
         plate(p,"body","back_cup_"+side,8,s*2.03,2.66,3.49,3.85,5.23,2.04,ry=-s*22,rz=-s*10)
         plate(p,"body","back_lower_"+side,9,s*1.96,7.00,3.13,3.63,4.10,1.94,rx=12,ry=-s*16,rz=s*14)
-        curved(p,"body","back_edge_"+side,11,[(s*.65,.61,3.55),(s*3.14,.57,3.76),(s*4.26,2.25,3.32),(s*3.08,5.78,4.37),(s*.79,9.38,3.51)],.26,.38)
         arm=side+"_arm"
         # Sculpted upper arm sleeve reduces skin gap.
-        p.shell(arm,9,-2.22,-1.82,-2.18,4.44,12.03,4.36,.49)
+        # Player arms pivot asymmetrically: right local x=-3..1, left=-1..3.
+        # A single flexible opaque underlayer encloses even the standard jacket
+        # sleeve; its overlaps stay intact while PAL/vanilla swings arms.
+        p.shell(arm,9,s*1.0-2.48,-2.44,-2.57,4.96,12.96,5.14,.65)
+        plate(p,arm,"upper_arm_outer_coverage_"+side,8,s*2.35,1.06,-.03,2.55,5.62,5.07,rz=s*7)
+        plate(p,arm,"elbow_coupe_"+side,9,s*.93,4.85,-.08,4.80,2.45,5.35,rx=7)
+        plate(p,arm,"elbow_outer_cup_"+side,8,s*3.02,4.78,.14,1.36,2.60,4.43,rz=s*12)
+        plate(p,arm,"bracer_outer_shell_"+side,8,s*1.60,8.13,-.19,4.50,4.73,5.24,rx=5)
+        plate(p,arm,"gauntlet_wrist_"+side,9,s*.98,10.08,-.07,4.84,1.01,5.03,rx=4)
+        plate(p,arm,"gauntlet_knuckle_"+side,23,s*1.06,9.89,-2.49,3.61,1.10,.70,rx=7)
+        curved(p,arm,"gauntlet_edge_"+side,11,[(s*.1,9.85,-2.77),(s*1.38,10.34,-2.79),(s*2.80,10.01,-2.48)],.22,.34)
         plate(p,arm,"upper_arm_shell_"+side,8,s*.28,2.0,-2.01,4.39,4.55,1.87,rx=6,ry=s*12,rz=s*8)
         plate(p,arm,"upper_arm_back_"+side,8,0,2.20,2.15,3.89,4.33,1.50,rx=-8)
         sh=p.group("pauldron_"+side,arm,(s*.13,-2.22,0),(0,0,s*.06))
+        plate(p,sh,"shoulder_armpit_overlap_"+side,9,-s*.15,.57,-.02,4.66,3.24,5.09,rz=s*4)
+        plate(p,sh,"shoulder_neck_gorget_"+side,8,-s*1.76,-.98,.0,2.01,2.64,4.73,rz=-s*18)
         # Single broad curved shell with flared lip. Top, swept outer wing,
         # sloping front back bevels, pointed underside.
         plate(p,sh,"shoulder_dome_"+side,8,s*.69,-.76,0,5.53,2.88,5.38,rz=s*19)
@@ -179,6 +222,8 @@ def ares():
         plate(p,sh,"shoulder_back_"+side,8,s*.89,.01,2.81,5.10,2.50,1.67,rx=22,ry=-s*13,rz=s*18)
         curved(p,sh,"shoulder_gold_"+side,11,[(s*-1.8,-.81,-2.61),(s*.15,-1.81,-3.08),(s*2.88,-1.09,-3.10),(s*4.71,-2.14,-1.84)],.33,.50)
         curved(p,sh,"shoulder_back_rim_"+side,11,[(s*-1.8,-.81,2.61),(s*.15,-1.81,3.08),(s*2.88,-1.09,3.10),(s*4.71,-2.14,1.84)],.31,.48)
+        plate(p,sh,"shoulder_rivet_"+side,2,s*1.56,-1.63,-3.07,.36,.36,.24,rz=45)
+        plate(p,sh,"shoulder_rivet_tip_"+side,11,s*1.56,-1.63,-3.23,.17,.17,.13,rz=45)
         plate(p,sh,"shoulder_ember_"+side,12,s*2.17,-.99,-3.32,.76,.51,.30,rz=s*24)
         # Bulky curved vambrace with forearm taper, one raised ridge.
         plate(p,arm,"bracer_main_"+side,8,0,7.99,-2.18,4.53,3.94,2.04,rx=9)
@@ -194,8 +239,18 @@ def ares():
     plate(p,"body","collar_center",9,0,.20,-3.20,1.40,1.60,1.62,rz=45)
     plate(p,"body","belt",9,0,10.51,-.02,9.17,1.68,6.09)
     plate(p,"body","belt_clasp",11,0,10.53,-3.43,1.85,1.40,.57,rz=45)
-    plate(p,"body","back_spine",4,0,4.89,4.21,1.62,9.0,1.55,rx=4)
-    curved(p,"body","back_gold_keel",11,[(0,.48,4.21),(0,2.70,5.09),(0,5.45,5.20),(0,8.25,4.65),(0,10.22,3.91)],.26,.40)
+    # Back cuirass: sculpted shield-shaped relief with strong shoulder blade
+    # shading, a central keystone, recessed ruby, and tapered hip ridge.
+    plate(p,"body","back_spine",4,0,4.89,4.04,1.29,8.44,.88,rx=4)
+    plate(p,"body","spine_keel_upper",8,0,2.97,4.31,2.15,3.86,.94,rx=-7)
+    plate(p,"body","spine_keel_lower",8,0,7.01,4.08,1.73,4.49,.97,rx=10)
+    plate(p,"body","back_war_sigil_socket",11,0,3.40,4.93,1.02,1.02,.22,rz=45)
+    plate(p,"body","back_war_sigil",12,0,3.40,5.07,.60,.60,.16,rz=45)
+    plate(p,"body","back_hip_keystone",8,0,9.40,3.92,1.26,1.32,.40)
+    for s,side in [(-1,"right"),(1,"left")]:
+        plate(p,"body","scapula_raised_shell_"+side,8,s*2.57,2.45,4.16,2.75,3.67,1.54,ry=-s*24,rz=-s*18)
+        plate(p,"body","scapula_raised_edge_"+side,8,s*2.77,3.15,4.36,1.74,2.91,.66,ry=-s*15,rz=-s*10)
+        plate(p,"body","rear_waist_cup_"+side,8,s*2.33,8.35,3.85,3.14,2.73,1.46,ry=-s*22,rz=s*13)
     # Sculpted war boar relief, not flat medallion.
     boar=p.group("war_emblem","body",(0,2.33,-4.78))
     plate(p,boar,"boar_forehead",8,0,.35,-.47,2.14,2.40,1.77,rx=-25)
@@ -215,7 +270,10 @@ def forge():
     plate(p,"body","forge_belt_amber",20,0,10.67,-3.46,.75,.75,.50,rz=45)
     for s,side in [(-1,"right"),(1,"left")]:
         leg=side+"_leg"
-        p.shell(leg,16,-2.26,-.14,-2.30,4.52,8.79,4.60,.70)
+        p.shell(leg,16,-2.44,-.34,-2.51,4.88,9.44,5.02,.70)
+        plate(p,leg,"inner_thigh_overlap_"+side,4,-s*1.68,1.75,.0,1.89,4.07,4.84,rz=s*3)
+        plate(p,leg,"shin_joint_overlap_"+side,16,0,8.27,.02,4.8,1.37,5.01,rx=5)
+        plate(p,leg,"shin_cuff_bevel_"+side,23,0,8.57,-2.28,3.77,.65,.77,rx=10)
         # Broad flared thigh cup, bevelled sides and tapered lower crest.
         plate(p,leg,"thigh_cup_"+side,16,s*.05,1.77,-2.69,4.26,4.25,1.79,rx=-9,rz=s*9)
         plate(p,leg,"thigh_bulge_"+side,23,s*.04,1.66,-3.49,3.50,3.03,1.44,rx=-7,rz=s*9)
@@ -225,6 +283,8 @@ def forge():
         plate(p,leg,"thigh_back_"+side,16,0,2.20,2.20,4.11,4.23,1.44,rx=12)
         curved(p,leg,"thigh_gold_rim_"+side,17,[(-s*1.55,-.03,-3.04),(s*.19,-.22,-3.62),(s*2.51,.21,-3.01),(s*2.73,1.79,-2.32),(s*1.40,3.96,-3.42)],.28,.39)
         curved(p,leg,"thigh_forge_seam_"+side,18,[(-s*.29,.35,-4.15),(s*.68,1.43,-4.31),(s*.10,2.59,-4.43),(-s*.60,3.57,-3.94)],.25,.27)
+        plate(p,leg,"forge_engraving_rivet_"+side,17,s*1.49,.80,-4.06,.45,.45,.30,rz=45)
+        plate(p,leg,"forge_engraving_rivet_glint_"+side,2,s*1.49,.80,-4.25,.17,.17,.09,rz=45)
         plate(p,leg,"thigh_amber_"+side,20,s*.68,1.48,-4.38,.63,.78,.25,rz=36)
         # Kneecap is a distinct thick diamond socket connected into shell.
         knee=p.group("knee_"+side,leg,(0,4.36,-2.64))
@@ -240,6 +300,8 @@ def forge():
         curved(p,leg,"shin_channel_"+side,19,[(0,5.77,-3.86),(s*.19,6.64,-4.03),(0,7.54,-3.81)],.24,.34)
         plate(p,leg,"calf_shell_"+side,16,0,6.49,2.35,3.99,3.92,1.65,rx=10)
         plate(p,leg,"calf_ridge_"+side,23,0,6.85,3.25,1.35,3.1,.79,rx=15)
+        plate(p,leg,"rear_forge_plate_"+side,23,0,2.16,2.79,3.31,3.2,.86,rx=-9)
+        plate(p,leg,"rear_forge_core_"+side,20,0,2.22,3.31,.82,.82,.37,rz=45)
         vent=p.group("heat_vent_"+side,leg,(s*2.19,2.44,.31))
         plate(p,vent,"vent_canister_"+side,16,s*.18,0,0,1.18,2.99,2.63,rz=s*12)
         plate(p,vent,"vent_lid_"+side,23,s*.67,-.11,.19,.75,2.58,2.13,rz=s*11)
@@ -252,7 +314,11 @@ def hermes():
     for s,side in [(-1,"right"),(1,"left")]:
         leg=side+"_leg"
         # Sleek dark curved boot with elevated toe, heel pillar and white edge.
-        p.shell(leg,28,-2.18,8.11,-2.35,4.36,3.72,4.70,.68)
+        p.shell(leg,28,-2.46,7.99,-2.53,4.92,4.40,5.06,.73)
+        plate(p,leg,"ankle_inner_overlap_"+side,28,-s*1.51,8.45,.09,1.84,1.57,4.72,rz=s*4)
+        plate(p,leg,"ankle_back_overlap_"+side,28,0,8.39,2.41,4.20,1.63,1.13,rx=-8)
+        plate(p,leg,"ankle_rear_bevel_"+side,25,0,8.78,2.95,3.30,.50,.38,rx=-10)
+        plate(p,leg,"ankle_inner_cuff_"+side,26,-s*1.93,8.42,-.17,.30,.40,3.72,rz=s*3)
         plate(p,leg,"sole_"+side,31,0,11.55,-.47,4.73,.87,6.66,rx=2)
         plate(p,leg,"toe_"+side,28,0,10.74,-2.73,4.39,1.90,2.83,rx=-17)
         plate(p,leg,"toe_bevel_"+side,25,0,10.60,-3.66,3.49,1.01,1.12,rx=-16)
@@ -436,12 +502,13 @@ def item_assets(p,atlas):
   c=coords(q["pre"]);w,h,d=[a*scale for a in q["raw"]];m=q["material"]
   f0=[round(c[i]-[w,h,d][i]/2,4)for i in range(3)];f1=[round(c[i]+[w,h,d][i]/2,4)for i in range(3)]
   uv=[(m%8)*2+.06,(m//8)*2+.06,(m%8)*2+1.94,(m//8)*2+1.94]
-  el={"from":f0,"to":f1,"faces":{n:{"uv":uv,"texture":"#material"}for n in faces}}
+  ih=1<<(((len(MAT)+7)//8)*256-1).bit_length();item_uv=[uv[0],uv[1]*2048/ih,uv[2],uv[3]*2048/ih]
+  el={"from":f0,"to":f1,"faces":{n:{"uv":item_uv,"texture":"#material"}for n in faces}}
   ang=[math.degrees(v)for v in q["angle"]];axis=max(range(3),key=lambda i:abs(ang[i]))
   if abs(ang[axis])>.02:el["rotation"]={"origin":[round(v,4)for v in c],"axis":"xyz"[axis],"angle":round(ang[axis],3),"rescale":False}
   if MAT[m][4]:el["light_emission"]=7
   elements.append(el)
-  bb.append({"name":q["group"]+"_"+str(q["index"]),"box_uv":False,"rescale":False,"locked":False,"from":f0,"to":f1,"origin":list(c),"rotation":ang,"uuid":uid(q["group"]+str(q["index"])),"color":m%8,"faces":{n:{"uv":[v*64 for v in uv],"texture":0}for n in faces},"type":"cube"})
+  bb.append({"name":q["group"]+"_"+str(q["index"]),"box_uv":False,"rescale":False,"locked":False,"from":f0,"to":f1,"origin":list(c),"rotation":ang,"uuid":uid(q["group"]+str(q["index"])),"color":m%8,"faces":{n:{"uv":[v*128 for v in uv],"texture":0}for n in faces},"type":"cube"})
  name=NAMES[p.k]
  disp={"gui":{"rotation":[16,32,0],"translation":[0,0,0],"scale":[.90,.90,.90]},
        "ground":{"rotation":[0,0,0],"translation":[0,3,0],"scale":[.38,.38,.38]},
@@ -458,17 +525,17 @@ def item_assets(p,atlas):
  for nm,grp in reversed(list(p.groups.items())):
   if grp["parent"]!="root":out[grp["parent"]]["children"].append(out[nm])
  # Embed a 256px atlas copy for easy Blockbench portability, while the native asset
- # keeps the full 1024px. Use full atlas source for exact UV and material.
- model={"meta":{"format_version":"4.10","model_format":"free","box_uv":False},"name":name,"resolution":{"width":1024,"height":1024},"elements":bb,"outliner":[v for n,v in out.items()if p.groups[n]["parent"]=="root"],"textures":[{"name":"olympian_armor_material.png","id":"0","uuid":uid("texture"),"width":1024,"height":1024,"source":"data:image/png;base64,"+base64.b64encode(atlas).decode()}]}
+ # keeps the full 2048px. Use full atlas source for exact UV and material.
+ model={"meta":{"format_version":"4.10","model_format":"free","box_uv":False},"name":name,"resolution":{"width":2048,"height":2048},"elements":bb,"outliner":[v for n,v in out.items()if p.groups[n]["parent"]=="root"],"textures":[{"name":"olympian_armor_material.png","id":"0","uuid":uid("texture"),"width":2048,"height":2048,"source":"data:image/png;base64,"+base64.b64encode(atlas).decode()}]}
  (OUT/(name+".bbmodel")).write_text(json.dumps(model,separators=(",",":")),encoding="utf-8")
  (OUT/(name+".rig.json")).write_text(json.dumps({"name":name,"units":"minecraft_player_pixels","groups":list(p.groups.values())},indent=2)+"\n",encoding="utf-8")
  print(name,len(elements),"cubes",len(p.groups),"bones; raw bounds",tuple(round(hi[i]-lo[i],2)for i in range(3)))
 def fallback(k):
- w,h=128,64;buf=bytearray(w*h*4)
+ w,h=256,128;buf=bytearray(w*h*4)
  def rect(x,y,x2,y2,m):
   col=rgb(MAT[m][0]);rng=random.Random(k*971+x*59+y*367+m)
-  for Y in range(y*2,y2*2):
-   for X in range(x*2,x2*2):
+  for Y in range(y*4,y2*4):
+   for X in range(x*4,x2*4):
     v=.87+.14*rng.random()+.04*math.cos(Y*.91);i=(Y*w+X)*4
     buf[i:i+4]=bytes((*[max(0,min(255,round(c*v)))for c in col],255))
  if k==0:

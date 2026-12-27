@@ -9,34 +9,51 @@ MATS={"silver":("90a5bb","f4faff"),"steelshade":("3f536d","8bbfe8"),"moon":("a5b
       "leaf":("334b68","c1afeb"),"rune":("486577","d6f3ff"),"binding":("26354f","9aafc7")}
 mats=list(MATS)
 def mix(a,b,v):return tuple(round(x+(y-x)*max(0,min(1,v))) for x,y in zip(a,b))
-size=256;px=bytearray(size*size*4)
+size=2048;tile=size//16;height=tile;px=bytearray(size*height*4)
+# True 128 x 128 texels per original material tile. Brushed metal, micro-engraving,
+# anodized edge bands, leather grain and luminous crystal interference; no upscale.
 for i,(lo,hi) in enumerate(MATS.values()):
- a=bytes.fromhex(lo);b=bytes.fromhex(hi)
- for y in range(16):
-  for x in range(16):
-   val=.35+.27*random.Random(i*891+x*17+y*71).random()+.2*(x in (0,1,14,15))+.1*math.cos(x*.26+y*.19)
-   if mats[i]=="rune":val=.12+.78*(x in (3,12) or y in (4,11) or abs(x-7.5)==abs(y-7.5))
-   if mats[i]=="forest":val=.20+.52*(math.sin(x*.3+y*.73)>.65)
-   if mats[i]=="moon":val=.56+.28*math.sin(x*.48+y*.18)
-   ind=(y*size+i*16+x)*4;px[ind:ind+4]=bytes((*mix(a,b,val),255))
+ a=bytes.fromhex(lo);b=bytes.fromhex(hi);kind=mats[i]
+ for y in range(tile):
+  v=y/(tile-1)
+  for x in range(tile):
+   u=x/(tile-1);edge=min(u,1-u,v,1-v)
+   noise=((x*73856093 ^ y*19349663 ^ (i+1)*83492791)&1023)/1023
+   brushing=.04*math.sin(v*310+2*math.sin(u*22))+.025*(noise-.5)
+   band=.20*math.exp(-((u-.30-.06*math.sin(v*8))/.10)**2)
+   bevel=.30*math.exp(-edge*33)-.15*math.exp(-((edge-.075)/.033)**2)
+   val=.33+band+bevel+brushing+.09*math.cos((u+v)*math.pi*2)
+   if kind=="wood":val=.27+.16*math.sin(33*u+4*math.sin(v*8))+.07*math.sin(87*u+v*13)+brushing+bevel
+   if kind=="binding":val=.28+.27*(math.sin(v*60+u*9)>.45)+.08*math.sin(u*53)+bevel
+   if kind=="rune":
+    diamond=abs(abs(u-.5)+abs(v-.5)-.31)
+    glyph=max(math.exp(-(diamond/.023)**2),math.exp(-((u-.50)/.021)**2)*(.22<v<.78))
+    val=.20+.67*glyph+bevel*.45+brushing
+   if kind=="forest":val=.22+.25*math.sin(9*u+5*v)**2+.18*math.cos(43*u-17*v)**6+bevel+brushing
+   if kind=="moon":val=.58+.24*math.sin(u*15+v*8+math.sin(v*5))**2+.11*math.sin(u*49-v*22)**2
+   if kind=="leaf":val=.27+.46*math.exp(-((u-.50-.09*math.sin(v*math.pi))/.07)**2)+.10*math.sin(34*v+u*6)**2+bevel
+   if kind=="ivory":val=.64+.12*math.sin(66*u+v*12)+bevel*.4
+   ind=(y*size+i*tile+x)*4;px[ind:ind+4]=bytes((*mix(a,b,val),255))
 def chunk(tag,data):return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data)&0xffffffff)
-raw=b"".join(b"\0"+px[y*size*4:(y+1)*size*4] for y in range(size))
-(TX/"moonhunter_atlas.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
+raw=b"".join(b"\0"+px[y*size*4:(y+1)*size*4] for y in range(height))
+(TX/"moonhunter_atlas.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",size,height,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
 # Tiny 8-frame emissive white/cyan glow material, alpha clear at the edges.
-aw=32;ah=32*8;pixels=bytearray(aw*ah*4)
-for f in range(8):
- for y in range(32):
-  for x in range(32):
-   u=x/31;v=y/31
-   centre=math.exp(-((v-.5)*3.2)**2)
-   shine=.66+.34*math.sin(2*math.pi*(u-f/8))**2
-   rgb=(int(92+160*shine),int(190+65*shine),255)
-   i=((f*32+y)*aw+x)*4;pixels[i:i+4]=bytes((*rgb,int(255*max(.3,centre))))
+aw=128;frames=16;ah=aw*frames;pixels=bytearray(aw*ah*4)
+for f in range(frames):
+ for y in range(aw):
+  for x in range(aw):
+   u=x/(aw-1);v=y/(aw-1);phase=f/frames
+   spine=math.exp(-((v-.5-.08*math.sin(6.28*(u-phase)))*4.5)**2)
+   filament=math.exp(-((v-.5-.19*math.sin(12.56*(u-phase)))*12)**2)
+   shine=.52+.48*math.sin(2*math.pi*(u-phase))**2
+   rgb=(int(70+171*shine),int(156+99*shine),255)
+   alpha=int(255*min(1,.20+.61*spine+.19*filament))
+   i=((f*aw+y)*aw+x)*4;pixels[i:i+4]=bytes((*rgb,alpha))
 awraw=b"".join(b"\0"+pixels[y*aw*4:(y+1)*aw*4] for y in range(ah))
 (TX/"moonhunter_aura_strip.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",aw,ah,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(awraw,9))+chunk(b"IEND",b""))
 (TX/"moonhunter_aura_strip.png.mcmeta").write_text(json.dumps({"animation":{"frametime":2,"interpolate":True}}),encoding="utf-8")
 faces=("north","south","east","west","up","down")
-def UV(mat):i=mats.index(mat);return [i+.025,.025,i+.975,.975]
+def UV(mat):i=mats.index(mat);return [i+.025,.4,i+.975,15.6]
 def world(p):
  x,y=p;return 8+(x+y)*.70710678,8+(-x+y)*.70710678
 display={"gui":{"rotation":[16,23,3],"translation":[0,0,0],"scale":[.73,.73,.73]},
@@ -61,13 +78,24 @@ def build(stage,focus=0):
  for y in [-1.35,-.85,-.35,.15,.65,1.15]:rod((-.04,y),(.04,y+.22),1.31,1.47,"binding")
  for sign in [-1,1]:
   pts=[(0,sign*1.46),(.6,sign*2.3),(1.22,sign*3.4),(1.51-pull*.05,sign*5.2),(1.31-pull*.15,sign*7.0),(.46-pull*.22,sign*8.9),(-.72-pull*.28,sign*(10.6-pull*.12)),(-.41-pull*.28,sign*(11.1-pull*.13))]
-  for i,(a,b) in enumerate(zip(pts,pts[1:])):
-   width=[1.23,1.28,1.15,.87,.63,.39,.24][i];dep=[.94,.88,.78,.64,.48,.32,.24][i]
-   rod(a,b,width,dep,"steelshade")
-   rod(a,b,width*.83,dep+.15,"silver",8,2)
-   rod(a,b,width*.48,dep+.31,"forest" if i<4 else "moon")
-   rod(a,b,width*(.10+.12*charge),dep+.29,"moon",light=5+int(6*charge)+int((focus>=1 and sign<0)or(focus>=2 and sign>0))*3)
-   if i<4:rod((a[0]-.20,a[1]),(b[0]-.20,b[1]),width*.22,dep+.38,"rune")
+  ws=[1.23,1.28,1.15,.87,.63,.39,.24,.14];ds=[.94,.88,.78,.64,.48,.32,.24,.16]
+  def smooth(i,u):
+   a=pts[max(0,i-1)];b=pts[i];c=pts[i+1];d=pts[min(len(pts)-1,i+2)]
+   return tuple(.5*((2*b[k])+(-a[k]+c[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(-a[k]+3*b[k]-3*c[k]+d[k])*u*u*u) for k in (0,1))
+  for i in range(len(pts)-1):
+   for j in range(3):
+    t0=j/3;t1=(j+1)/3;mid=(t0+t1)*.5;a=smooth(i,t0);b=smooth(i,t1)
+    width=ws[i]*(1-mid)+ws[i+1]*mid;dep=ds[i]*(1-mid)+ds[i+1]*mid
+    rod(a,b,width,dep,"steelshade")
+    rod(a,b,width*.88,dep+.12,"silver",8,2)
+    rod(a,b,width*.55,dep+.26,"forest" if i<4 else "moon")
+    rod(a,b,width*(.09+.10*charge),dep+.29,"moon",light=5+int(6*charge)+int((focus>=1 and sign<0)or(focus>=2 and sign>0))*3)
+    # Narrow opposite bevel/inlay accent follows actual bent limb, not floating ornament.
+    if i<5:
+     for shift in (-1,1):
+      delta=shift*width*.28
+      rod((a[0]+delta,a[1]),(b[0]+delta,b[1]),max(.055,width*.08),dep+.32,"silver")
+    if i<4 and j==1:rod((a[0]-.18,a[1]),(b[0]-.18,b[1]),max(.07,width*.18),dep+.39,"rune")
   # Layered, carved leaflike projecting plates from inside the limbs.
   for j in range(4):
    y=sign*(2.4+j*.78);x=.70+j*.16-pull*.04
@@ -76,8 +104,8 @@ def build(stage,focus=0):
    rod(left,tip,.13,.50,"moon",7.43,5);rod(left,tip,.13,.50,"moon",8.57,5)
   # Small suspended crescent ornaments; progressively open as Lunar Focus grows.
   lift=.36+.17*focus+.22*charge
-  for i in range(5):
-   a0=.12+i*.31;a1=.12+(i+1)*.31
+  for i in range(12):
+   a0=.12+i*(1.55/12);a1=.12+(i+1)*(1.55/12)
    def leafArc(a):return (1.20+lift+.40*math.sin(a),sign*(5.75+.85*math.cos(a)))
    rod(leafArc(a0),leafArc(a1),.11+.018*focus,.19,"silver",8)
    rod(leafArc(a0),leafArc(a1),.055,.22,"moon",8,6+min(9,focus*2))
@@ -93,9 +121,9 @@ def build(stage,focus=0):
  if stage:
   if t>.12:
    for sign in [-1,1]:
-    for j in range(10):
+    for j in range(24):
      # Original Artemis crescent: grows inward as the draw tightens.
-     f=j/10;g=(j+1)/10
+     f=j/24;g=(j+1)/24
      if f>min(1,(t-.12)/.75):break
      def cres(u):
       a=.28+u*1.55
@@ -113,7 +141,7 @@ def build(stage,focus=0):
   # Condensed white-cyan moonlight wraps the nocked arrow. Short, parallel,
   # tapering ribbons are attached to the item and never cross the reticle.
   if t>.16:
-   segments=10
+   segments=24
    for sign in (-1,1):
     for j in range(segments):
      a=j/segments;b=(j+1)/segments

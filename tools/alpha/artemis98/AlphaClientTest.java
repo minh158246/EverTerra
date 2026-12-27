@@ -61,13 +61,15 @@ public final class AlphaClientTest implements FabricClientGameTest {
         discard(s,victims);c.waitTicks(12);System.out.println("ALPHA ARTEMIS Z "+full+" PASS");
     }
     static void castX(ClientGameTestContext c,TestServerContext s,Path root,boolean full){
-        var victims=List.of(husk(s,.5,-3.5),husk(s,-2.5,-3.5),husk(s,3.5,-3.5));c.waitTicks(5);
-        long bite=Artemis98PhantomHunt.count(3);
+        var victims=List.of(husk(s,8.5,5.5),husk(s,9.5,8.5),husk(s,10.5,7.5));c.waitTicks(5);
+        long launch=Artemis98PhantomHunt.count(1),turn=Artemis98PhantomHunt.count(2),hit=Artemis98PhantomHunt.count(3);
         check(s.computeOnServer(sv->Artemis98PhantomHunt.cast(sv.overworld().players().getFirst(),full)),"X rejected");
-        check(s.computeOnServer(sv->Artemis98PhantomHunt.activeHounds(sv.overworld().players().getFirst()))==(full?3:2),"X hound count");
-        film(c,s,root,full?"x-full":"x-normal",165,5);
-        check(Artemis98PhantomHunt.count(3)>bite,"No confirmed hound bite");
-        check(s.computeOnServer(sv->Artemis98PhantomHunt.activeHounds(sv.overworld().players().getFirst()))==0,"Hounds did not expire");
+        check(s.computeOnServer(sv->Artemis98PhantomHunt.activeComets(sv.overworld().players().getFirst()))>=1,"No real comet after cast");
+        film(c,s,root,full?"x-full":"x-normal",175,5);
+        check(Artemis98PhantomHunt.count(1)-launch==(full?7:5),"Incorrect Lunar Pursuit projectile count");
+        check(Artemis98PhantomHunt.count(2)>turn,"No guided comet turn");
+        check(Artemis98PhantomHunt.count(3)>hit,"No confirmed comet hit");
+        check(s.computeOnServer(sv->Artemis98PhantomHunt.activeComets(sv.overworld().players().getFirst()))==0,"Comets did not expire");
         discard(s,victims);c.waitTicks(10);System.out.println("ALPHA ARTEMIS X "+full+" PASS");
     }
     static void castR(ClientGameTestContext c,TestServerContext s,Path root,boolean full){
@@ -92,8 +94,30 @@ public final class AlphaClientTest implements FabricClientGameTest {
             s.runCommand("tp @p 0.5 280 -12.5 0 0");c.waitFor(mc->mc.player!=null&&Math.abs(mc.player.getY()-280)<2&&mc.level.hasChunk(0,-1),1200);c.waitTicks(15);
             s.runCommand("fill -32 279 -40 32 279 40 minecraft:polished_deepslate");c.waitTicks(16);pos(s,.5,280,-12.5,0,0);c.waitTicks(25);
             s.runCommand("effect give @p minecraft:resistance 600 4 true");s.runCommand("gamemode survival @p");c.waitTicks(8);
+            if(Boolean.getBoolean("everterra.artemis99.pursuitOnly")){
+                s.runCommand("time set 6000");
+                s.computeOnServer(sv->{var p=sv.overworld().players().getFirst();
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,new ItemStack(OlympianArmor96.OWLCREST_HELM));
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,new ItemStack(OlympianArmor96.WARBORN_PLATE));
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS,new ItemStack(OlympianArmor96.DIVINE_FORGED_GREAVES));
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,new ItemStack(OlympianArmor96.TALARIA));p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);return true;});
+                c.waitTicks(12);c.runOnClient(mc->{if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});
+                view(c,CameraType.THIRD_PERSON_FRONT,32,-5);film(c,s,root,"armor-hd-front",20,3);
+                view(c,CameraType.THIRD_PERSON_BACK,32,6);film(c,s,root,"armor-hd-back",20,3);
+                view(c,CameraType.THIRD_PERSON_FRONT,38,-5);c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+                try{film(c,s,root,"armor-hd-running",24,3);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+                s.computeOnServer(sv->{var p=sv.overworld().players().getFirst();for(var slot:java.util.List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,net.minecraft.world.entity.EquipmentSlot.CHEST,net.minecraft.world.entity.EquipmentSlot.LEGS,net.minecraft.world.entity.EquipmentSlot.FEET))p.setItemSlot(slot,ItemStack.EMPTY);return true;});
+                pos(s,.5,280,-12.5,0,0);s.runCommand("time set 13000");c.waitTicks(10);c.runOnClient(mc->{if(mc.gui.hud.isHidden())mc.gui.hud.toggle();});
+                System.out.println("ALPHA ARMOR HD restored silhouette captured");
+            }
             s.computeOnServer(sv->{var p=sv.overworld().players().getFirst();p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Moonhunter96.BOW));p.getInventory().add(new ItemStack(Items.ARROW,64));return true;});
             c.waitFor(mc->mc.player.getMainHandItem().is(Moonhunter96.BOW),200);c.waitTicks(12);
+            if(Boolean.getBoolean("everterra.artemis99.pursuitFast")){
+                s.runCommand("time set 1000");view(c,CameraType.FIRST_PERSON,74,0);castX(c,s,root,false);
+                view(c,CameraType.FIRST_PERSON,74,0);castX(c,s,root,true);
+                check(Artemis98PhantomRenderer.geometryFrames()>0&&Artemis98PhantomRenderer.runFrames()>0&&Artemis98PhantomRenderer.attackFrames()>0,"Actual comet geometry or impact render missing");
+                System.out.println("ALPHA PASS ARTEMIS99 final Lunar Pursuit, native guided hits, rendered impact, cleanup");return;
+            }
             UUID target=husk(s,.5,13.5);c.waitTicks(8);view(c,CameraType.FIRST_PERSON,72,0);
             // First quick input verifies timing and actual projectile damage. Long range also awards one stack.
             long perfect=Artemis98Passive.perfectHitCount();
@@ -131,18 +155,46 @@ public final class AlphaClientTest implements FabricClientGameTest {
                 c.waitTicks(12);c.runOnClient(mc->{if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});
                 view(c,CameraType.THIRD_PERSON_FRONT,52,-6);film(c,s,root,"armor-front",24,3);
                 view(c,CameraType.THIRD_PERSON_BACK,52,8);film(c,s,root,"armor-back",24,3);
-                view(c,CameraType.FIRST_PERSON,48,0);
-                c.runOnClient(mc->{var camera=new net.minecraft.world.entity.decoration.ArmorStand(EntityTypes.ARMOR_STAND,mc.level);camera.absSnapTo(-3.0,280.15,-8.2,-141,3);camera.setOldPosAndRot();mc.setCameraEntity(camera);});
-                c.waitTicks(6);film(c,s,root,"armor-quarter",24,3);c.runOnClient(mc->mc.setCameraEntity(mc.player));
+                view(c,CameraType.THIRD_PERSON_BACK,58,6);
+                c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+                try{film(c,s,root,"armor-running-back",24,2);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+                view(c,CameraType.THIRD_PERSON_FRONT,56,-5);
+                c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+                try{film(c,s,root,"armor-running-front",24,2);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+                c.getInput().holdKey(o->o.keyShift);try{film(c,s,root,"armor-crouch",12,2);}finally{c.getInput().releaseKey(o->o.keyShift);}
+                c.getInput().holdKeyFor(o->o.keyAttack,2);
+                film(c,s,root,"armor-swing",12,1);
                 System.out.println("ALPHA PASS ARTEMIS98 AURA AND ARMOR VISUAL RECHECK");return;
+            }
+            if(Boolean.getBoolean("everterra.artemis99.pursuitOnly")){
+                s.runCommand("time set 1000");view(c,CameraType.FIRST_PERSON,74,0);castX(c,s,root,false);
+                view(c,CameraType.FIRST_PERSON,74,0);castX(c,s,root,true);
+                check(Artemis98PhantomRenderer.geometryFrames()>0&&Artemis98PhantomRenderer.runFrames()>0&&Artemis98PhantomRenderer.attackFrames()>0,"Actual comet geometry or impact render missing");
+                System.out.println("ALPHA PASS ARTEMIS99 Lunar Pursuit actual launch, guided hits, impact render and cleanup");
+                view(c,CameraType.FIRST_PERSON,78,0);castR(c,s,root,false);castR(c,s,root,true);
+                check(Artemis98MoonfallVisual.frames(0)>0&&Artemis98MoonfallVisual.frames(1)>0&&Artemis98MoonfallVisual.frames(2)>0,"Moonfall render missing");
+                System.out.println("ALPHA PASS ARTEMIS99 remaining HD X/R plus restored armor");return;
             }
             castZ(c,s,root,true,true);
             view(c,CameraType.THIRD_PERSON_BACK,72,0);castZ(c,s,root,false,false);
-            view(c,CameraType.THIRD_PERSON_BACK,75,8);castX(c,s,root,false);castX(c,s,root,true);
+            view(c,CameraType.FIRST_PERSON,74,0);castX(c,s,root,false);castX(c,s,root,true);
             view(c,CameraType.FIRST_PERSON,78,0);castR(c,s,root,false);castR(c,s,root,true);
             check(Artemis98MoonfallVisual.frames(0)>0&&Artemis98MoonfallVisual.frames(1)>0&&Artemis98MoonfallVisual.frames(2)>0,"Moonfall render missing");
             check(Artemis98CrescentHuntVisual.frames(0)>0&&Artemis98CrescentHuntVisual.frames(1)>0,"Z rendering missing");
-            System.out.println("ALPHA PASS ARTEMIS98 full gameplay and render acceptance");
+            check(Artemis98PhantomRenderer.geometryFrames()>0&&Artemis98PhantomRenderer.runFrames()>0&&Artemis98PhantomRenderer.attackFrames()>0,"Actual comet geometry or impact render missing");
+            // Final candidate full armor inspection after all six weapon variants.
+            s.runCommand("time set 6000");pos(s,.5,280,-12.5,0,0);
+            s.computeOnServer(sv->{var p=sv.overworld().players().getFirst();
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,new ItemStack(OlympianArmor96.OWLCREST_HELM));
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,new ItemStack(OlympianArmor96.WARBORN_PLATE));
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS,new ItemStack(OlympianArmor96.DIVINE_FORGED_GREAVES));
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,new ItemStack(OlympianArmor96.TALARIA));p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);return true;});
+            c.waitTicks(12);c.runOnClient(mc->{if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});
+            view(c,CameraType.THIRD_PERSON_FRONT,32,-5);film(c,s,root,"armor-final-front",20,2);
+            view(c,CameraType.THIRD_PERSON_BACK,32,6);film(c,s,root,"armor-final-back",20,2);
+            view(c,CameraType.THIRD_PERSON_FRONT,38,-5);c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+            try{film(c,s,root,"armor-final-run",24,2);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+            System.out.println("ALPHA PASS ARTEMIS99 full gameplay and render acceptance plus simplified armor");
         }
     }
 }

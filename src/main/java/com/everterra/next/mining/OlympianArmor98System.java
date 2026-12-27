@@ -61,17 +61,17 @@ public final class OlympianArmor98System {
                 if(pieces==4&&full>=3&&now>=old.ready){old=new Ascension(now+160,now+600);ASC.put(p,old);l.sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),10,.5,.5,.5,.035);}
                 if(pieces!=4&&old.until>0)ASC.put(p,new Ascension(0,old.ready));
                 if(now%5==0&&flags!=0){
-                    var msg=new Status(p.getId(),flags,a,w,h,m,ascended(p));
+                    var msg=new Status(p.getId(),flags,a,w,h,m,ascended(p),OlympianArmor98ForgeHermes.isTalariaFlying(p));
                     for(var viewer:l.players())if((viewer==p||viewer.distanceToSqr(p)<=64*64)&&ServerPlayNetworking.canSend(viewer,Status.TYPE))ServerPlayNetworking.send(viewer,msg);
                 }
             }
         });
     }
-    public record Status(int entity,int flags,int athena,int ares,int heat,int momentum,boolean ascended) implements CustomPacketPayload{
+    public record Status(int entity,int flags,int athena,int ares,int heat,int momentum,boolean ascended,boolean skywalking) implements CustomPacketPayload{
         public static final Type<Status> TYPE=new Type<>(id("armor98_status"));
         public static final StreamCodec<FriendlyByteBuf,Status> CODEC=new StreamCodec<>(){
-            public Status decode(FriendlyByteBuf b){return new Status(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean());}
-            public void encode(FriendlyByteBuf b,Status s){b.writeVarInt(s.entity);b.writeVarInt(s.flags);b.writeVarInt(s.athena);b.writeVarInt(s.ares);b.writeVarInt(s.heat);b.writeVarInt(s.momentum);b.writeBoolean(s.ascended);}
+            public Status decode(FriendlyByteBuf b){return new Status(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readBoolean());}
+            public void encode(FriendlyByteBuf b,Status s){b.writeVarInt(s.entity);b.writeVarInt(s.flags);b.writeVarInt(s.athena);b.writeVarInt(s.ares);b.writeVarInt(s.heat);b.writeVarInt(s.momentum);b.writeBoolean(s.ascended);b.writeBoolean(s.skywalking);}
         };
         public Type<Status> type(){return TYPE;}
         public boolean valid(){return entity>=0&&flags>=0&&flags<=15&&athena>=0&&athena<=5&&ares>=0&&ares<=10&&heat>=0&&heat<=5&&momentum>=0&&momentum<=100;}

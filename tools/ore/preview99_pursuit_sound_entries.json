@@ -1,0 +1,42 @@
+{
+  "artemis.pursuit.seal": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/seal",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/release",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.curve": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/curve",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/impact",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.fade": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/fade",
+        "attenuation_distance": 36
+      }
+    ]
+  }
+}

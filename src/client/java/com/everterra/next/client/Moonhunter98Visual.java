@@ -87,20 +87,29 @@ public final class Moonhunter98Visual {
             Vec3 grip=p.getEyePosition(partial).subtract(cam).add(forward.scale(1.28)).add(lateral.scale(.88)).add(up.scale(-.16));
             double phase=world.getGameTime()*.21+partial*.21;
             for(int sign:new int[]{-1,1}){
-                Vec3[] pt=new Vec3[23];double[] widths=new double[23];
+                int n=Artemis98Quality.get()>=3?46:Artemis98Quality.get()>=2?32:22;Vec3[] pt=new Vec3[n+1];double[] widths=new double[n+1];
                 for(int j=0;j<pt.length;j++){
-                    double u=j/22.,angle=u*Math.PI;
+                    double u=j/(double)n,angle=u*Math.PI;
                     pt[j]=grip.add(lateral.scale(.035+.14*Math.sin(angle))).add(up.scale(sign*(.025+.50*u*q))).add(forward.scale(.10*Math.sin(angle+phase)));
                     widths[j]=.009+.031*q*envelope(u);
                 }
                 g.sweep(pt,basis(forward),widths,0x75e6ec,(float)(.78*q));
-                for(int j=1;j<pt.length;j++)g.beam(pt[j-1],pt[j],.008+.009*q,0xedffff,(float)(.88*q),4);
+                for(int j=1;j<pt.length;j++){
+                    g.beam(pt[j-1],pt[j],.006+.008*q,0xedffff,(float)(.92*q),6);
+                    if(Artemis98Quality.get()>=2){
+                        double u=j/(double)n;
+                        Vec3 off=forward.scale(.014+.026*Math.sin(u*Math.PI*3+phase));
+                        g.beam(pt[j-1].add(off),pt[j].add(off),.004+.004*q,0x91f7ff,(float)(.65*q),4);
+                        if(j%9==0&&q>.65)g.crystal(pt[j],up,.012,.064,phase,j,0x68dce8,0xedffff,(float)(.58*q));
+                    }
+                }
             }
             // Two tightly wound cyan threads along the emerging held arrow, no circle or muzzle sprite.
             for(int sideSign:new int[]{-1,1}){
                 Vec3 last=grip.add(lateral.scale(.15)).add(up.scale(sideSign*.025));
-                for(int j=1;j<=14;j++){
-                    double u=j/14.,a=u*Math.PI*2+phase;
+                int strands=Artemis98Quality.get()>=3?32:14;
+                for(int j=1;j<=strands;j++){
+                    double u=j/(double)strands,a=u*Math.PI*2+phase;
                     Vec3 next=grip.add(lateral.scale(.15-.20*u)).add(forward.scale(.66*u)).add(up.scale(sideSign*.050*Math.sin(a)*q));
                     g.beam(last,next,.009+.016*q*envelope(u),sideSign>0?0x9ffbff:0xe7faff,(float)(q*.85),5);last=next;
                 }
@@ -109,7 +118,7 @@ public final class Moonhunter98Visual {
         }
         // Two sculpted crescents unfurl above/below the nocked arrow. No full circle.
         for(int sign:new int[]{-1,1}){
-            int n=18;Vec3[] path=new Vec3[n+1];double[] w=new double[n+1];
+            int n=Artemis98Quality.get()>=3?44:Artemis98Quality.get()>=2?28:18;Vec3[] path=new Vec3[n+1];double[] w=new double[n+1];
             for(int i=0;i<=n;i++){double s=i/(double)n,a=.2+s*1.8*q;path[i]=c.add(up.scale(sign*(.09+.62*Math.sin(a))).add(side.scale(.22*Math.cos(a))).add(forward.scale(.15*Math.sin(s*Math.PI))));w[i]=.014+.065*envelope(s)*q;}
             g.sweep(path,basis(forward),w,LILAC,(float)(.70*q));
             for(int i=1;i<=n;i++)g.beam(path[i-1],path[i],.012+.009*q,MOON,(float)(.9*q),4);
@@ -125,10 +134,10 @@ public final class Moonhunter98Visual {
             if(age<9&&!first){frames[0]++;Vec3 forward=unit(p.direction()),side=unit(forward.cross(Y)),up=unit(side.cross(forward));Vec3 c=p.center().subtract(cam).add(forward.scale(1.25));
                 double q=ease(age/9),r=.12+.37*q;float a=(float)(1-q);
                 for(int sign:new int[]{-1,1}){
-                    Vec3[] pts=new Vec3[21];double[] w=new double[21];
-                    for(int j=0;j<21;j++){double s=j/20.;pts[j]=c.add(forward.scale(q*.62+.11*Math.sin(Math.PI*s))).add(side.scale(sign*(.12+r*(.40+.60*Math.sin(Math.PI*s))))).add(up.scale(r*(s-.5)));w[j]=.012+.037*envelope(s);}
+                    int n=Artemis98Quality.get()>=3?40:20;Vec3[] pts=new Vec3[n+1];double[] w=new double[n+1];
+                    for(int j=0;j<=n;j++){double s=j/(double)n;pts[j]=c.add(forward.scale(q*.62+.11*Math.sin(Math.PI*s))).add(side.scale(sign*(.12+r*(.40+.60*Math.sin(Math.PI*s))))).add(up.scale(r*(s-.5)));w[j]=.012+.037*envelope(s);}
                     g.sweep(pts,basis(forward),w,p.marks()==3?LILAC:TEAL,a);
-                    for(int j=1;j<21;j++)g.beam(pts[j-1],pts[j],.014,MOON,a,4);
+                    for(int j=1;j<=n;j++)g.beam(pts[j-1],pts[j],.012,MOON,a,6);
                 }
             }
             if(e.trail.size()>=2){
@@ -141,7 +150,16 @@ public final class Moonhunter98Visual {
                     float alpha=(float)(t*.93);g.beam(a,z,.018+.055*t,MOON,alpha,6);
                     for(int side:new int[]{-1,1}){
                         Vec3 off=b.u().scale(side*(.065+.12*(1-t))).add(b.v().scale(.075*Math.sin(j*.7+age*.2)));
-                        g.beam(a.add(off),z.add(off.scale(.50)),.026+.048*t,p.marks()==3?LILAC:0x8e71dc,alpha*.91f,5);
+                        g.beam(a.add(off),z.add(off.scale(.50)),.018+.035*t,p.marks()==3?LILAC:0x8e71dc,alpha*.91f,6);
+                        if(Artemis98Quality.get()>=2){
+                            Vec3 last=a.add(off);
+                            int steps=Artemis98Quality.get()>=3?7:4;
+                            for(int k=1;k<=steps;k++){
+                                double u=k/(double)steps,turn=(j+u)*1.8+age*.32+side*Math.PI;
+                                Vec3 qv=a.lerp(z,u).add(b.u().scale(.08*Math.cos(turn))).add(b.v().scale(.08*Math.sin(turn)));
+                                g.beam(last,qv,.007+.011*t,0xc2a1ff,alpha*.76f,5);last=qv;
+                            }
+                        }
                     }
                 }
                 Vec3 head=pts.getLast().subtract(cam);if(!first||head.lengthSqr()>10){g.crystal(head,direction,.092,.52,age*.10,p.entity(),PLUM,MOON,.93f);if(head.lengthSqr()>36){for(int sideSign:new int[]{-1,1}){Vec3 v0=head.subtract(direction.scale(.48)).add(b.u().scale(sideSign*.14));Vec3 v1=head.add(direction.scale(.10));g.beam(v0,v1,.027,0xc49bff,.84f,5);}}}
@@ -176,10 +194,10 @@ public final class Moonhunter98Visual {
         }
     }
     private static void crescent(Mesh g,Vec3 c,Vec3 u,Vec3 up,Vec3 normal,double r,double start,double end,double thickness,int color,float alpha,double phase){
-        Vec3[] pts=new Vec3[33];double[] w=new double[33];
-        for(int i=0;i<33;i++){double s=i/32.,ang=start+(end-start)*s;pts[i]=c.add(u.scale(r*Math.cos(ang)-r*.36)).add(up.scale(r*Math.sin(ang))).add(normal.scale(.08*r*Math.sin(s*Math.PI+phase)));w[i]=.01+thickness*envelope(s);}
+        int n=Artemis98Quality.get()>=3?64:Artemis98Quality.get()>=2?44:32;Vec3[] pts=new Vec3[n+1];double[] w=new double[n+1];
+        for(int i=0;i<=n;i++){double s=i/(double)n,ang=start+(end-start)*s;pts[i]=c.add(u.scale(r*Math.cos(ang)-r*.36)).add(up.scale(r*Math.sin(ang))).add(normal.scale(.08*r*Math.sin(s*Math.PI+phase)));w[i]=.01+thickness*envelope(s);}
         g.sweep(pts,basis(normal),w,color,alpha);
-        for(int i=1;i<33;i++)g.beam(pts[i-1],pts[i],.018,MOON,alpha,4);
+        for(int i=1;i<=n;i++)g.beam(pts[i-1],pts[i],.012,MOON,alpha,6);
     }
     public static boolean trackedArrow(int id){return effects.stream().anyMatch(e->e.p.mode()==0&&e.p.entity()==id);}
     public static boolean localArrow(int id){var mc=Minecraft.getInstance();return mc.player!=null&&effects.stream().anyMatch(e->e.p.mode()==0&&e.p.entity()==id&&e.p.caster()==mc.player.getId());}

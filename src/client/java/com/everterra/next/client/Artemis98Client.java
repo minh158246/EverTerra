@@ -61,7 +61,7 @@ public final class Artemis98Client {
         g.text(mc.font,focusText,cx-mc.font.width(focusText)/2,yy,0xffb8e8ff,true);
         long elapsed=s==null?0:Math.max(0,world.getGameTime()-s.tick);
         int[] cd=s==null?new int[3]:new int[]{s.msg.z(),s.msg.x(),s.msg.r()};
-        String[] labels={z+" Crescent Hunt",x+" Phantom Hunt",r+" Moonfall"};
+        String[] labels={z+" Crescent Hunt",x+" Lunar Pursuit",r+" Moonfall"};
         int top=g.guiHeight()-73;
         for(int i=0;i<3;i++){int rem=Math.max(0,cd[i]-(int)elapsed);g.text(mc.font,labels[i]+(rem>0?" "+((rem+19)/20)+"s":""),6,top+i*(mc.font.lineHeight+1),rem>0?0xff9eacc2:0xffc7eaff,true);}
         if(mc.player.isUsingItem()&&mc.player.getUseItem().is(Moonhunter96.BOW)){

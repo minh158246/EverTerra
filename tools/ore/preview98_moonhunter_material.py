@@ -2,19 +2,21 @@ from pathlib import Path
 import math,random,zlib,struct,subprocess,wave,io,json
 root=Path(__file__).resolve().parents[2]
 assets=root/"src/main/resources/assets/everterra_next"
-n=512;tile=n//4;buf=bytearray(n*n*4)
+n=2048;tile=n//4;buf=bytearray(n*n*4)
 palette=[(16,22,40),(38,51,90),(41,98,112),(42,33,65),(74,90,129),(91,103,145),(75,62,120),(140,167,202),(151,132,209),(138,188,198),(240,246,255),(185,164,236),(94,68,139),(85,161,170),(103,78,152),(9,12,32)]
 for j,base in enumerate(palette):
  for y in range(tile):
   for x in range(tile):
    u=x/tile;v=y/tile
-   ripple=.83+.11*math.sin(17*u+11*v)+.045*math.sin(51*u-27*v)
+   ripple=.81+.13*math.sin(17*u+11*v)+.065*math.sin(51*u-27*v)+.023*math.sin(170*u+33*v)+.016*math.cos(89*v-117*u)
    facet=.06*math.cos(25*abs(u-.5)+9*v);spec=.14*max(0,math.cos((u+v)*math.pi*4))**9
    rgb=tuple(max(0,min(255,round(c*(ripple+facet)+255*spec))) for c in base)
    i=((j//4*tile+y)*n+j%4*tile+x)*4;buf[i:i+4]=bytes((*rgb,255))
 def chunk(tag,body):return struct.pack(">I",len(body))+tag+body+struct.pack(">I",zlib.crc32(tag+body)&0xffffffff)
 raw=b"".join(b"\0"+buf[y*n*4:(y+1)*n*4] for y in range(n))
 (assets/"textures/effect/moonhunter98_material.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",n,n,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
+import sys
+if "--texture-only" in sys.argv: raise SystemExit(0)
 sound=(assets/"sounds.json");data=json.loads(sound.read_text(encoding="utf-8-sig"))
 for name,duration,seed in [("draw",.90,9801),("full_draw",.40,9802)]:
  rng=random.Random(seed);rate=32000;count=int(duration*rate);a=[];last=0.

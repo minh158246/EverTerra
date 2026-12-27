@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HumanoidModel.class)
 abstract class OlympianPlayerCombatMixin {
  @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",at=@At("TAIL"))
- private void everterra$castPose(HumanoidRenderState state,CallbackInfo ci){if(state instanceof AvatarRenderState a){com.everterra.next.client.OlympianCastPoseClient.thirdPerson((HumanoidModel<?>)(Object)this,state,a.id);com.everterra.next.client.Moonhunter98Visual.thirdPerson((HumanoidModel<?>)(Object)this,state,a.id);}}
+ private void everterra$castPose(HumanoidRenderState state,CallbackInfo ci){if(state instanceof AvatarRenderState a){com.everterra.next.client.OlympianSkywalkClient.pose((HumanoidModel<?>)(Object)this,state,a.id);com.everterra.next.client.OlympianCastPoseClient.thirdPerson((HumanoidModel<?>)(Object)this,state,a.id);com.everterra.next.client.Moonhunter98Visual.thirdPerson((HumanoidModel<?>)(Object)this,state,a.id);}}
  @Inject(method="setupAttackAnimation(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",at=@At("HEAD"),cancellable=true)
  private void everterra$divineAttack(HumanoidRenderState state,CallbackInfo ci){
   if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat"))return;

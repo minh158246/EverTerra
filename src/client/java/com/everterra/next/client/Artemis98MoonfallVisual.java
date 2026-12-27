@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +22,7 @@ import static com.everterra.next.client.ApeironGeometry.*;
  * crescent blades. Server packets establish history, not damage authority. */
 public final class Artemis98MoonfallVisual {
     private static final Identifier MATERIAL=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/artemis98_moonfall_material.png");
+    private static final Identifier SURFACE=Identifier.fromNamespaceAndPath("everterra_next","textures/effect/artemis99_moon_surface.png");
     private static final int MOON=0xeaf4ff, IVORY=0xf4faff, BLUE=0x8bbfe8, SLATE=0x435573, LILAC=0xc1afeb, MIST=0xc7dbee;
     private static ClientLevel world;
     private static IntSupplier visualQuality=()->2;
@@ -70,8 +73,12 @@ public final class Artemis98MoonfallVisual {
             var active=effects.stream().filter(e->now-e.born<=e.p.delay()+e.p.duration()&&Math.min(cam.distanceToSqr(e.p.start()),cam.distanceToSqr(e.p.end()))<110*110)
                 .sorted(Comparator.comparingDouble(e->Math.min(cam.distanceToSqr(e.p.start()),cam.distanceToSqr(e.p.end())))).limit(44).toList();
             if(active.isEmpty())return;
+            var moons=active.stream().filter(e->e.p.mode()==0).limit(2).toList();
+            if(!moons.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(SURFACE),(pose,v)->{
+                for(var e:moons)moonSurface(pose,v,e.p,cam,now-e.born);
+            });
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(MATERIAL),(pose,v)->{
-                for(var e:active)draw(pose,v,e,cam,now,camera.cameraEntityPartialTicks);
+                for(var e:active)if(e.p.mode()!=0||moons.contains(e))draw(pose,v,e,cam,now,camera.cameraEntityPartialTicks);
             });
         });
     }
@@ -118,9 +125,7 @@ public final class Artemis98MoonfallVisual {
             double r=radius*rise*(1-.50*end);
             if(r>.03&&end<.995){
                 float opacity=(float)(rise*(1-end)*.98);
-                lunarSphere(g,moon,r,age,opacity,cam.distanceTo(p.control()));
-                // Light is a soft secondary curved skin, not a flat white disk.
-                if(!p.compact()&&quality()>=2)g.sphere(moon,r*1.045,0xd4e8ff,opacity*.13f,24,13,age*.005);
+                if(!p.compact())corona(g,moon,r,age,opacity,p.full());
                 if(age>42&&age<120){
                     int ribbons=quality()==0?2:quality()==1?3:p.full()?7:5;
                     for(int i=0;i<ribbons;i++){
@@ -143,36 +148,34 @@ public final class Artemis98MoonfallVisual {
         }
         if(p.full()&&age>=109&&age<134){
             double t=sat((age-109)/24),show=ease(t*6)*ease((1-t)*5);
-            // Distinct giant silhouettes gallop from opposite edges toward center.
-            for(int side:new int[]{-1,1}){
-                Vec3 from=c.add(side*13,0,side*4),to=c.add(side*.4,0,0),pos=from.lerp(to,ease(t));
-                hound(g,pos,unit(to.subtract(from)),2.15,age,show);
-            }
+            // Full moon manifests purely astronomical filigree; no animal silhouettes.
+            if(!p.compact())constellation(g,c,t,age,(float)show);
         }
     }
     private static Vec3 surface(Vec3 c,double r,double theta,double lat){double cos=Math.cos(lat);return c.add(Math.cos(theta)*cos*r,Math.sin(lat)*r,Math.sin(theta)*cos*r);}
-    /** Moon has deterministic mapped maria/craters and directional silver
-     * surface shading. Every patch is part of the actual spherical volume. */
-    private static void lunarSphere(Mesh g,Vec3 c,double r,double age,float opacity,double distance){
-        int n=quality()==0?16:quality()==1?26:quality()==3?52:40,m=quality()==0?9:quality()==1?14:quality()==3?28:22;
-        if(distance>70){n=Math.min(n,24);m=Math.min(m,13);}
+    /** Seam-free equirectangular lunar albedo, 2048x1024, with continuous UVs and smooth directional shading. */
+    private static void moonSurface(PoseStack.Pose pose,VertexConsumer v,Artemis98MoonfallPayload p,Vec3 cam,double age){
+        if(age<25)return;
+        double rise=ease((age-25)/22),end=ease((age-128)/32),radius=p.compact()?Math.max(.12,Math.min(1.2,p.control().y-p.start().y)*.43):p.full()?7.5:6.5;
+        double r=radius*rise*(1-.50*end);Vec3 c=p.control().subtract(cam);
+        float alpha=(float)(rise*(1-end)*.99*ease((c.length()-r*.55)/2.0));
+        if(r<.03||alpha<.01)return;
+        int q=quality(),n=q==0?24:q==1?40:q==2?64:96,m=n/2;
+        if(c.length()>70||p.compact()){n=Math.min(n,40);m=n/2;}
         double spin=age*.006;
+        Vec3[][] points=new Vec3[n+1][m+1];
+        for(int i=0;i<=n;i++)for(int j=0;j<=m;j++)points[i][j]=surface(c,r,i*TAU/n+spin,-Math.PI/2+j*Math.PI/m);
         for(int i=0;i<n;i++)for(int j=0;j<m;j++){
-            double a0=i*TAU/n+spin,a1=(i+1)*TAU/n+spin,l0=-Math.PI/2+j*Math.PI/m,l1=-Math.PI/2+(j+1)*Math.PI/m;
-            double th=(a0+a1)/2-spin,lat=(l0+l1)/2;
-            double bump=.09*Math.sin(5*th+4*lat)+.04*Math.cos(19*th-12*lat)+.03*hash(i,j);
-            double maria=0;
-            for(int k=0;k<8;k++){
-                double ang=k*2.399963,cl=-.9+1.8*hash(k,32);
-                double d=Math.acos(Math.clamp(Math.sin(lat)*Math.sin(cl)+Math.cos(lat)*Math.cos(cl)*Math.cos(th-ang),-1,1));
-                double rr=.16+.21*hash(k,61);
-                if(d<rr)maria=Math.max(maria,.27+.25*ease(1-d/rr));
-                if(Math.abs(d-rr)<.045)bump+=.07;
-            }
-            double s=.62+.27*Math.cos(th-.8)*Math.cos(lat)+bump-maria*.55;
-            int color=mix(0x9fb4d5,0xffffff,Math.clamp(s,.25,.98));
-            g.q(surface(c,r,a0,l0),surface(c,r,a1,l0),surface(c,r,a1,l1),surface(c,r,a0,l1),color,opacity);
+            lunarVertex(pose,v,c,points[i][j],i/(double)n,1-j/(double)m,alpha);
+            lunarVertex(pose,v,c,points[i][j+1],i/(double)n,1-(j+1)/(double)m,alpha);
+            lunarVertex(pose,v,c,points[i+1][j+1],(i+1)/(double)n,1-(j+1)/(double)m,alpha);
+            lunarVertex(pose,v,c,points[i+1][j],(i+1)/(double)n,1-j/(double)m,alpha);
         }
+    }
+    private static void lunarVertex(PoseStack.Pose pose,VertexConsumer v,Vec3 c,Vec3 p,double u,double w,float a){
+        Vec3 n=unit(p.subtract(c));double light=.67+.33*Math.max(0,n.dot(unit(new Vec3(-.4,.78,.45))));
+        int k=(int)(255*light);int col=(Math.round(255*a)<<24)|(k<<16)|(k<<8)|255;
+        v.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(col).setUv((float)u,(float)w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose,(float)n.x,(float)n.y,(float)n.z);
     }
     private static void flight(Mesh g,Artemis98MoonfallPayload p,Vec3 cam,double age){
         boolean finalArrow=p.mode()==6;
@@ -180,16 +183,27 @@ public final class Artemis98MoonfallVisual {
         Vec3 a=p.start(),b=p.control(),c=p.end(),at=Artemis98MoonfallPayload.path(a,b,c,q);
         Vec3 axis=unit(Artemis98MoonfallPayload.path(a,b,c,Math.min(1,q+.025)).subtract(Artemis98MoonfallPayload.path(a,b,c,Math.max(0,q-.025))));
         double length=finalArrow?(p.full()?5.0:4.5):1.15+(.16*hash(p.shot(),4));
-        arrow(g,at.subtract(cam),axis,length*(.20+.80*form),finalArrow?.19:.055,(float)form,p.full(),finalArrow);
+        double close=ease((at.distanceTo(cam)-.55)/1.5);
+        arrow(g,at.subtract(cam),axis,length*(.20+.80*form),finalArrow?.19:.055,(float)(form*close),p.full(),finalArrow);
         if(age>=p.delay()){
-            int n=quality()==0?(finalArrow?6:3):quality()==1?(finalArrow?10:5):(finalArrow?15:8);
+            double distance=at.distanceTo(cam),near=ease((distance-.8)/2.4);
+            int n=quality()==0?(finalArrow?6:3):quality()==1?(finalArrow?10:5):quality()==2?(finalArrow?18:12):(finalArrow?24:16);
+            if(distance>60)n=Math.min(n,7);
             Vec3 prev=at.subtract(cam);double dt=finalArrow?.025:.032;
             for(int i=1;i<=n;i++){
                 double t=q-i*dt;if(t<0)t=0;
                 Vec3 pos=Artemis98MoonfallPayload.path(a,b,c,t).subtract(cam);
-                float fade=(float)(1-i/(double)(n+1));
+                float fade=(float)((1-i/(double)(n+1))*near);
                 g.beam(prev,pos,(finalArrow?.15:.045)*fade,BLUE,fade*.64f,5);
                 g.beam(prev,pos,(finalArrow?.055:.018)*fade,MOON,fade*.94f,4);
+                if(quality()>=2&&i<n-2&&distance<60){
+                    var plane=basis(axis);double turn=q*TAU*1.7-i*.37;
+                    for(int side:new int[]{-1,1}){
+                        double radius=(finalArrow?.36:.11)*fade*side;
+                        Vec3 aa=prev.add(plane.point(turn,radius,0)),bb=pos.add(plane.point(turn-.37,radius*.95,0));
+                        g.beam(aa,bb,(finalArrow?.025:.011)*fade,LILAC,fade*.66f,4);
+                    }
+                }
                 if(i%3==0&&prev.distanceToSqr(pos)>.0001){
                     var basis=basis(axis);Vec3 s=basis.u().scale((i%2==0?1:-1)*.08*length),e=pos.add(s).subtract(axis.scale(.10*length));
                     g.beam(pos,e,.022,MOON,fade*.75f,4);
@@ -211,6 +225,13 @@ public final class Artemis98MoonfallVisual {
             Vec3 p2=tip.subtract(axis.scale(.33*l)).add(radial.scale(w*.55)),p3=base;
             g.q(p0,p1,p2,p3,mix(BLUE,IVORY,.45),a*.89f);
             g.beam(p0,p1,w*.11,IVORY,a,4);g.beam(p1,p2,w*.095,LILAC,a,4);
+            if(quality()>=2){
+                // Layered bevels catch silver light while the central blade stays deep blue.
+                Vec3 ridge=p0.lerp(p2,.58).add(radial.scale(w*.30)).add(n.scale(w*.18));
+                g.q(p0,p1,ridge,p0,mix(SLATE,BLUE,.42),a*.94f);
+                g.q(p1,p2,ridge,p1,mix(BLUE,IVORY,.62),a*.90f);
+                g.beam(p0,ridge,w*.042,MOON,a*.85f,4);g.beam(ridge,p2,w*.045,IVORY,a*.80f,4);
+            }
             if(large){Vec3 cn=tip.subtract(axis.scale(.17*l));crescent(g,cn,radial,axis,n,w*1.65,w*.15,a*.9f,BLUE);}
         }
         for(int k=0;k<3;k++){
@@ -244,8 +265,9 @@ public final class Artemis98MoonfallVisual {
         if(p.duration()<4)return;
         Vec3 pos=p.start().subtract(cam),axis=unit(p.start().subtract(p.control())),side=basis(axis).u();
         double f=sat(age/p.duration());float a=(float)(1-f);
-        if(age<10)for(int k=0;k<3;k++){
-            Vec3 d=side.scale(Math.cos(k*TAU/3)).add(basis(axis).v().scale(Math.sin(k*TAU/3)));
+        int petals=quality()>=2?5:3;
+        if(age<10)for(int k=0;k<petals;k++){
+            Vec3 d=side.scale(Math.cos(k*TAU/petals)).add(basis(axis).v().scale(Math.sin(k*TAU/petals)));
             crescent(g,pos.add(d.scale(.14+.45*f)),d,axis,unit(d.cross(axis)),.18+.30*ease(age/10),.035,a*.8f,k%2==0?MOON:BLUE);
         }
         // A fading suspended/embedded shaft at the collision, not a sphere.
@@ -256,20 +278,28 @@ public final class Artemis98MoonfallVisual {
         Vec3 c=p.start().subtract(cam);double f=sat(age/p.duration()),open=ease(age/8);float a=(float)(.96*(1-f));
         double radius=(p.full()?6.7:5.8)*open;
         // Powerful vertical lunar plume with a tapered rather than cylindrical core.
-        for(int i=0;i<8;i++){
-            double th=i*TAU/8+age*.045;Vec3 d=dir(th,0);
+        int spokes=quality()==3?16:quality()==2?12:8;
+        float near=(float)ease((c.length()-.9)/2.5);a*=near;
+        for(int i=0;i<spokes;i++){
+            double th=i*TAU/spokes+age*.045;Vec3 d=dir(th,0);
             Vec3 start=c.add(d.scale(.24+f*.6)),end=c.add(d.scale(.5+f*2.0)).add(0,(p.compact()?2.1:7.8)*open*(1-.62*f),0);
             if(start.distanceToSqr(end)>.0001)g.beam(start,end,.07+.11*(1-f),i%3==0?MOON:BLUE,a*.78f,5);
         }
         if(radius>.05){
-            for(int k=0;k<5;k++){
-                double th=k*TAU/5+f*.2;
+            int petals=quality()==3?12:quality()==2?9:5;
+            for(int k=0;k<petals;k++){
+                double th=k*TAU/petals+f*.2;
                 Vec3 d=dir(th,0),s=unit(d.cross(Y)),mid=c.add(d.scale(radius*.42)).add(0,radius*.11,0);
                 crescent(g,mid,d,Y,s,radius*.55,.055+.11*(1-f),a*.94f,k%2==0?MOON:LILAC);
                 // A localized curved spatial air displacement, not a flat seal.
                 Vec3[] pts=new Vec3[15];double[] w=new double[15];
                 for(int j=0;j<15;j++){double u=j/14.,angle=u*1.5;pts[j]=c.add(d.scale(radius*Math.sin(angle))).add(0,radius*.58*Math.cos(angle),0);w[j]=.015+.045*envelope(u);}
                 g.sweep(pts,basis(s),w,MIST,a*.45f);
+                if(quality()>=2){
+                    Vec3 tip=c.add(d.scale(radius*.97)).add(0,radius*.14,0),stem=c.add(d.scale(radius*.28)).add(0,radius*.03,0);
+                    g.crystal(tip,Y,.075+.04*(1-f),.55*(1-f)+.1,th,5,SLATE,MOON,a*.76f);
+                    g.beam(stem,tip,.022,BLUE,a*.48f,4);
+                }
             }
         }
         for(int j=0;j<13;j++){
@@ -279,43 +309,67 @@ public final class Artemis98MoonfallVisual {
             g.q(tip,tip.add(d.scale(.24)),tip.add(d.scale(.11)).add(0,.32,0),tip.add(0,.12,0),IVORY,a*.65f);
         }
     }
-    /** Lean galloping hound silhouette, independently articulated fore/hind
-     * joints, ears, muzzle and tail, with spectral facet layers. */
-    private static void hound(Mesh g,Vec3 origin,Vec3 forward,double s,double age,double visibility){
-        if(visibility<.02)return;
-        Vec3 side=unit(forward.cross(Y));float a=(float)(visibility*.46);
-        Vec3 body=origin.add(0,s*.69,0),neck=body.add(forward.scale(s*.49)).add(0,s*.13,0),head=neck.add(forward.scale(s*.29)).add(0,s*.18,0);
-        prism(g,body,forward,side,s*.65,s*.22,s*.24,SLATE,a);
-        prism(g,body.add(forward.scale(s*.1)).add(0,s*.025,0),forward,side,s*.52,s*.24,s*.17,MOON,a*.95f);
-        prism(g,neck,forward,side,s*.23,s*.17,s*.21,BLUE,a*.95f);
-        prism(g,head,forward,side,s*.24,s*.15,s*.15,MOON,a);
-        prism(g,head.add(forward.scale(s*.25)).add(0,-s*.035,0),forward,side,s*.18,s*.09,s*.095,MIST,a);
-        for(int sign:new int[]{-1,1}){
-            Vec3 ear=head.add(side.scale(sign*s*.12)).add(0,s*.14,0),tip=ear.add(forward.scale(-s*.12)).add(0,s*.27,0);
-            g.q(ear.add(side.scale(-s*.065)),ear.add(side.scale(s*.065)),tip,tip,IVORY,a*.9f);
-            Vec3 eye=head.add(side.scale(sign*s*.151)).add(forward.scale(s*.09)).add(0,.03*s,0);
-            g.beam(eye,eye.add(forward.scale(s*.055)),s*.019,IVORY,(float)visibility*.95f,4);
-            for(int kind:new int[]{-1,1}){
-                double phase=age*.52+sign*.98+kind*1.1;
-                Vec3 hip=body.add(forward.scale(kind*s*.42)).add(side.scale(sign*s*.16)).subtract(Y.scale(.11*s));
-                Vec3 knee=hip.add(forward.scale(Math.sin(phase)*.25*s)).subtract(Y.scale(.28*s));
-                Vec3 paw=knee.add(forward.scale(Math.sin(phase+.9)*.19*s)).subtract(Y.scale(.28*s*(.80+.18*Math.cos(phase))));
-                g.beam(hip,knee,.076*s,BLUE,a*.9f,5);g.beam(knee,paw,.044*s,MOON,a*.95f,5);
-                g.beam(paw,paw.add(forward.scale(s*.12)),.055*s,IVORY,a,4);
+    /** Crescent-shaped radial corona petals, bevels and star crystals orbit with the actual moon.
+     * Only the celestial sculpture is large: no full-screen alpha overlay. */
+    private static void corona(Mesh g,Vec3 c,double r,double age,float a,boolean full){
+        double distance=c.length();double near=ease((distance-r*.9)/3.0);a*=near;
+        if(a<.015)return;
+        int q=quality(),petals=q==0?5:q==1?8:q==2?12:16;
+        if(distance>68)petals=Math.min(petals,8);
+        // Closely fitted smooth shells produce a bounded soft atmospheric rim; fade away near camera.
+        int shell=q>=2?3:1;
+        for(int i=0;i<shell;i++)g.sphere(c,r*(1.015+.035*i),i==0?0xc8e6ff:i==1?0x8d98dd:0x6b98cf,a*(i==0?.095f:i==1?.045f:.022f),q>=2?24:18,q>=2?12:9,age*.004);
+        Plane orbital=tilt(age*.009,1.2+.12*Math.sin(age*.03));
+        for(int k=0;k<petals;k++){
+            double turn=k*TAU/petals+age*.012,shape=1+.05*Math.sin(k*2.7+age*.08),size=r*(full?.64:.51)*shape;
+            Vec3 radial=orbital.point(turn,1,0),tangent=unit(orbital.n().cross(radial));
+            Vec3 origin=c.add(radial.scale(r*1.12));int steps=q>=2?22:12;
+            Vec3[] points=new Vec3[steps+1];double[] widths=new double[steps+1];
+            for(int j=0;j<=steps;j++){
+                double t=j/(double)steps,curve=Math.sin(Math.PI*t);
+                points[j]=origin.add(tangent.scale((t-.5)*size*1.20)).add(radial.scale(curve*size*.43)).add(orbital.n().scale(Math.sin(t*TAU)*size*.23));
+                widths[j]=r*(.002+.024*curve*curve);
+            }
+            g.sweep(points,orbital,widths,k%3==0?LILAC:BLUE,a*.58f);
+            for(int j=2;j<=steps;j+=2)g.beam(points[j-2],points[j],r*.003,IVORY,a*.82f,4);
+            if(q>=2){
+                Vec3 tip=points[steps/2].add(radial.scale(r*.045));g.crystal(tip,radial,r*.019,r*.11,turn,6,SLATE,MOON,a*.83f);
             }
         }
-        Vec3 tail=body.subtract(forward.scale(.63*s));Vec3 t1=tail.subtract(forward.scale(.32*s)).add(0,.09*s,0),t2=t1.subtract(forward.scale(.32*s)).add(side.scale(.11*s*Math.sin(age*.3))).add(0,-.14*s,0);
-        g.beam(tail,t1,.08*s,BLUE,a,5);g.beam(t1,t2,.055*s,IVORY,a,5);
-        for(int k=0;k<4;k++){Vec3 t=body.subtract(forward.scale(s*(.25+k*.16))).add(0,s*(.06+.04*k),0);
-            g.beam(t,t.subtract(forward.scale(s*.35)).add(0,s*.10,0),.018*s,IVORY,a*.75f,4);}
+        if(q>=1){
+            // Unequal lifted orbital segments, with twelve articulated lunar phase points.
+            Plane second=tilt(-age*.007+1.1,.62);int arcs=q>=2?6:3;
+            for(int k=0;k<arcs;k++){
+                int steps=q>=2?15:9;Vec3[] points=new Vec3[steps+1];double[] widths=new double[steps+1];
+                for(int i=0;i<=steps;i++){
+                    double t=i/(double)steps,th=k*TAU/arcs+t*(TAU/arcs*.76)+age*.009;
+                    points[i]=c.add(second.point(th,r*(1.25+.09*Math.sin(t*Math.PI)),r*.08*Math.sin(t*TAU)));widths[i]=r*(.002+.007*envelope(t));
+                }
+                g.sweep(points,second,widths,MOON,a*.48f);
+                Vec3 middle=points[steps/2];g.crystal(middle,unit(middle.subtract(c)),r*.012,r*.075,k,5,BLUE,IVORY,a*.66f);
+            }
+        }
     }
-    private static void prism(Mesh g,Vec3 c,Vec3 f,Vec3 side,double len,double w,double h,int col,float a){
-        Vec3 q=c.add(f.scale(len)),r=c.subtract(f.scale(len)),x=side.scale(w),y=Y.scale(h);
-        g.q(q.add(x).add(y),q.subtract(x).add(y),r.subtract(x).add(y),r.add(x).add(y),mix(col,IVORY,.18),a);
-        g.q(q.add(x).subtract(y),r.add(x).subtract(y),r.subtract(x).subtract(y),q.subtract(x).subtract(y),col,a);
-        g.q(q.add(x).add(y),r.add(x).add(y),r.add(x).subtract(y),q.add(x).subtract(y),col,a);
-        g.q(q.subtract(x).add(y),q.subtract(x).subtract(y),r.subtract(x).subtract(y),r.subtract(x).add(y),mix(col,SLATE,.20),a);
-        g.q(q.add(x).add(y),q.add(x).subtract(y),q.subtract(x).subtract(y),q.subtract(x).add(y),col,a);
-        g.q(r.add(x).add(y),r.subtract(x).add(y),r.subtract(x).subtract(y),r.add(x).subtract(y),col,a);
+    /** Two intersecting three-dimensional constellations fold in toward Moonfall Judgment.
+     * Astronomical, abstract petals, orbital arcs and stars only; never creature silhouettes. */
+    private static void constellation(Mesh g,Vec3 c,double t,double age,float alpha){
+        if(alpha<.015)return;
+        double near=ease((c.length()-2.0)/3.0);alpha*=near;
+        int q=quality(),layers=q>=2?3:2,petals=q>=2?7:5,steps=q>=2?18:12;
+        for(int layer=0;layer<layers;layer++){
+            double r=(12.4-layer*2.0)*(1-.67*ease(t)),h=2.2+layer*1.45;
+            for(int k=0;k<petals;k++){
+                Vec3[] points=new Vec3[steps+1];double[] width=new double[steps+1];
+                for(int i=0;i<=steps;i++){
+                    double u=i/(double)steps,th=k*TAU/petals+u*TAU/petals*.81+age*(layer%2==0?.015:-.019),wave=Math.sin(Math.PI*u);
+                    double rr=r*(.7+.30*wave);points[i]=c.add(Math.cos(th)*rr,h*wave+.15,Math.sin(th)*rr);
+                    width[i]=.015+.065*wave;
+                }
+                g.sweep(points,basis(Y),width,layer==1?LILAC:BLUE,alpha*.72f);
+                for(int i=2;i<=steps;i+=2)g.beam(points[i-2],points[i],.013,IVORY,alpha*.76f,4);
+                Vec3 peak=points[steps/2];g.crystal(peak,Y,.10,.35+layer*.13,k,6,SLATE,MOON,alpha*.92f);
+                if(layer==layers-1&&q>=2){Vec3 above=peak.add(0,.55,0);g.beam(peak,above,.018,IVORY,alpha*.66f,4);}
+            }
+        }
     }
 }

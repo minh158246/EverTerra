@@ -79,8 +79,34 @@ public final class AlphaClientTest implements FabricClientGameTest {
  }
  static void oceanReplay(ClientGameTestContext c){
   var root=c.computeOnClient(mc->mc.gameDirectory.toPath());
-  c.runOnClient(mc->{mc.options.renderDistance().set(5);mc.options.simulationDistance().set(4);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(30);mc.createWorldOpenFlows().openWorld("OceanAudit",()->{});});
+  c.runOnClient(mc->{mc.options.renderDistance().set(5);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(30);mc.createWorldOpenFlows().openWorld("OceanAudit",()->{});});
   c.waitFor(mc->mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null,3600);
+  if(Boolean.getBoolean("everterra.ocean.squareAudit")){
+   int sea=replayServer(c,s->{var l=s.overworld();var p=l.players().getFirst();p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getInventory().clearContent();p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+    for(var slot:java.util.List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,net.minecraft.world.entity.EquipmentSlot.CHEST,net.minecraft.world.entity.EquipmentSlot.LEGS,net.minecraft.world.entity.EquipmentSlot.FEET))p.setItemSlot(slot,ItemStack.EMPTY);
+    p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,184.5,l.getSeaLevel()+30,-4804.5,Set.of(),0f,65f,false);return l.getSeaLevel();});
+   c.waitFor(mc->mc.player!=null&&Math.abs(mc.player.getZ()+4804.5)<2&&mc.level.hasChunk(184>>4,-4793>>4),2400);
+   c.waitTicks(35);c.runOnClient(mc->{mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.fov().set(82);mc.player.setYRot(0);mc.player.setXRot(65);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});
+   c.waitTicks(5);filmIdle(c,filmStage(root,"ocean_square","01-empty-hands-over-sea"),26);
+   c.getInput().holdKey(o->o.keyUp);try{filmIdle(c,filmStage(root,"ocean_square","02-moving-over-sea"),34);}finally{c.getInput().releaseKey(o->o.keyUp);}
+   replayServer(c,s->{var l=s.overworld();var p=l.players().getFirst();p.teleportTo(l,195.5,sea+14,-4793.5,Set.of(),45f,72f,false);return true;});
+   c.waitTicks(20);c.runOnClient(mc->{mc.player.setYRot(45);mc.player.setXRot(72);});c.waitTicks(6);
+   filmIdle(c,filmStage(root,"ocean_square","03-low-over-sea"),20);
+   if(Boolean.getBoolean("everterra.ocean.skywalkAudit")){
+    // Native above-water flight lease: no held weapon, only actual boots.
+    replayServer(c,s->{var l=s.overworld();var p=l.players().getFirst();p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,new ItemStack(com.everterra.next.mining.OlympianArmor96.TALARIA));p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.teleportTo(l,195.5,sea+35,-4793.5,Set.of(),45f,0f,false);return true;});
+    c.waitFor(mc->mc.player!=null&&mc.player.getAbilities().mayfly,160);
+    c.getInput().holdKeyFor(o->o.keyJump,1);c.waitTicks(2);c.getInput().holdKeyFor(o->o.keyJump,1);
+    c.waitFor(mc->mc.player!=null&&mc.player.getAbilities().flying,160);
+    c.runOnClient(mc->{mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);mc.options.fov().set(70);mc.player.setXRot(30);});c.waitTicks(6);
+    c.getInput().holdKey(o->o.keyUp);c.getInput().holdKey(o->o.keySprint);
+    try{filmIdle(c,filmStage(root,"ocean_square","04-skywalk-over-sea"),30);}finally{c.getInput().releaseKey(o->o.keyUp);c.getInput().releaseKey(o->o.keySprint);}
+    check(replayServer(c,s->{var l=s.overworld();var p=l.players().getFirst();return p.getAbilities().flying&&l.getBlockState(BlockPos.containing(p.position().add(0,-.5,0))).isAir();}),"Skywalk false platform/flight failed");
+    System.out.println("ALPHA PASS OCEAN SKYWALK: genuine fly-enabled sky-running over sea, no placed blocks");
+   }
+   System.out.println("ALPHA PASS OCEAN SQUARE AUDIT: deep ocean, empty hands/armor, moving view, no trident casts");
+   var closing=c.computeOnClient(mc->mc.getSingleplayerServer());c.runOnClient(mc->mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen(),false));c.waitFor(mc->closing.isStopped()&&mc.getSingleplayerServer()==null,600);c.waitTicks(6);return;
+  }
   replayServer(c,s->{var l=s.overworld();var p=l.players().getFirst();int sea=l.getSeaLevel();
     p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();
     p.teleportTo(l,184.5,sea+4,-4804.5,Set.of(),0f,28f,false);

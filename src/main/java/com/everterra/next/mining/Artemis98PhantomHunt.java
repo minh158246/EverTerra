@@ -1,12 +1,9 @@
 package com.everterra.next.mining;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -22,24 +19,30 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import java.util.*;
 import java.util.function.BiPredicate;
 
-/** Artemis X. A short-lived, server-owned pack of real navigating spectral hunters.
- * No forced chunks, player hostility, drops, duplicate summons or terrain edits. */
+/** Legacy integration name; X now fires short-lived actual moonlight projectiles.
+ * No mob, summon, animal geometry, forced chunks, terrain editing or allied damage. */
 public final class Artemis98PhantomHunt {
-    public static EntityType<Artemis98Hound> HOUND;
-    public static final int DURATION=160,MAX_RANGE=32;
-    static final DustParticleOptions SILVER=new DustParticleOptions(0xd9edff,.40f),BLUE=new DustParticleOptions(0x85c9eb,.48f);
+    public static EntityType<Artemis99Comet> COMET;
+    public static final int DURATION=160, MAX_RANGE=32;
+    static final DustParticleOptions SILVER=new DustParticleOptions(0xeaf5ff,.38f), BLUE=new DustParticleOptions(0x88c9fc,.43f);
     private static final Identifier MOBILITY=id("artemis_phantom_mobility"),DRAW=id("artemis_phantom_draw");
-    private static final Map<UUID,Pack> PACKS=new HashMap<>();
+    private static final Map<UUID,Cast> CASTS=new HashMap<>();
     private static final Map<String,SoundEvent> SOUNDS=new HashMap<>();
-    private static final String[] CUES={"formation","step","leap","bite","dissolve"};
+    private static final String[] CUES={"seal","release","curve","impact","fade"};
     private static BiPredicate<ServerPlayer,LivingEntity> marked=(p,t)->Moonhunter96.marks(p,t)>0;
     private static final long[] COUNTS=new long[5];
-    record Pack(ServerLevel level,long end,List<Artemis98Hound> hounds,UUID preferred){}
+    private static final class Cast{
+        final ServerLevel level; final long start; final boolean full;
+        final List<Artemis99Comet> comets=new ArrayList<>(); UUID preferred;
+        int launched;
+        Cast(ServerLevel l,long t,boolean f){level=l;start=t;full=f;}
+    }
     private Artemis98PhantomHunt(){}
     private static Identifier id(String s){return Identifier.fromNamespaceAndPath("everterra_next",s);}
     public static long count(int mode){return COUNTS[Math.clamp(mode,0,4)];}
@@ -47,71 +50,61 @@ public final class Artemis98PhantomHunt {
     public static void setMarkedPredicate(BiPredicate<ServerPlayer,LivingEntity> predicate){marked=Objects.requireNonNull(predicate);}
     public static boolean marked(ServerPlayer p,LivingEntity t){return marked.test(p,t);}
     public static void register(){
-        var key=ResourceKey.create(Registries.ENTITY_TYPE,id("artemis_phantom_hound"));
-        HOUND=Registry.register(BuiltInRegistries.ENTITY_TYPE,key,EntityType.Builder.of(Artemis98Hound::new,MobCategory.MISC)
-            .sized(.77f,1.12f).noSave().noSummon().noLootTable().clientTrackingRange(10).updateInterval(2).build(key));
-        FabricDefaultAttributeRegistry.register(HOUND,Artemis98Hound.attributes());
-        for(String cue:CUES){var name=id("artemis.phantom."+cue);SOUNDS.put(cue,Registry.register(BuiltInRegistries.SOUND_EVENT,name,SoundEvent.createFixedRangeEvent(name,32)));}
+        var key=ResourceKey.create(Registries.ENTITY_TYPE,id("artemis_lunar_comet"));
+        COMET=Registry.register(BuiltInRegistries.ENTITY_TYPE,key,EntityType.Builder.of(Artemis99Comet::new,MobCategory.MISC)
+            .sized(.30f,.30f).noSave().noSummon().noLootTable().clientTrackingRange(8).updateInterval(1).build(key));
+        for(String cue:CUES){var name=id("artemis.pursuit."+cue);SOUNDS.put(cue,Registry.register(BuiltInRegistries.SOUND_EVENT,name,SoundEvent.createFixedRangeEvent(name,36)));}
         ServerTickEvents.END_LEVEL_TICK.register(Artemis98PhantomHunt::tick);
     }
     static void sound(ServerLevel l,Vec3 v,String cue,float volume,float pitch){
-        SoundEvent sound=SOUNDS.get(cue);if(sound!=null)l.playSound(null,v.x,v.y,v.z,sound,SoundSource.PLAYERS,volume,pitch);
+        SoundEvent s=SOUNDS.get(cue);if(s!=null)l.playSound(null,v.x,v.y,v.z,s,SoundSource.PLAYERS,volume,pitch);
     }
     static boolean eligible(ServerPlayer p,LivingEntity t){
-        return t!=null&&t instanceof Enemy&&!(t instanceof Player)&&!(t instanceof Artemis98Hound)
-            &&t.level()==p.level()&&OlympianAbilities.valid(p,t)&&!(t instanceof net.minecraft.world.entity.OwnableEntity)
-            &&p.distanceToSqr(t)<=MAX_RANGE*MAX_RANGE;
+        return t!=null&&t instanceof Enemy&&!(t instanceof Player)&&t.level()==p.level()&&OlympianAbilities.valid(p,t)
+            &&!(t instanceof net.minecraft.world.entity.OwnableEntity)&&p.distanceToSqr(t)<=MAX_RANGE*MAX_RANGE;
     }
-    static UUID preferred(ServerPlayer p){Pack pack=PACKS.get(p.getUUID());return pack==null?null:pack.preferred;}
-    /** Called only on a confirmed real arrow hit, never from client targeting input. */
+    static UUID preferred(ServerPlayer p){Cast c=CASTS.get(p.getUUID());return c==null?null:c.preferred;}
     public static void redirect(ServerPlayer p,LivingEntity t){
-        if(!eligible(p,t))return;Pack pack=PACKS.get(p.getUUID());
-        if(pack!=null&&pack.level==p.level())PACKS.put(p.getUUID(),new Pack(pack.level,pack.end,pack.hounds,t.getUUID()));
+        if(!eligible(p,t))return;Cast c=CASTS.get(p.getUUID());if(c!=null&&c.level==p.level())c.preferred=t.getUUID();
     }
-    private static boolean free(ServerLevel l,ServerPlayer p,BlockPos b,List<Vec3> selected){
-        if(!l.isInWorldBounds(b)||!l.isInWorldBounds(b.above())||!l.isInWorldBounds(b.below())
-            ||!l.getWorldBorder().isWithinBounds(b)||!l.hasChunkAt(b))return false;
-        var floor=l.getBlockState(b.below());
-        if(!floor.isFaceSturdy(l,b.below(),Direction.UP)||!floor.getFluidState().isEmpty()||!l.getFluidState(b).isEmpty())return false;
-        Vec3 v=Vec3.atBottomCenterOf(b);for(Vec3 q:selected)if(q.distanceToSqr(v)<1.3)return false;
-        return p.position().distanceToSqr(v)<36&&l.noCollision(p,new AABB(v.x-.40,v.y,v.z-.4,v.x+.4,v.y+1.14,v.z+.4));
-    }
-    private static Vec3 summonPoint(ServerLevel l,ServerPlayer p,Vec3 wish,List<Vec3> selected){
-        BlockPos b=BlockPos.containing(wish);
-        for(int r=0;r<=2;r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++)if(r==0||Math.max(Math.abs(dx),Math.abs(dz))==r)
-            for(int dy:new int[]{0,1,-1,2,-2}){BlockPos q=b.offset(dx,dy,dz);if(free(l,p,q,selected))return Vec3.atBottomCenterOf(q);}
-        return null;
+    static LivingEntity target(ServerPlayer p,Vec3 at,Vec3 direction){
+        ServerLevel l=p.level();UUID pref=preferred(p);
+        return l.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(MAX_RANGE,14,MAX_RANGE),t->{
+            if(!eligible(p,t)||!l.hasChunkAt(t.blockPosition()))return false;
+            Vec3 d=t.getBoundingBox().getCenter().subtract(at);
+            if(d.lengthSqr()<.05||d.lengthSqr()>MAX_RANGE*MAX_RANGE)return false;
+            // Unmarked candidates require a broadly forward aim; marked or redirect targets may lie off-axis.
+            if(d.normalize().dot(direction)<.15&&!marked(p,t)&&!t.getUUID().equals(pref))return false;
+            return l.clip(new ClipContext(at,t.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+        }).stream().min(Comparator.comparingDouble(t->t.getBoundingBox().getCenter().distanceToSqr(at)+(marked(p,t)?-600:0)+(t.getUUID().equals(pref)?-900:0))).orElse(null);
     }
     public static boolean cast(ServerPlayer p,boolean full){
-        if(HOUND==null||!p.isAlive()||p.isSpectator())return false;
-        ServerLevel l=p.level();Pack old=PACKS.get(p.getUUID());if(old!=null&&l==old.level&&l.getGameTime()<old.end)return false;
-        Vec3 forward=new Vec3(p.getLookAngle().x,0,p.getLookAngle().z).normalize();if(forward.lengthSqr()<.1)forward=new Vec3(0,0,1);
-        Vec3 side=new Vec3(forward.z,0,-forward.x);
-        List<Vec3> positions=new ArrayList<>(3);
-        for(int i=0;i<(full?3:2);i++){
-            Vec3 wish=i==2?p.position().subtract(forward.scale(2.15)):p.position().add(side.scale(i==0?1.65:-1.65)).add(forward.scale(.55));
-            Vec3 spot=summonPoint(l,p,wish,positions);if(spot==null)return false;positions.add(spot);
-        }
-        List<Artemis98Hound> hounds=new ArrayList<>(positions.size());
-        for(int i=0;i<positions.size();i++){
-            Artemis98Hound h=HOUND.create(l,EntitySpawnReason.TRIGGERED);
-            if(h==null){for(var e:hounds)e.discard();return false;}
-            h.configure(p,full,i==2);h.setPos(positions.get(i));h.setYRot(p.getYRot());h.setYBodyRot(p.getYRot());h.setYHeadRot(p.getYRot());
-            if(!l.addFreshEntity(h)){for(var e:hounds)e.discard();return false;}
-            hounds.add(h);
-        }
-        if(old!=null)for(var h:old.hounds)h.discard();
-        PACKS.put(p.getUUID(),new Pack(l,l.getGameTime()+DURATION,List.copyOf(hounds),null));
-        sound(l,p.position(),"formation",.75f,1f);
-        for(Vec3 v:positions){
-            // Narrow arrows drive into each spawn point before the hound's layered
-            // strands assemble. No portal, circle, or screen-wide particle cloud.
-            for(int n=0;n<9;n++){Vec3 s=v.add(0,1.55-n*.16,0);l.sendParticles(n%3==0?BLUE:SILVER,s.x,s.y,s.z,1,.015,.03,.015,0);}
-            l.sendParticles(ParticleTypes.CLOUD,v.x,v.y+.08,v.z,5,.20,.035,.20,.015);
-        }
-        note(0);return true;
+        if(COMET==null||!p.isAlive()||p.isSpectator())return false;
+        ServerLevel l=p.level();Cast old=CASTS.get(p.getUUID());
+        if(old!=null&&old.level==l&&l.getGameTime()<old.start+DURATION)return false;
+        if(old!=null)for(var a:old.comets)if(!a.isRemoved())a.discard();
+        Cast c=new Cast(l,l.getGameTime(),full);CASTS.put(p.getUUID(),c);
+        if(!launch(p,c)){CASTS.remove(p.getUUID());return false;}
+        sound(l,p.position(),"seal",.85f,full?.92f:1.08f);note(0);return true;
     }
-    public static int activeHounds(ServerPlayer p){Pack a=PACKS.get(p.getUUID());if(a==null||a.level!=p.level()||a.end<=p.level().getGameTime())return 0;return (int)a.hounds.stream().filter(LivingEntity::isAlive).count();}
+    private static boolean launch(ServerPlayer p,Cast c){
+        ServerLevel l=c.level;Vec3 f=p.getLookAngle().normalize(),side=f.cross(new Vec3(0,1,0)).normalize();
+        if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
+        int index=c.launched;double lane=index%2==0?.48:-.48;
+        Vec3 eye=p.getEyePosition(),dir=f.add(side.scale(lane*.32)).add(0,.07,0).normalize();
+        Vec3 pos=eye.add(f.scale(.75)).add(side.scale(lane)).add(0,-.19,0);
+        if(l.clip(new ClipContext(eye,pos,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)pos=eye;
+        BlockPos b=BlockPos.containing(pos);
+        if(!l.isInWorldBounds(b)||!l.hasChunkAt(b)||!l.getWorldBorder().isWithinBounds(b))return false;
+        Artemis99Comet a=COMET.create(l,EntitySpawnReason.TRIGGERED);if(a==null)return false;
+        a.configure(p,c.full,index);a.setPos(pos);a.setDeltaMovement(dir.scale(1.22));
+        if(!l.addFreshEntity(a))return false;
+        c.comets.add(a);c.launched++;
+        sound(l,pos,"release",.46f,1.14f+index%3*.08f);note(1);return true;
+    }
+    public static int activeComets(ServerPlayer p){Cast c=CASTS.get(p.getUUID());if(c==null||c.level!=p.level())return 0;return (int)c.comets.stream().filter(e->!e.isRemoved()).count();}
+    /** Legacy diagnostics alias, NOT a summon counter. */
+    @Deprecated public static int activeHounds(ServerPlayer p){return activeComets(p);}
     private static void mod(AttributeInstance a,Identifier key,double value){
         if(a==null)return;var old=a.getModifier(key);
         if(value==0){if(old!=null)a.removeModifier(key);return;}
@@ -119,18 +112,19 @@ public final class Artemis98PhantomHunt {
     }
     private static void tick(ServerLevel l){
         long t=l.getGameTime();
-        for(var it=PACKS.entrySet().iterator();it.hasNext();){var entry=it.next();Pack a=entry.getValue();if(a.level!=l)continue;
-            ServerPlayer p=l.getServer().getPlayerList().getPlayer(entry.getKey());
-            if(p==null||!p.isAlive()||p.isSpectator()||p.level()!=l||t>=a.end||a.hounds.stream().noneMatch(LivingEntity::isAlive)){
-                for(var h:a.hounds)if(!h.isRemoved())h.discard();it.remove();
+        for(var it=CASTS.entrySet().iterator();it.hasNext();){var e=it.next();Cast c=e.getValue();if(c.level!=l)continue;
+            ServerPlayer p=l.getServer().getPlayerList().getPlayer(e.getKey());long age=t-c.start;
+            if(p==null||!p.isAlive()||p.isSpectator()||p.level()!=l||age>=DURATION){
+                for(var a:c.comets)if(!a.isRemoved())a.discard();it.remove();continue;
             }
+            c.comets.removeIf(a->a.isRemoved());
+            int interval=c.full?20:26,total=c.full?7:5;
+            if(age>0&&age%interval==0&&c.launched<total)launch(p,c);
         }
         for(ServerPlayer p:l.players()){
-            boolean active=activeHounds(p)>0&&p.isAlive()&&!p.isSpectator();
+            Cast c=CASTS.get(p.getUUID());boolean active=c!=null&&c.level==l&&p.isAlive()&&!p.isSpectator();
             var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
             mod(speed,MOBILITY,active?.15:0);
-            // Scaling the native movement attribute while drawing a Moonhunter
-            // offsets part of vanilla's use slowdown, on both server and client.
             mod(speed,DRAW,active&&p.isUsingItem()&&p.getUseItem().is(Moonhunter96.BOW)?.45:0);
         }
     }

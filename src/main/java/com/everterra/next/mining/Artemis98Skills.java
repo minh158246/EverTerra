@@ -29,7 +29,7 @@ public final class Artemis98Skills {
         if(!SKILLS[mode].test(p,full))return false;
         if(full)Artemis98Passive.consume(p);
         long[] a=READY.computeIfAbsent(p,k->new long[3]);a[mode]=p.level().getGameTime()+20L*SECONDS[mode];
-        p.sendOverlayMessage(Component.literal((full?"Full Moon · ":"")+new String[]{"Crescent Hunt","Phantom Hunt","Moonfall: The Final Hunt"}[mode]).withStyle(ChatFormatting.AQUA));
+        p.sendOverlayMessage(Component.literal((full?"Full Moon · ":"")+new String[]{"Crescent Hunt","Lunar Pursuit","Moonfall: The Final Hunt"}[mode]).withStyle(ChatFormatting.AQUA));
         return true;
     }
     public static void register(){

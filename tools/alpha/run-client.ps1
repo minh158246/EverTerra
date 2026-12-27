@@ -7,6 +7,8 @@ param(
     [switch]$FilmOlympians,
     [switch]$OlympianOceanAudit,
     [switch]$OlympianOceanReplay,
+    [switch]$OceanSurfaceSquareAudit,
+    [switch]$OceanSkywalkAudit,
     [switch]$OlympianSourceAudit,
     [switch]$OlympianAscensionAudit,
     [switch]$OlympianTsunamiAudit,
@@ -20,6 +22,8 @@ param(
     [switch]$Olympian96AfterTrinkets,
     [switch]$HeadOnly,
     [switch]$ArtemisAuraQuick,
+    [switch]$ArtemisPursuitOnly,
+    [switch]$ArtemisPursuitFast,
     [switch]$BossVisualQuick,
     [switch]$BossMotionFilm,[switch]$BossMotionOnly,[switch]$BossTrackMotion,[switch]$BossCastMotion,[switch]$BossReferenceDay,[switch]$BossFallingFilm,[switch]$BossLiveCast,[ValidateRange(640,1920)][int]$CaptureWidth=960,[ValidateRange(360,1080)][int]$CaptureHeight=540,
     [switch]$BossPlaytest,
@@ -130,7 +134,7 @@ if ($Profile -eq 'relic-models') { $testSource = "$PSScriptRoot/relic-models/Alp
 if ($Profile -eq 'relic-motion') { $testSource = "$PSScriptRoot/relic-motion/AlphaClientTest.java" }
 if ($Profile -like 'basin*') { $testSource = "$PSScriptRoot/basin/AlphaClientTest.java" }
 $compileClasspath = $launch.classpath
-if ($Profile -in @('legendary94','olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes')) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
+if ($Profile -in @('legendary94','olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
 if ($Profile -in @('olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 if ($Profile -in @('jade-crafting','stormvein','stormvein-density','showcase-items','lightning','relic-buffs','trinket-slots','regional-relics')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 @('-cp', $compileClasspath, '-d', "$dir/test-classes", $testSource) |
@@ -148,7 +152,7 @@ $deps = ($launch.classpath.Split(';') | Where-Object {
     $_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"
 }) -join ';'
 $arguments = @($launch.jvm) + @(
-    $(if ($Profile -in @('olympus-bosses','legendary94','olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes') -or $OlympianAscensionAudit -or $OlympianQuakeAudit -or $OlympianNoChargeAudit -or $OlympianMythicReworkAudit -or $OlympianCosmicAudit -or $OlympianCosmicCloseAudit -or $OlympianAstralAudit) { '-Xmx2G' } else { '-Xmx3G' }), '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=everterra_alpha_client_test',
+    $(if ($Profile -in @('olympus-bosses','legendary94','olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit -or $OlympianAscensionAudit -or $OlympianQuakeAudit -or $OlympianNoChargeAudit -or $OlympianMythicReworkAudit -or $OlympianCosmicAudit -or $OlympianCosmicCloseAudit -or $OlympianAstralAudit) { '-Xmx2G' } else { '-Xmx3G' }), '-Dfabric.client.gametest', '-Dfabric.client.gametest.modid=everterra_alpha_client_test',
     "-Deverterra.alpha.profile=$Profile", '-Deverterra.freshwater.trace=true', '-Deverterra.kunlun.trace=true',
     "-XX:ErrorFile=$dir/hs_err_pid%p.log", "-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg", '-Dfabric.dli.env=client',
     '-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient'
@@ -159,6 +163,8 @@ foreach ($entry in $launch.props.PSObject.Properties) {
 if ($LimitStartup) { $arguments += @('-XX:ActiveProcessorCount=4', '-Dorg.lwjgl.system.allocator=system', "-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives") }
 if ($HeadOnly) { $arguments += '-Deverterra.alpha.headOnly=true' }
 if ($ArtemisAuraQuick) { $arguments += '-Deverterra.artemis98.auraOnly=true' }
+if ($ArtemisPursuitOnly) { $arguments += '-Deverterra.artemis99.pursuitOnly=true' }
+if ($ArtemisPursuitFast) { $arguments += '-Deverterra.artemis99.pursuitFast=true' }
 if ($Profile -in @('legendary94','olympian96','olympian97','artemis98','armor98-athena-ares','armor98-forge-hermes')) { $arguments += '-Deverterra.alpha.lightweightStatues=true' }
 if ($LegendaryStormCrownOnly) { $arguments += '-Deverterra.legendary95.stormOnly=true' }
 if ($Olympian96AfterTrinkets) { $arguments += '-Deverterra.olympian96.afterTrinkets=true' }
@@ -184,6 +190,8 @@ if ($HeadOnly -and ($Profile -in @('olympus-bosses','olympus-boss-ritual') -or (
 if ($FilmOlympians) { $arguments += '-Deverterra.olympian.film=true' }
 if ($OlympianOceanAudit) { $arguments += '-Deverterra.olympian.oceanAudit=true' }
 if ($OlympianOceanReplay) { $arguments += '-Deverterra.olympian.oceanReplay=true' }
+if ($OceanSurfaceSquareAudit) { $arguments += @('-Deverterra.ocean.squareAudit=true','-Deverterra.alpha.lightweightStatues=true') }
+if ($OceanSkywalkAudit) { $arguments += '-Deverterra.ocean.skywalkAudit=true' }
 if ($OlympianSourceAudit) { $arguments += '-Deverterra.olympian.sourceAudit=true' }
 if ($OlympianAscensionAudit) { $arguments += '-Deverterra.olympian.ascensionAudit=true' }
 if ($OlympianTsunamiAudit) { $arguments += '-Deverterra.olympian.tsunamiAudit=true' }

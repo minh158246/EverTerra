@@ -22,6 +22,7 @@ import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.ChunkPos;
 import java.util.HashMap;
 import java.util.Map;
@@ -36,6 +37,8 @@ import java.util.Arrays;
  */
 public final class OceanSwellAnimation {
     private static final int SIZE=48,N=SIZE+1;
+    // FluidRenderer subtracts this epsilon from exposed top corners.
+    private static final double WATER_TOP=8.0/9.0-0.001;
     private static final Map<Long,SwellField.Node> NODES=new HashMap<>();
     private static ClientLevel active;
     private static volatile Grid grid;
@@ -43,7 +46,7 @@ public final class OceanSwellAnimation {
     private static final Identifier STILL=Identifier.withDefaultNamespace("block/water_still");
     private static final Identifier FLOW=Identifier.withDefaultNamespace("block/water_flow");
     private record Grid(int x,int z,int y,long tick,boolean[] faces,int[] colors,int[] lights,
-                        float[] edge,List<BlockPos> shore,MarineCoast.Site[] sites,boolean hasMarine) {}
+                        float[] edge,List<BlockPos> shore,MarineCoast.Site[] sites,boolean hasMarine,float upShade) {}
     private OceanSwellAnimation(){}
     public static int renderedQuads(){return renderedQuads;}
     public static int shoreSplashes(){return shoreSplashes;}
@@ -139,26 +142,36 @@ public final class OceanSwellAnimation {
     private static boolean face(boolean[] f,int i,int j){
         return i>=0&&i<SIZE&&j>=0&&j<SIZE&&f[j*SIZE+i];
     }
-    private static void dirty(ClientLevel l,Grid g){
+    private static boolean owned(Grid g,int wx,int y,int wz){
+        if(g==null||g.y()!=y)return false;
+        return face(g.faces(),wx-g.x(),wz-g.z());
+    }
+    private static void collectSections(Grid g,java.util.Set<Long> sections){
         if(g==null)return;
-        l.setSectionRangeDirty(g.x()>>4,g.y()>>4,g.z()>>4,(g.x()+SIZE-1)>>4,g.y()>>4,(g.z()+SIZE-1)>>4);
+        for(int j=0;j<SIZE;j+=16)for(int i=0;i<SIZE;i+=16)
+            sections.add(key((g.x()+i)>>4,(g.z()+j)>>4));
     }
     private static void setGrid(Grid next){
         var old=grid;grid=next;
         if(old==null&&next==null)return;
-        if(old==null||next==null||old.x()!=next.x()||old.z()!=next.z()){
-            dirty(active,old);dirty(active,next);
-        }else if(!Arrays.equals(old.faces(),next.faces())){
-            for(int j=0;j<SIZE;j+=16)for(int i=0;i<SIZE;i+=16){
-                boolean changed=false;
-                for(int b=0;b<16&&!changed;b++)for(int a=0;a<16;a++){
-                    int k=(j+b)*SIZE+i+a;
-                    if(old.faces()[k]!=next.faces()[k]){changed=true;break;}
-                }
-                if(changed)active.setSectionRangeDirty((next.x()+i)>>4,next.y()>>4,(next.z()+j)>>4,
-                        (next.x()+i)>>4,next.y()>>4,(next.z()+j)>>4);
+        // Mesh ownership is atomic, but chunk rebuilds are asynchronous.
+        // Rebuild only sections with actual ownership changes, not the six
+        // overlapping chunks on every player chunk crossing.
+        var sections=new java.util.HashSet<Long>();
+        collectSections(old,sections);
+        collectSections(next,sections);
+        int y=next!=null?next.y():old.y();
+        for(long section:sections){
+            int cx=(int)(section>>32),cz=(int)section;
+            boolean changed=false;
+            for(int j=0;j<16&&!changed;j++)for(int i=0;i<16;i++){
+                int wx=(cx<<4)+i,wz=(cz<<4)+j;
+                if(owned(old,wx,y,wz)!=owned(next,wx,y,wz)){changed=true;break;}
             }
+            if(changed)active.setSectionRangeDirty(cx,y>>4,cz,cx,y>>4,cz);
         }
+        if(old!=null&&next!=null&&old.y()!=next.y())
+            active.setSectionRangeDirty(old.x()>>4,old.y()>>4,old.z()>>4,(old.x()+SIZE-1)>>4,old.y()>>4,(old.z()+SIZE-1)>>4);
     }
     private static void tick(Minecraft mc){
         use(mc.level);
@@ -196,7 +209,7 @@ public final class OceanSwellAnimation {
                     edge[j*N+i]=fade*fade*(3-2*fade);
                 }
             }
-            setGrid(new Grid(x,z,sea,time,faces,colors,lights,edge,List.copyOf(shore),sites,hasMarine));
+            setGrid(new Grid(x,z,sea,time,faces,colors,lights,edge,List.copyOf(shore),sites,hasMarine,active.cardinalLighting().up()));
         }
         var g=grid;
         if(g!=null&&time%3==0&&!g.shore().isEmpty()){
@@ -224,23 +237,24 @@ public final class OceanSwellAnimation {
             double wx=g.x()+i,wz=g.z()+j;
             if(wet&&!replaces(new BlockPos((int)wx,g.y(),(int)wz)))continue;
             float a=h[k],b=h[k+N],c=h[k+N+1],d=h[k+1];
-            float floor=(float)(site.floor()-(g.y()+8.0/9)+0.018);
+            float floor=(float)(site.floor()-(g.y()+WATER_TOP)+0.018);
             if(Math.max(Math.max(a,b),Math.max(c,d))<=floor){if(wet)exposed++;continue;}
             a=Math.max(a,floor);b=Math.max(b,floor);c=Math.max(c,floor);d=Math.max(d,floor);
             if(!wet)flooded++;
-            float x=(float)(wx-camX),z=(float)(wz-camZ),base=(float)(g.y()+8.0/9-camY);
+            float x=(float)(wx-camX),z=(float)(wz-camZ),base=(float)(g.y()+WATER_TOP-camY);
             float dx=(d+c-a-b)*0.5f,dz=(b+c-a-d)*0.5f;
             float norm=(float)Math.sqrt(1+dx*dx+dz*dz);
             float nx=-dx/norm,ny=1/norm,nz=-dz/norm;
-            float shade=Math.clamp(1.0f+0.22f*(nz-nx),0.78f,1.14f);
-            int color=g.colors()[f];
-            int r=Math.clamp(Math.round((color>>16&255)*shade),0,255);
-            int gg=Math.clamp(Math.round((color>>8&255)*shade),0,255);
-            int bb=Math.clamp(Math.round((color&255)*shade),0,255);
-            int rgb=0xff000000|r<<16|gg<<8|bb;
-            boolean moving=Math.max(Math.max(a,b),Math.max(c,d))>0.035;
-            var s=moving?flow:still;
-            float u0=s.getU(0.001f),u1=s.getU(0.999f),v0=s.getV(0.001f),v1=s.getV(0.999f);
+            // Raised tide is not a flowing fluid state. A positive wave used
+            // to switch the whole tile to darker water_flow, even in still
+            // source ocean. Native exposure always uses water_still here.
+            float boundary=Math.min(Math.min(g.edge()[k],g.edge()[k+N]),Math.min(g.edge()[k+N+1],g.edge()[k+1]));
+            float shade=g.upShade()*Math.clamp(1.0f+0.18f*(nz-nx)*boundary,0.82f,1.12f);
+            // Match native tint alpha, cardinal top light and still-sprite UVs.
+            // The true mesh displacement, not a material change, creates waves.
+            int rgb=ARGB.scaleRGB(g.colors()[f],shade);
+            var s=wet?still:flow; // only actual run-up uses moving-water texture
+            float u0=s.getU0(),u1=s.getU1(),v0=s.getV0(),v1=s.getV1();
             int l=g.lights()[f];
             vertex(pose,v,x,base+a,z,u0,v0,rgb,l,nx,ny,nz);
             vertex(pose,v,x,base+b,z+1,u0,v1,rgb,l,nx,ny,nz);

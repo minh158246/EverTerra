@@ -591,7 +591,7 @@
   "tooltip.everterra_next.moonhunter.rarity": "LEGENDARY | Artemis",
   "tooltip.everterra_next.moonhunter.lore": "Divine lunar recurve; perfect releases and distant strikes build Lunar Focus.",
   "tooltip.everterra_next.moonhunter.mark": "Hunter's Mark: full-draw hits mark up to six hostile targets for 12s.",
-  "tooltip.everterra_next.moonhunter.pursuit": "Z Crescent Hunt | X Phantom Hunt | R Moonfall. Five Focus stacks empower the next skill.",
+  "tooltip.everterra_next.moonhunter.pursuit": "Z Crescent Hunt | X Lunar Pursuit | R Moonfall. Five Focus stacks empower the next skill.",
   "tooltip.everterra_next.aegis_mantle.buff": "Equipped: +2 armor; returns up to 3 HP of hostile mob damage, 1.5s cooldown.",
   "tooltip.everterra_next.sovereign_signet.buff": "Equipped: removes one approved harmful effect and grants Resistance I for 5s, 30s cooldown.",
   "tooltip.everterra_next.forgeheart_gauntlet.buff": "Equipped: +20% mining speed and a chance to preserve one point of tool durability.",
@@ -605,7 +605,7 @@
   "tooltip.everterra_next.divine_forged_greaves.effect": "Eternal Furnace: accumulate heat to resist damage and discharge thermal impact.",
   "tooltip.everterra_next.divine_forged_greaves.detail": "Divine Metallurgy and Unbreakable Foundation: save durability, resist heavy combat and explosions.",
   "tooltip.everterra_next.talaria.effect": "Boundless Momentum: sprint to accelerate, max 100 Momentum.",
-  "tooltip.everterra_next.talaria.detail": "Wings of the Messenger and Untouchable Traveler: fall protection, glide and speed-based defense.",
+  "tooltip.everterra_next.talaria.detail": "Skywalk: double-jump to walk/run on air freely. Space rises, Sneak descends. Immune to fall damage while equipped.",
   "message.everterra_next.warborn_momentum": "Battle Momentum: %s/%s",
   "subtitles.everterra_next.active96.lyre.renewal": "Active96 Lyre Renewal",
   "subtitles.everterra_next.active96.chalice.revelry": "Active96 Chalice Revelry",
@@ -623,5 +623,10 @@
   "subtitles.everterra_next.moonhunter.pursuit": "Moonhunter Pursuit",
   "subtitles.everterra_next.moonhunter.draw": "Lunar Bowstring Draw",
   "subtitles.everterra_next.moonhunter.full_draw": "Perfect Draw",
-  "entity.everterra_next.artemis_phantom_hound": "Spectral Hunting Hound"
+  "entity.everterra_next.artemis_lunar_comet": "Lunar Comet",
+  "subtitles.everterra_next.artemis.pursuit.seal": "Lunar Pursuit Seal",
+  "subtitles.everterra_next.artemis.pursuit.release": "Lunar Pursuit Release",
+  "subtitles.everterra_next.artemis.pursuit.curve": "Lunar Pursuit Curve",
+  "subtitles.everterra_next.artemis.pursuit.impact": "Lunar Pursuit Impact",
+  "subtitles.everterra_next.artemis.pursuit.fade": "Lunar Pursuit Fade"
 }

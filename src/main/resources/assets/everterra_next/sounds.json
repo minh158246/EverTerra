@@ -4129,51 +4129,51 @@
       }
     ]
   },
-  "artemis.phantom.formation": {
-    "sounds": [
-      {
-        "name": "everterra_next:artemis_phantom/formation",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "artemis.phantom.step": {
-    "sounds": [
-      {
-        "name": "everterra_next:artemis_phantom/step",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "artemis.phantom.leap": {
-    "sounds": [
-      {
-        "name": "everterra_next:artemis_phantom/leap",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "artemis.phantom.bite": {
-    "sounds": [
-      {
-        "name": "everterra_next:artemis_phantom/bite",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "artemis.phantom.dissolve": {
-    "sounds": [
-      {
-        "name": "everterra_next:artemis_phantom/dissolve",
-        "attenuation_distance": 32
-      }
-    ]
-  },
   "artemis.crescent.flight": {
     "sounds": [
       {
         "name": "everterra_next:artemis_crescent/flight",
         "attenuation_distance": 48
+      }
+    ]
+  },
+  "artemis.pursuit.seal": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/seal",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/release",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.curve": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/curve",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/impact",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "artemis.pursuit.fade": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_pursuit/fade",
+        "attenuation_distance": 36
       }
     ]
   }

@@ -1,0 +1,135 @@
+{
+  "zeus94.sky_verdict.cast": {
+    "duration": 0.816,
+    "peak": 0.7842,
+    "rms": 0.1868,
+    "sha256": "fb6e588267779b6319e92a3e592d31f0634c3412e5dc5e240b6c7a969d071da0",
+    "size": 11323
+  },
+  "zeus94.sky_verdict.impact": {
+    "duration": 1.02,
+    "peak": 0.6819,
+    "rms": 0.0866,
+    "sha256": "f04f48a5657bf8d14e2b9d8472fd39bce219b309d07d85309097c47469ad4015",
+    "size": 12619
+  },
+  "zeus94.sky_verdict.after": {
+    "duration": 0.676,
+    "peak": 0.7887,
+    "rms": 0.1195,
+    "sha256": "21385d123041f64df4cfd0f36b19dd25c53b34d0600ce2a9ff3ca043c7628e4a",
+    "size": 10098
+  },
+  "zeus94.thunderstep.cast": {
+    "duration": 0.392,
+    "peak": 0.8226,
+    "rms": 0.2,
+    "sha256": "2b24e56c9312f395f16290da2def90ccca5d2b7af499ba1884777a941cb3e6c5",
+    "size": 7965
+  },
+  "zeus94.thunderstep.release": {
+    "duration": 0.346,
+    "peak": 0.7816,
+    "rms": 0.142,
+    "sha256": "8289bb1f461704258d09141592f30ddef02f3d77183fe737cc3d13e14c88f214",
+    "size": 7330
+  },
+  "zeus94.thunderstep.impact": {
+    "duration": 0.676,
+    "peak": 0.7328,
+    "rms": 0.1018,
+    "sha256": "b46a4f9d8f407488e4039c567bd50c5e6bfb1defe7dd1f43272d5cd4dc57fd69",
+    "size": 10515
+  },
+  "zeus94.thunderstep.after": {
+    "duration": 0.426,
+    "peak": 0.7241,
+    "rms": 0.1576,
+    "sha256": "8eae2080bd1fd3ad07d3376ee74063e96eb43c6be9b696d0a7a884a9d1db141e",
+    "size": 8253
+  },
+  "zeus94.storm_crown.cast": {
+    "duration": 0.856,
+    "peak": 0.7468,
+    "rms": 0.1679,
+    "sha256": "a841c6b596af8058e00e72a9e0de69dad4f42eacab09c9347e74003b269eaac1",
+    "size": 11966
+  },
+  "zeus94.storm_crown.arc": {
+    "duration": 0.366,
+    "peak": 0.7313,
+    "rms": 0.134,
+    "sha256": "83211f97207df74dc90a39a702a3092b8e96d1734bee9fadfb151684fef34095",
+    "size": 7798
+  },
+  "zeus94.storm_crown.after": {
+    "duration": 0.646,
+    "peak": 0.7487,
+    "rms": 0.1113,
+    "sha256": "7448e526b7cffd77254e7885f332da43973975166154d666d899f15df1622c3c",
+    "size": 9862
+  },
+  "zeus94.heavenfall.cast": {
+    "duration": 1.08,
+    "peak": 0.7613,
+    "rms": 0.1791,
+    "sha256": "ca08565625e5ef9efb94d116f56673d1affd6b87676e48c4e8a7be10d50b96de",
+    "size": 13530
+  },
+  "zeus94.heavenfall.charge": {
+    "duration": 0.476,
+    "peak": 0.775,
+    "rms": 0.1731,
+    "sha256": "4e82bf1e8d3066cba4cb7f304464323ed9cba5375c8b5f8c7698e1c87b6ea74b",
+    "size": 8265
+  },
+  "zeus94.heavenfall.impact": {
+    "duration": 0.926,
+    "peak": 0.7909,
+    "rms": 0.1428,
+    "sha256": "2dcc43460644a2c8f33fc41e5b913a33b77b13678c992d8b281c75f7ef9dd0d2",
+    "size": 12170
+  },
+  "zeus94.heavenfall.after": {
+    "duration": 1.1,
+    "peak": 0.7637,
+    "rms": 0.117,
+    "sha256": "5c23bafd5d48f11c6ecc596636cff83a97865e750f9793e082609a7eaa66e35d",
+    "size": 13583
+  },
+  "zeus94.olympian_judgment.cast": {
+    "duration": 1.5,
+    "peak": 0.7434,
+    "rms": 0.1785,
+    "sha256": "70d463bebe2dbf04ee5a8ac0bb8c920c4c780694895c04910498b61b5dbf6656",
+    "size": 17286
+  },
+  "zeus94.olympian_judgment.charge": {
+    "duration": 1.14,
+    "peak": 0.7658,
+    "rms": 0.1728,
+    "sha256": "40276e148a3f414639e2eaff8facd76b182ed932e6ba4ca63fb0af7950692d7f",
+    "size": 14057
+  },
+  "zeus94.olympian_judgment.impact": {
+    "duration": 1.85,
+    "peak": 0.7762,
+    "rms": 0.0986,
+    "sha256": "09cb4cf88d5fd13d0cb649c08c3a56fe0573679beebafada48a7034c1f38d69c",
+    "size": 19863
+  },
+  "zeus94.olympian_judgment.arc": {
+    "duration": 0.616,
+    "peak": 0.7154,
+    "rms": 0.1243,
+    "sha256": "ce7ba0734077a737ae3f93a8d2004120fa08bce477e94478b74e85636a036adf",
+    "size": 9697
+  },
+  "zeus94.olympian_judgment.after": {
+    "duration": 1.75,
+    "peak": 0.7414,
+    "rms": 0.1285,
+    "sha256": "655318e4fe3261952061238c19efeb2773529329b478c7a2cf9047407ba6a0a1",
+    "size": 18964
+  }
+}

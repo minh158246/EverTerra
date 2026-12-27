@@ -50,9 +50,9 @@ public final class OlympianWeaponAuras {
             case 4 -> { // Two sinister branching red ember crowns slowly rise.
                 for(int side=0;side<2;side++){
                     double phase=t*.034+side*Math.PI;Vec3 prev=null;
-                    for(int j=0;j<=12;j++){double f=j/12.0,q=phase+f*.8,r=.64+.13*Math.sin(f*Math.PI),y=h*(.22+.47*f)+.045*Math.sin(t*.12+f*7);Vec3 p=ring(q,r,y);if(prev!=null)segment(m,v,prev,p,.018f*(1-.45f*(float)f),RED,.58f);if(j==5||j==8)segment(m,v,p,p.add(Math.cos(q)*.13,.12,Math.sin(q)*.13),.008f,0xFF8E48,.5f);prev=p;}
+                    for(int j=0;j<=12;j++){double f=j/12.0,q=phase+f*.8,r=.64+.13*Math.sin(f*Math.PI),y=h*(.22+.47*f)+.045*Math.sin(t*.12+f*7);Vec3 p=ring(q,r,y);if(prev!=null)segment(m,v,prev,p,.018f*(1-.45f*(float)f),side==0?0x63dbb3:0x914cda,.58f);if(j==5||j==8)segment(m,v,p,p.add(Math.cos(q)*.13,.12,Math.sin(q)*.13),.008f,0xB5FFD9,.5f);prev=p;}
                 }
-                for(int i=0;i<4;i++)arc(m,v,t*.022+i*Math.PI/2,.54,.69,h*.16,.01f,RED,.4f,5,0);
+                for(int i=0;i<4;i++)arc(m,v,t*.022+i*Math.PI/2,.54,.69,h*.16,.01f,0x8750bc,.4f,5,0);
             }
         }
     }

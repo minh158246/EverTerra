@@ -25,6 +25,10 @@ public final class OlympianSpellVisuals {
     private static final double TAU=Math.PI*2;
     private static ClientLevel active;
     private static final List<Effect> EFFECTS=new ArrayList<>();
+    private static final java.util.concurrent.atomic.AtomicLongArray LEGENDARY94_DRAW=new java.util.concurrent.atomic.AtomicLongArray(40);
+    public static long legendary94DrawCount(int kind,int style){return (kind==2||kind==4)&&style>=40&&style<60?LEGENDARY94_DRAW.get((kind==2?0:20)+style-40):0;}
+    private static void noteLegendary94(OlympianSpellVisualPayload p){LEGENDARY94_DRAW.incrementAndGet((p.kind()==2?0:20)+p.style()-40);}
+
     private record Effect(OlympianSpellVisualPayload p,long born){}
     private record Plane(Vec3 u,Vec3 v,Vec3 n) {
         Vec3 point(double a,double r,double lift){return u.scale(r*Math.cos(a)).add(v.scale(r*Math.sin(a))).add(n.scale(lift));}
@@ -35,7 +39,7 @@ public final class OlympianSpellVisuals {
         ClientPlayNetworking.registerGlobalReceiver(OlympianSpellVisualPayload.TYPE,(packet,context)->{
             var world=context.client().level;
             if(world==null || !packet.valid() || !world.dimension().identifier().toString().equals(packet.dimension())) return;
-            touch(world);if(packet.style()==96&&packet.kind()<2){EFFECTS.removeIf(e->e.p.kind()==packet.kind()&&e.p.caster()==packet.caster()&&e.p.style()>=40);OlympianCastPoseClient.cancel(packet.caster());return;}
+            touch(world);if(packet.style()==96&&(packet.kind()<2||packet.kind()==2||packet.kind()==4)){EFFECTS.removeIf(e->e.p.kind()==packet.kind()&&e.p.caster()==packet.caster()&&e.p.style()>=40);OlympianCastPoseClient.cancel(packet.caster());return;}
             if(packet.kind()==1&&packet.style()==35){
                 // Actual server impact terminates the closest predicted in-flight star,
                 // including early block/entity collisions, instead of showing it pass through.
@@ -47,6 +51,7 @@ public final class OlympianSpellVisuals {
             }
             if(packet.kind()==3&&packet.style()>=23){OlympianPoseidonRebornVisual.add(packet,world);return;}
             if(packet.kind()==3&&packet.style()>=8){OlympianWaterLiftClient.addSpell(packet,world);return;}
+            if(packet.kind()==2&&packet.style()==48)EFFECTS.removeIf(e->e.p.kind()==2&&e.p.style()==48&&e.p.caster()==packet.caster());
             if(packet.style()==6) EFFECTS.removeIf(e->e.p.style()==6 && e.p.kind()==packet.kind()
                     && e.p.center().distanceToSqr(packet.center())<.16);
             if(EFFECTS.size()>=MAX_SAVED)EFFECTS.remove(0);
@@ -97,15 +102,43 @@ public final class OlympianSpellVisuals {
             if(!rifts.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(OlympianTemporalTextureVisual.RIFT),(pose,v)->{for(var e:rifts)OlympianTemporalTextureVisual.draw(pose,v,e.p,Math.max(0,now-e.born()),e.p.center().subtract(cam));});
             var aion=frame.stream().filter(e->e.p.kind()==0&&e.p.style()>=40&&e.p.style()<60).toList();if(!aion.isEmpty()){context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityCutout(AionMaterialPass.ATLAS),(pose,v)->AionMaterialPass.with(pose,false,()->{for(var e:aion){double age=Math.max(0,now-e.born());AionSpellVisual.draw(pose.pose(),v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}}));context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(AionMaterialPass.ATLAS),(pose,v)->AionMaterialPass.with(pose,true,()->{for(var e:aion){double age=Math.max(0,now-e.born());AionSpellVisual.draw(pose.pose(),v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}}));}
             var apeiron=frame.stream().filter(e->e.p.kind()==1&&e.p.style()>=60&&e.p.style()<96).toList();if(!apeiron.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(ApeironSpellVisual.MATERIAL),(pose,v)->{for(var e:apeiron){double age=Math.max(0,now-e.born());ApeironSpellVisual.drawMaterial(pose,v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));}});
+            var hades94=frame.stream().filter(e->e.p.kind()==4&&e.p.style()>=40&&e.p.style()<60).toList();
+            if(!hades94.isEmpty())context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(HadesReforged94Visual.MATERIAL),(pose,v)->{
+                for(var e:hades94){double age=Math.max(0,now-e.born());HadesReforged94Visual.drawMaterial(pose,v,e.p,age,e.p.center().subtract(cam),opacity(e.p,age));noteLegendary94(e.p);}
+            });
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.debugQuads(),
                 (pose,vertices)->{
-                    for(var effect:frame) {if(effect.p.kind()==1&&effect.p.style()>=60&&effect.p.style()<96||effect.p.kind()==0&&effect.p.style()>=40&&effect.p.style()<60)continue;
+                    for(var effect:frame) {if(effect.p.kind()==1&&effect.p.style()>=60&&effect.p.style()<96||(effect.p.kind()==0||effect.p.kind()==4)&&effect.p.style()>=40&&effect.p.style()<60)continue;
                         double age=Math.max(0,now-effect.born());
-                        if(age<=effect.p.duration())
-                            draw(pose.pose(),vertices,effect.p,age,effect.p.center().subtract(cam));
+                        if(age<=effect.p.duration()){
+                            Vec3 origin=effect.p.center();
+                            if(effect.p.kind()==2&&effect.p.style()==48&&mc.level!=null){
+                                var caster=mc.level.getEntity(effect.p.caster());
+                                if(caster!=null&&!caster.isRemoved())origin=caster.getPosition(camera.cameraEntityPartialTicks);
+                            }
+                            draw(pose.pose(),vertices,effect.p,age,origin.subtract(cam));
+                        }
                     }
                 });
         });
+    }
+    /** Local post-impact camera impulse derived from the same authoritative
+     * impact packet as the mesh. Never modifies actual look/aim. */
+    public static void shakeLegendary94(net.minecraft.client.renderer.state.level.CameraRenderState camera){
+        var mc=Minecraft.getInstance();if(active==null||active!=mc.level||mc.isPaused())return;
+        double scale=mc.options.screenEffectScale().get()*mc.options.damageTiltStrength().get();
+        if(scale<=0)return;
+        double now=active.getGameTime()+camera.cameraEntityPartialTicks,pitch=0,roll=0;
+        for(var e:EFFECTS){
+            int k=e.p.kind(),s=e.p.style();
+            double strength=k==2?(s==58?2.9:s==42||s==54?1.3:s==46?1.0:0):k==4?(s==49?2.7:s==45||s==47?1.7:s==48?1.0:0):0;
+            if(strength<=0)continue;
+            double age=now-e.born(),limit=14;
+            if(age<0||age>=limit)continue;
+            double amp=strength*Math.pow(1-age/limit,2)*Math.max(0,1-camera.pos.distanceTo(e.p.center())/(Math.min(36,e.p.radius())+15));
+            pitch+=amp*Math.sin(age*1.65);roll+=amp*.56*Math.cos(age*2.1);
+        }
+        camera.viewRotationMatrix.rotateLocalX((float)Math.toRadians(scale*Math.clamp(pitch,-3,3))).rotateLocalZ((float)Math.toRadians(scale*Math.clamp(roll,-1.7,1.7)));
     }
     private static void touch(ClientLevel world){if(active!=world){active=world;EFFECTS.clear();}}
     private static Plane facing(Vec3 d){
@@ -138,6 +171,7 @@ public final class OlympianSpellVisuals {
         int k=p.kind();double f=age/p.duration(),r=p.radius();
         float opacity=opacity(p,age);
         if(opacity<=0)return;if(k==0&&p.style()>=40&&p.style()<60){AionSpellVisual.draw(m,v,p,age,c,opacity);return;}if(k==1&&p.style()>=60&&p.style()<96){ApeironSpellVisual.draw(m,v,p,age,c,opacity);return;}
+        if(p.style()>=40&&p.style()<60){if(k==2){ZeusReforged94Visual.draw(m,v,p,age,c,opacity);noteLegendary94(p);return;}if(k==4){HadesReforged94Visual.draw(m,v,p,age,c,opacity);return;}}
         var shock=blast(p,age,c);
         if(shock!=null)OlympianShockfrontVisual.draw(m,v,shock.center,shock.radius,shock.progress,k,opacity);
         if(k==1&&(p.style()==34||p.style()==35)){OlympianAstralRuptureVisual.draw(m,v,p,age,c,opacity);return;}

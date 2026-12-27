@@ -70,7 +70,7 @@ public final class DivineAscendantSystem {
             row.add(AttachmentRegistry.createPersistent(Identifier.fromNamespaceAndPath("everterra_next","ascendant_ready_"+k+"_"+m),Codec.LONG));READY.add(List.copyOf(row));}
         PayloadTypeRegistry.serverboundPlay().register(Input.TYPE,Input.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Meter.TYPE,Meter.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Input.TYPE,(msg,ctx)->cast(ctx.player(),msg.mode));
+        ServerPlayNetworking.registerGlobalReceiver(Input.TYPE,(msg,ctx)->{if(LegendaryReforged94.handles(OlympianWeapons.kind(ctx.player().getMainHandItem())))LegendaryReforged94.cast(ctx.player(),msg.mode);else cast(ctx.player(),msg.mode);});
         ServerTickEvents.END_SERVER_TICK.register(DivineAscendantSystem::tick);
     }
     private static long now(ServerPlayer p){return p.level().getServer().overworld().getGameTime();}

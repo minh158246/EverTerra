@@ -97,7 +97,7 @@ public final class OlympianCastPoseClient {
             if(other==null||other.isEmpty()){support.xRot=mix(support.xRot,f.offPitch(),w);support.yRot=mix(support.yRot,f.offYaw()*mirror,w);support.zRot=mix(support.zRot,f.offRoll()*mirror,w);}
             model.body.xRot+=f.torsoPitch()*w;model.body.yRot+=f.torsoYaw()*mirror*w;noteGateThirdPerson();return;
         }
-        Pose pose=sample(a,0);
+        Pose pose=sample(a,(a.p.kind()==2||a.p.kind()==4)?Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false):0);
         var main=model.getArm(arm);var off=model.getArm(arm==HumanoidArm.RIGHT?HumanoidArm.LEFT:HumanoidArm.RIGHT);
         main.xRot=pose.mainPitch;main.yRot=pose.mainYaw*mirror;main.zRot=pose.mainRoll*mirror;
         var other=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;

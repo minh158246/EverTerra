@@ -32,6 +32,10 @@ public final class OlympianChronoInput {
             int kind=OlympianWeapons.kind(mc.player.getMainHandItem());
             if(kind!=lastKind){page=0;charge=0;cds=new int[0];activeMode=-1;activeRemaining=0;lastKind=kind;}if(kind<0)return;
             if(kind<2&&ClientPlayNetworking.canSend(com.everterra.next.mining.DivineAscendantSystem.Input.TYPE)){var names=com.everterra.next.mining.DivineAscendantSystem.NAMES[kind];if(nextPage){page=(page+1)%((names.length+4)/5);}int slot=primary?0:alt?1:third?2:fourth?3:fifth?4:-1;int mode=page*5+slot;if(slot>=0&&mode<names.length)ClientPlayNetworking.send(new com.everterra.next.mining.DivineAscendantSystem.Input(mode));return;}
+            if(com.everterra.next.mining.LegendaryReforged94.handles(kind)&&ClientPlayNetworking.canSend(com.everterra.next.mining.DivineAscendantSystem.Input.TYPE)){
+                int slot=primary?0:alt?1:third?2:fourth?3:fifth?4:-1;
+                if(slot>=0)ClientPlayNetworking.send(new com.everterra.next.mining.DivineAscendantSystem.Input(slot));return;
+            }
             if(ClientPlayNetworking.canSend(OlympianExtraTechniques.Input.TYPE)){
                 int mode=primary?4:alt?5:third&&kind==4?6:third&&kind==1?1:fourth&&(kind==0||kind==1||kind==3)?2:fifth&&(kind==0||kind==1)?3:0;
                 if(mode!=0){ClientPlayNetworking.send(new OlympianExtraTechniques.Input(mode));return;}
@@ -46,6 +50,9 @@ public final class OlympianChronoInput {
                 || mc.gui.screen() != null || mc.gui.hud.isHidden()) return;
         var stack = mc.player.getMainHandItem();
         int kind = OlympianWeapons.kind(stack);
+        if (com.everterra.next.mining.LegendaryReforged94.handles(kind)) {
+            drawReforgedHud(g,mc,kind);return;
+        }
         if (kind < 0 || kind > 1) {
             drawExtraWeaponHud(g,mc,kind,stack);
             return;
@@ -201,6 +208,36 @@ public final class OlympianChronoInput {
         } finally {
             pose.popMatrix();
         }
+    }
+
+    private static void drawReforgedHud(net.minecraft.client.gui.GuiGraphicsExtractor g,net.minecraft.client.Minecraft mc,int kind){
+        if(lastKind!=kind)return;
+        String[] names=com.everterra.next.mining.LegendaryReforged94.NAMES[kind==2?0:1];
+        KeyMapping[] keys={primaryKey,alternateKey,paradoxKey,secondaryKey,ultimateKey};
+        String basic=compactKey(mc.options.keyAttack), use=compactKey(mc.options.keyUse);
+        int gap=mc.font.lineHeight+1,accent=kind==2?0xffffda93:0xffa4ebc6;
+        float scale=.72f,left=6f,bottom=g.guiHeight()-50f;
+        int available=(int)Math.floor(Math.min(g.guiWidth()*.42f-left,170f)/scale);
+        int rows=8;float top=bottom-(rows*gap+mc.font.lineHeight)*scale;
+        if(top<6||available<=0)return;
+        var pose=g.pose();pose.pushMatrix();
+        try{
+            pose.translate(left,top);pose.scale(scale,scale);
+            drawHudText(g,mc.font,kind==2?"Keraunos":"Stygian Bident",0,0,available,accent);
+            drawHudText(g,mc.font,basic+(kind==2?" Lightning shot":" Melee"),0,gap,available,0xffc3c8d1);
+            long elapsed=Math.max(0,mc.level.getGameTime()-received);
+            for(int i=0;i<5;i++){
+                String controls=compactKey(keys[i]);
+                if(i==0)controls=aliases(controls,use);
+                if(i==1)controls=aliases(controls,modified(compactKey(mc.options.keyShift),use));
+                int rem=i<cds.length?Math.max(0,cds[i]-(int)elapsed):0;
+                boolean casting=i==activeMode&&activeRemaining>elapsed;
+                String suffix=casting?" ACTIVE":rem>0?" "+((rem+19)/20)+"s":"";
+                String line=fitHudText(mc.font,controls+" "+names[i],Math.max(0,available-mc.font.width(suffix)))+suffix;
+                drawHudText(g,mc.font,line,0,(i+2)*gap,available,casting?accent:rem>0?0xffaeb8ca:0xfff4f7ff);
+            }
+            if(kind==4)drawHudText(g,mc.font,modified(compactKey(mc.options.keyShift),use)+" down: Realm travel",0,7*gap,available,accent);
+        }finally{pose.popMatrix();}
     }
 
     private static String fitHudText(net.minecraft.client.gui.Font font, String text, int width) {

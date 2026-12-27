@@ -3536,5 +3536,375 @@
       }
     ],
     "subtitle": "subtitles.everterra_next.world.lake_seiche"
+  },
+  "zeus94.sky_verdict.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/sky_verdict_cast",
+        "stream": false,
+        "attenuation_distance": 52
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.sky_verdict.cast"
+  },
+  "zeus94.sky_verdict.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/sky_verdict_impact",
+        "stream": false,
+        "attenuation_distance": 52
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.sky_verdict.impact"
+  },
+  "zeus94.sky_verdict.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/sky_verdict_after",
+        "stream": false,
+        "attenuation_distance": 52
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.sky_verdict.after"
+  },
+  "zeus94.thunderstep.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/thunderstep_cast",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.thunderstep.cast"
+  },
+  "zeus94.thunderstep.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/thunderstep_release",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.thunderstep.release"
+  },
+  "zeus94.thunderstep.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/thunderstep_impact",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.thunderstep.impact"
+  },
+  "zeus94.thunderstep.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/thunderstep_after",
+        "stream": false,
+        "attenuation_distance": 36
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.thunderstep.after"
+  },
+  "zeus94.storm_crown.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/storm_crown_cast",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.storm_crown.cast"
+  },
+  "zeus94.storm_crown.arc": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/storm_crown_arc",
+        "stream": false,
+        "attenuation_distance": 44
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.storm_crown.arc"
+  },
+  "zeus94.storm_crown.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/storm_crown_after",
+        "stream": false,
+        "attenuation_distance": 38
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.storm_crown.after"
+  },
+  "zeus94.heavenfall.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/heavenfall_cast",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.heavenfall.cast"
+  },
+  "zeus94.heavenfall.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/heavenfall_charge",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.heavenfall.charge"
+  },
+  "zeus94.heavenfall.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/heavenfall_impact",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.heavenfall.impact"
+  },
+  "zeus94.heavenfall.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/heavenfall_after",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.heavenfall.after"
+  },
+  "zeus94.olympian_judgment.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/olympian_judgment_cast",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.olympian_judgment.cast"
+  },
+  "zeus94.olympian_judgment.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/olympian_judgment_charge",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.olympian_judgment.charge"
+  },
+  "zeus94.olympian_judgment.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/olympian_judgment_impact",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.olympian_judgment.impact"
+  },
+  "zeus94.olympian_judgment.arc": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/olympian_judgment_arc",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.olympian_judgment.arc"
+  },
+  "zeus94.olympian_judgment.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:zeus94/olympian_judgment_after",
+        "stream": false,
+        "attenuation_distance": 80
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.zeus94.olympian_judgment.after"
+  },
+  "hades94.stygian_cleave.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_cast",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.stygian_cleave.cast"
+  },
+  "hades94.stygian_cleave.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_active",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.stygian_cleave.active"
+  },
+  "hades94.stygian_cleave.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_impact",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.stygian_cleave.impact"
+  },
+  "hades94.stygian_cleave.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_after",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.stygian_cleave.after"
+  },
+  "hades94.soul_chain.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_cast",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.soul_chain.cast"
+  },
+  "hades94.soul_chain.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_active",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.soul_chain.active"
+  },
+  "hades94.soul_chain.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_impact",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.soul_chain.impact"
+  },
+  "hades94.soul_chain.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_after",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.soul_chain.after"
+  },
+  "hades94.underworld_gate.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_cast",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.underworld_gate.cast"
+  },
+  "hades94.underworld_gate.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_active",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.underworld_gate.active"
+  },
+  "hades94.underworld_gate.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_impact",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.underworld_gate.impact"
+  },
+  "hades94.underworld_gate.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_after",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.underworld_gate.after"
+  },
+  "hades94.styx_eruption.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_cast",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.styx_eruption.cast"
+  },
+  "hades94.styx_eruption.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_active",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.styx_eruption.active"
+  },
+  "hades94.styx_eruption.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_impact",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.styx_eruption.impact"
+  },
+  "hades94.styx_eruption.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_after",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.styx_eruption.after"
+  },
+  "hades94.kings_sentence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_cast",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.kings_sentence.cast"
+  },
+  "hades94.kings_sentence.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_active",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.kings_sentence.active"
+  },
+  "hades94.kings_sentence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_impact",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.kings_sentence.impact"
+  },
+  "hades94.kings_sentence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_after",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.everterra_next.hades94.kings_sentence.after"
   }
 }

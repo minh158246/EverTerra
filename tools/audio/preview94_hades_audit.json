@@ -1,0 +1,142 @@
+{
+  "hades94.stygian_cleave.cast": {
+    "duration": 0.596,
+    "peak_dbfs": -9.75,
+    "rms_dbfs": -19.51,
+    "hash": "7d6c00352d11fece023b0913e581be7183e82de5c50879a6f555b9586b290042",
+    "bytes": 9425
+  },
+  "hades94.stygian_cleave.active": {
+    "duration": 0.526,
+    "peak_dbfs": -8.78,
+    "rms_dbfs": -19.51,
+    "hash": "8782ac3440c8328fced522e90baf87286dc31c5565f2bded6d12de04c8a69a10",
+    "bytes": 9376
+  },
+  "hades94.stygian_cleave.impact": {
+    "duration": 1.03,
+    "peak_dbfs": -2.03,
+    "rms_dbfs": -16.21,
+    "hash": "4ae2f8854287f154bdc20654fa333defe6bf9e91ce78c9e4207a5b02e5eacf16",
+    "bytes": 14262
+  },
+  "hades94.stygian_cleave.after": {
+    "duration": 0.736,
+    "peak_dbfs": -6.93,
+    "rms_dbfs": -20.88,
+    "hash": "0aaf8747c7d029286070df4fa37b497d081223438573ac3f6883a3d133513cff",
+    "bytes": 11185
+  },
+  "hades94.soul_chain.cast": {
+    "duration": 0.746,
+    "peak_dbfs": -7.49,
+    "rms_dbfs": -19.55,
+    "hash": "65dddd1f72e48251c7f469bb8f0b9f5aa1fb5067bd88d097a5a35372ccec951b",
+    "bytes": 11557
+  },
+  "hades94.soul_chain.active": {
+    "duration": 0.456,
+    "peak_dbfs": -4.76,
+    "rms_dbfs": -19.62,
+    "hash": "67d17251efde8b5244fd54a4ec217bc460c3a8bc58d856e62dee1cfb9889b29b",
+    "bytes": 8832
+  },
+  "hades94.soul_chain.impact": {
+    "duration": 0.576,
+    "peak_dbfs": -6.62,
+    "rms_dbfs": -16.14,
+    "hash": "1fcc2832494bc5eda441a46d51a4200eb11cb09a40ae07c04ae73ebc5a5d3ead",
+    "bytes": 9038
+  },
+  "hades94.soul_chain.after": {
+    "duration": 0.566,
+    "peak_dbfs": -9.52,
+    "rms_dbfs": -20.85,
+    "hash": "90fd0aa9d0392192e6f98b4f7f476428f173f69edd99188335727127507cd11d",
+    "bytes": 9668
+  },
+  "hades94.underworld_gate.cast": {
+    "duration": 0.966,
+    "peak_dbfs": -9.32,
+    "rms_dbfs": -19.55,
+    "hash": "3f87da9e40f409f0ff613356205b4214dfc30a897c6fcb41fda14cdc81795f2b",
+    "bytes": 12554
+  },
+  "hades94.underworld_gate.active": {
+    "duration": 1.11,
+    "peak_dbfs": -10.72,
+    "rms_dbfs": -19.56,
+    "hash": "5b03b408eb4aee82d4817f326b51383c973b14ba7ee49c9165858fcb84c1a3ac",
+    "bytes": 14005
+  },
+  "hades94.underworld_gate.impact": {
+    "duration": 1.3,
+    "peak_dbfs": -4.35,
+    "rms_dbfs": -16.2,
+    "hash": "216483c0e2b280cdc0d15d4de15ffb760e6eae9587395548224352304a51ec99",
+    "bytes": 15350
+  },
+  "hades94.underworld_gate.after": {
+    "duration": 0.816,
+    "peak_dbfs": -7.82,
+    "rms_dbfs": -20.85,
+    "hash": "965cc35da0cc305267b3f4d2c6f42045825aa4f0e30ec5e2c214a5ac87e57a59",
+    "bytes": 11349
+  },
+  "hades94.styx_eruption.cast": {
+    "duration": 0.766,
+    "peak_dbfs": -7.45,
+    "rms_dbfs": -19.61,
+    "hash": "56f7b08e2d1a3a1da4dc216357747674fda6315e25959641cc2e09d34ca5e704",
+    "bytes": 11077
+  },
+  "hades94.styx_eruption.active": {
+    "duration": 0.386,
+    "peak_dbfs": -8.99,
+    "rms_dbfs": -19.49,
+    "hash": "e1609eea7a3b0389a4dffdf41cabc0d36998918d0933dea9c9cef9ecf1af1a56",
+    "bytes": 7643
+  },
+  "hades94.styx_eruption.impact": {
+    "duration": 0.676,
+    "peak_dbfs": -4.21,
+    "rms_dbfs": -16.13,
+    "hash": "63fe9f2f8bfc06840a18d560d0b19341a7b76e0ab2ae34c3e21ac97a609f2668",
+    "bytes": 10494
+  },
+  "hades94.styx_eruption.after": {
+    "duration": 0.616,
+    "peak_dbfs": -5.32,
+    "rms_dbfs": -20.88,
+    "hash": "f5827e2650e3fb0a793fc3a2ae9359e51da716740cfdb046825dcd827fa9c348",
+    "bytes": 10442
+  },
+  "hades94.kings_sentence.cast": {
+    "duration": 1.12,
+    "peak_dbfs": -12.62,
+    "rms_dbfs": -19.53,
+    "hash": "8569ea331524e252d6c78a44a3b94132f0232f053364d226b9603a1fa5ba5bbb",
+    "bytes": 13674
+  },
+  "hades94.kings_sentence.active": {
+    "duration": 0.796,
+    "peak_dbfs": -8.44,
+    "rms_dbfs": -19.51,
+    "hash": "ece66860359ca3ef8137c07bb200e8b806e1df98ff35bb6b12f22f18c08c92e5",
+    "bytes": 11409
+  },
+  "hades94.kings_sentence.impact": {
+    "duration": 1.56,
+    "peak_dbfs": -4.09,
+    "rms_dbfs": -16.16,
+    "hash": "bc4c26c289aa700a97c0f25aef555dbddda45ed88a44c815ed933758f4b000ac",
+    "bytes": 19146
+  },
+  "hades94.kings_sentence.after": {
+    "duration": 1.12,
+    "peak_dbfs": -8.77,
+    "rms_dbfs": -20.86,
+    "hash": "dbfc691928cf2a47014d784e4dcee64b14c06b971d74e6d4bccf123ad18155b3",
+    "bytes": 14470
+  }
+}

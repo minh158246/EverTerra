@@ -246,6 +246,7 @@ public final class OlympianPalCastBridge {
         };
     }
     private static Pose released(int k,int mode){
+        if(k==2||k==4){float[] g=AscendantPlayerGestures.get(k,mode,true);if(g!=null)return new Pose(g[0],g[1],g[2],g[3],g[4],g[5],g[7],g[6],0);}
         return switch(k){
             case 0->switch(mode){
                 case 1->new Pose(-.62f,-.24f,-.20f,-1.60f,.02f,-.27f,.10f,-.25f,-.03f);

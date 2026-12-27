@@ -53,7 +53,7 @@ public final class OlympianWeapons {
         OlympianRangedCombat.register();
         OlympianSpellVisualPayload.register();
         OlympianSeaControlPayload.register();
-        DivineAscendantSystem.register();AionSounds.register();
+        DivineAscendantSystem.register();AionSounds.register();LegendaryReforged94.register();
         OlympianUnderworldGate.register(); ApeironSpatialGate.register();
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out->{for(Item w:ALL)out.accept(w);});
     }
@@ -72,6 +72,12 @@ public final class OlympianWeapons {
             if(kind==1||kind==2)out.accept(Component.translatable("tooltip.everterra_next.olympian.ranged",kind==1?32:20).withStyle(ChatFormatting.AQUA));
             if(kind<2){out.accept(Component.literal("V / B / R / Z / X — Skills; G — cycle pages").withStyle(ChatFormatting.AQUA));out.accept(Component.literal(kind==0?"Temporal Charge boosts power; no kills required.":"Primordial Instability rewards varied casts; no kills required.").withStyle(ChatFormatting.GRAY));return;}
             out.accept(Component.translatable("tooltip.everterra_next.olympian.cooldown_only").withStyle(ChatFormatting.AQUA));
+            if(LegendaryReforged94.handles(kind)){
+                String[] keys={"divine_primary","divine_alternate","temporal_paradox","divine_secondary","divine_ultimate"};
+                for(int i=0;i<5;i++)out.accept(Component.empty().append(Component.keybind("key.everterra_next."+keys[i])).append(" - "+LegendaryReforged94.name(kind,i)+" ("+(LegendaryReforged94.cooldown(kind,i)/20)+"s)").withStyle(ChatFormatting.GOLD));
+                if(kind==4)out.accept(Component.literal("Sneak + use while looking down: realm travel").withStyle(ChatFormatting.GRAY));
+                return;
+            }
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".primary",Component.keybind("key.everterra_next.divine_primary"),OlympianAbilities.cooldown(kind,false)/20).withStyle(ChatFormatting.GOLD));
             out.accept(Component.translatable("tooltip.everterra_next."+IDS[kind]+".alternate",Component.keybind("key.everterra_next.divine_alternate"),OlympianAbilities.cooldown(kind,true)/20).withStyle(ChatFormatting.LIGHT_PURPLE));
             if(kind==0){out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.paradox",Component.keybind("key.everterra_next.temporal_paradox")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.epoch",Component.keybind("key.everterra_next.divine_secondary")).withStyle(ChatFormatting.RED));out.accept(Component.translatable("tooltip.everterra_next.chronos_scythe.end",Component.keybind("key.everterra_next.divine_ultimate")).withStyle(ChatFormatting.RED));}

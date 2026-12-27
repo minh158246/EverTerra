@@ -1,0 +1,162 @@
+{
+  "hades94.stygian_cleave.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_cast",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "hades94.stygian_cleave.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_active",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.stygian_cleave.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "hades94.stygian_cleave.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/stygian_cleave_after",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.soul_chain.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_cast",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "hades94.soul_chain.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_active",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.soul_chain.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "hades94.soul_chain.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/soul_chain_after",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.underworld_gate.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_cast",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "hades94.underworld_gate.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_active",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.underworld_gate.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "hades94.underworld_gate.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/underworld_gate_after",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.styx_eruption.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_cast",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "hades94.styx_eruption.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_active",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.styx_eruption.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "hades94.styx_eruption.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/styx_eruption_after",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.kings_sentence.cast": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_cast",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "hades94.kings_sentence.active": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_active",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hades94.kings_sentence.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "hades94.kings_sentence.after": {
+    "sounds": [
+      {
+        "name": "everterra_next:hades94/kings_sentence_after",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

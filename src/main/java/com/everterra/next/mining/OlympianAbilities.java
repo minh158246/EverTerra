@@ -120,6 +120,8 @@ public final class OlympianAbilities {
         ItemStack stack=player.getItemInHand(hand);
         if(p.isSpectator()||!p.isAlive()||kind<0||OlympianWeapons.kind(stack)!=kind||gate&&kind!=4)return InteractionResult.FAIL;
         if(kind<2)return hand==InteractionHand.MAIN_HAND&&DivineAscendantSystem.cast(p,alt?1:0)?InteractionResult.CONSUME:InteractionResult.FAIL;
+        if(LegendaryReforged94.handles(kind)&&!gate)return hand==InteractionHand.MAIN_HAND&&LegendaryReforged94.cast(p,alt?1:0)?InteractionResult.CONSUME:InteractionResult.FAIL;
+        if(gate&&LegendaryReforged94.busy(p))return InteractionResult.FAIL;
         boolean magic=kind==1||kind==2||gate||kind==0&&!alt;
         if(gate){
             boolean returning=OlympianUnderworldGate.hasReturnAnchor(p);
@@ -142,6 +144,6 @@ public final class OlympianAbilities {
         if(!magic)p.swing(hand,SwingAnimation.DEFAULT,true);
         return magic?InteractionResult.CONSUME:InteractionResult.SUCCESS;
     }
-    public static int cooldown(int kind,boolean alternate){return OlympianSkillRegistry.active(kind,alternate).cooldown();}
+    public static int cooldown(int kind,boolean alternate){return LegendaryReforged94.handles(kind)?LegendaryReforged94.cooldown(kind,alternate?1:0):OlympianSkillRegistry.active(kind,alternate).cooldown();}
 }
 

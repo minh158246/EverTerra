@@ -98,6 +98,9 @@ final class AionClockwork {
      * phased hoops. Zero has a second, smaller crowned layer rather than
      * the same dome recolored. Open bays preserve visibility and dodge paths. */
     static void cage(Matrix4fc m,VertexConsumer v,Vec3 c,double r,double angle,int energy,float op,boolean zero){
+        AionMaterialPass.withCageVisibility(()->cageScoped(m,v,c,r,angle,energy,op,zero));
+    }
+    private static void cageScoped(Matrix4fc m,VertexConsumer v,Vec3 c,double r,double angle,int energy,float op,boolean zero){
         if(r<.10||op<.025f)return;
         int ribs=zero?8:6;double width=Math.max(.045,Math.min(.85,r*.061)),dep=width*.66;
         int steps=zero?18:12;

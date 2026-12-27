@@ -15,6 +15,9 @@ public final class AionMaterialPass {
     private static final ThreadLocal<Pass> MATERIAL=new ThreadLocal<>();
     private record Scene(double phase,double lx,double ly,double lz){}
     private static final ThreadLocal<Scene> SCENE=new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> CAGE_VISIBILITY=new ThreadLocal<>();
+    /** Only mechanical cage ribs/hoops/bars use local camera-near visibility. No global transparency change. */
+    public static void withCageVisibility(Runnable draw){Boolean old=CAGE_VISIBILITY.get();CAGE_VISIBILITY.set(Boolean.TRUE);try{draw.run();}finally{if(old==null)CAGE_VISIBILITY.remove();else CAGE_VISIBILITY.set(old);}}
     /** World-only deterministic animated highlight scope. Game age, not wall time. */
     public static void withScene(double age,int mode,Runnable draw){Scene old=SCENE.get();double theta=.55+mode*.20+age*.013;SCENE.set(new Scene(-age*.14+mode*.76,Math.cos(theta)*.68,.74,Math.sin(theta)*.68));try{draw.run();}finally{if(old==null)SCENE.remove();else SCENE.set(old);}}
     private AionMaterialPass(){}
@@ -41,6 +44,8 @@ public final class AionMaterialPass {
     public static boolean quad(VertexConsumer v,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float opacity,double from,double to){
         Pass pass=MATERIAL.get();if(pass==null)return false;
         if(opacity<=.006f)return true;
+        if(Boolean.TRUE.equals(CAGE_VISIBILITY.get()))opacity*=localVisibility(a,b,c,d);
+        if(opacity<=.006f)return true;
         int tile=material(color);boolean light=tile>=4||opacity<.90f;
         if(pass.emissive()!=light)return true;
         Vec3 n=b.subtract(a).cross(d.subtract(a)).normalize();if(n.lengthSqr()<1e-7)n=new Vec3(0,1,0);
@@ -55,6 +60,15 @@ public final class AionMaterialPass {
         vertex(pass.pose(),v,c,n,u1,w0,rgba,packed);
         vertex(pass.pose(),v,d,n,u0,w0,rgba,packed);
         return true;
+    }
+    /** Conservative nearest AABB bound for an individual emitted quad in camera-relative coordinates. The entire distant surface is unchanged. No ray cast, no allocation. */
+    static float localVisibility(Vec3 a,Vec3 b,Vec3 c,Vec3 d){
+        double minX=Math.min(Math.min(a.x,b.x),Math.min(c.x,d.x)),maxX=Math.max(Math.max(a.x,b.x),Math.max(c.x,d.x));
+        double minY=Math.min(Math.min(a.y,b.y),Math.min(c.y,d.y)),maxY=Math.max(Math.max(a.y,b.y),Math.max(c.y,d.y));
+        double minZ=Math.min(Math.min(a.z,b.z),Math.min(c.z,d.z)),maxZ=Math.max(Math.max(a.z,b.z),Math.max(c.z,d.z));
+        double x=Math.max(0,Math.max(minX,-maxX)),y=Math.max(0,Math.max(minY,-maxY)),z=Math.max(0,Math.max(minZ,-maxZ));
+        double sq=x*x+y*y+z*z;if(sq>=9)return 1;
+        double t=Math.clamp((Math.sqrt(sq)-.85)/2.15,0,1);return (float)(.08+.92*t*t*(3-2*t));
     }
     /** A small view-aware analytic reflection: normal and view vectors from actual 3D quads, a slowly rotating virtual light and a traveling narrow highlight. No fake bloom or external shader. */
     private static int sheen(int color,int tile,Vec3 normal,double x,double y,double z,Scene scene){

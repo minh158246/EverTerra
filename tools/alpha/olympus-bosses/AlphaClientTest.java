@@ -78,15 +78,15 @@ public final class AlphaClientTest implements FabricClientGameTest {
       var camera=l.getEntity(0);var arm=net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);require(arm!=null,"live camera marker");
       var side=new net.minecraft.world.phys.Vec3(axis.z,0,-axis.x);double dist=chaos?14.5:12.5;var cameraAt=at.add(axis.scale(dist)).add(side.scale(5.0)).add(0,chaos?5.0:3.8,0);
       float yaw=(float)Math.toDegrees(-Math.atan2(at.x-cameraAt.x,at.z-cameraAt.z)),pitch=(float)-Math.toDegrees(Math.atan2(at.y+(chaos?6.2:4.5)-(cameraAt.y+1.0),Math.hypot(at.x-cameraAt.x,at.z-cameraAt.z)));
-      arm.setInvisible(true);arm.setNoGravity(true);arm.setPos(cameraAt.x,cameraAt.y,cameraAt.z);arm.setYRot(yaw);arm.setXRot(pitch);require(l.addFreshEntity(arm),"live camera spawn");return new double[]{arm.getId(),yaw,pitch};
+      arm.setInvisible(true);arm.setNoGravity(true);arm.setPos(cameraAt.x,cameraAt.y,cameraAt.z);arm.setYRot(yaw);arm.setYHeadRot(yaw);arm.setYBodyRot(yaw);arm.setXRot(pitch);require(l.addFreshEntity(arm),"live camera spawn");return new double[]{arm.getId(),yaw,pitch};
    });
-   int device=(int)info[0];c.waitFor(mc->mc.level.getEntity(device)!=null,160);c.runOnClient(mc->{var camera=mc.level.getEntity(device);camera.setYRot((float)info[1]);camera.setXRot((float)info[2]);camera.yRotO=(float)info[1];camera.xRotO=(float)info[2];mc.setCameraEntity(camera);mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.fov().set(59);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(2);
+   int device=(int)info[0];c.waitFor(mc->mc.level.getEntity(device)!=null,160);c.runOnClient(mc->{var camera=mc.level.getEntity(device);camera.setYRot((float)info[1]);if(camera instanceof net.minecraft.world.entity.LivingEntity living){living.setYHeadRot((float)info[1]);living.setYBodyRot((float)info[1]);}camera.setXRot((float)info[2]);camera.yRotO=(float)info[1];camera.xRotO=(float)info[2];mc.setCameraEntity(camera);mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.fov().set(59);if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();});c.waitTicks(2);
    java.util.ArrayList<String> times=new java.util.ArrayList<>();
    try {
      // Start the real cast under the normal server clock, without a freeze.
      boolean cast=server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);return b.debugCast(l.players().getFirst(),skill);});require(cast,"live cast start "+skill);
      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.isCasting()&&b.attackIndex()==skill;},300);
-     int max=chaos&&skill==23?174:chaos?116:100;
+     int max=c.computeOnClient(mc->clientBoss(mc,id).attackDuration());
      int frame=0,last=-1,unique=0;long stamp=System.nanoTime();
      while(frame<max){
        int tick=c.computeOnClient(mc->{var b=clientBoss(mc,id);return b!=null&&b.isCasting()&&b.attackIndex()==skill?b.attackTick():-1;});if(tick<0)break;
@@ -523,28 +523,3 @@ public final class AlphaClientTest implements FabricClientGameTest {
   }
  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

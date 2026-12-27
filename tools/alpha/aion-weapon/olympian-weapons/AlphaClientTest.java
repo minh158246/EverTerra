@@ -51,7 +51,9 @@ public final class AlphaClientTest implements FabricClientGameTest {
             server.runCommand("fill -40 279 -40 40 279 -40 minecraft:chiseled_deepslate");
             server.runCommand("fill -40 279 40 40 279 40 minecraft:chiseled_deepslate");
             c.waitTicks(10);
+            final boolean cageOnly=Boolean.getBoolean("everterra.aion.cages");
             for(int i=Integer.getInteger("everterra.aion.start",0);i<10;i++){
+                if(cageOnly&&i!=1&&i!=9)continue;
                 final int mode=i;final double start=i==3?-5.5:i==9?-4.5:-9.5;
                 eye(c);server.runCommand("effect clear @p");
                 var state=server.computeOnServer(sv->{
@@ -73,7 +75,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
                 int camId=(Integer)state[0];
                 c.waitFor(mc->OlympianWeapons.kind(mc.player.getMainHandItem())==0&&mc.level.getEntity(camId)!=null,300);
                 c.waitTicks(8);
-                if(i==5){
+                if(i==5||(cageOnly&&i==9)){
                     key(c,"divine_page");c.waitTicks(5); // actual Page 2 key
                 }
                 if(i==5||i==6){
@@ -147,6 +149,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
                 System.out.println("AION SKILL PASS "+IDS[i]+" HP "+baseline[0]+" -> "+audit[0]+" pos "+audit[1]+" health "+audit[2]+" cooldown denied");
                 c.waitTicks(5);
             }
+            if(cageOnly){System.out.println("ALPHA PASS targeted Aion cage visibility: Temporal Lock and Absolute Time Zero actual real key casts, native geometry, damage/cooldown, freeze and cleanup, all three cameras");return;}
             // Safe-position rejection: record valid ground, block it after the player moves.
             eye(c);server.computeOnServer(sv->{var l=sv.overworld();var p=l.players().getFirst();p.teleportTo(l,.5,280,-9.5,Set.of(),0,0,false);p.setHealth(p.getMaxHealth());return true;});c.waitTicks(50);
             server.computeOnServer(sv->{var l=sv.overworld();var p=l.players().getFirst();p.teleportTo(l,5.5,280,-6.5,Set.of(),0,0,false);return true;});c.waitTicks(5);

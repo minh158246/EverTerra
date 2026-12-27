@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Run,[ValidateRange(4,12)][int]$Step=6,[string]$TailRun="",[ValidateRange(0,9)][int]$TailStart=3,[string]$Destination="Output/alpha/Preview89-Aion",[string]$Prefix="Aion",[switch]$CompactOverhead,[string[]]$Angles=@("first-person","third-person","overhead"))
+param([Parameter(Mandatory)][string]$Run,[ValidateRange(4,12)][int]$Step=6,[string]$TailRun="",[ValidateRange(0,9)][int]$TailStart=3,[string]$Destination="Output/alpha/Preview89-Aion",[string]$Prefix="Aion",[switch]$CompactOverhead,[string[]]$Angles=@("first-person","third-person","overhead"),[int[]]$SkillIds=@())
 $ErrorActionPreference='Stop'
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $frames="build/alpha-client-olympian-weapons-$Run/film"
@@ -9,7 +9,7 @@ $names=@('Moment of Decay','Temporal Lock','Temporal Paradox','Epoch Acceleratio
 $keys=@('V','B','R','Z','X','G page 2 | V','G page 2 | B','G page 2 | R','G page 2 | Z','G page 2 | X')
 $dirs=@(Get-ChildItem $frames -Directory|Sort Name)
 if($TailRun){$tail="build/alpha-client-olympian-weapons-$TailRun/film"; $dirs=@($dirs|Where-Object {[int]$_.Name.Substring(0,2)-le $TailStart})+@(Get-ChildItem $tail -Directory|Where-Object {[int]$_.Name.Substring(0,2)-gt $TailStart}|Sort Name)}
-if($dirs.Count-ne 10){throw "Expected all 10 skills, got $($dirs.Count)"}
+if($SkillIds.Count){$dirs=@($dirs|Where-Object {[int]$_.Name.Substring(0,2)-in $SkillIds});if($dirs.Count-ne $SkillIds.Count){throw "Missing targeted skill frames"}}elseif($dirs.Count-ne 10){throw "Expected all 10 skills, got $($dirs.Count)"}
 $allParts=@()
 foreach($angle in $Angles){
     $parts=@()
@@ -29,13 +29,13 @@ foreach($angle in $Angles){
         $allParts+="file '$($clip.Replace('\','/'))'"
     }
     $list=Join-Path (Resolve-Path $tmp).Path "concat-$angle.txt";$parts|Set-Content -LiteralPath $list -Encoding utf8NoBOM
-    $out=Join-Path (Resolve-Path $dest).Path "$Prefix-10-Skills-$angle.mp4"
+    $out=Join-Path (Resolve-Path $dest).Path "$Prefix-$($dirs.Count)-Skills-$angle.mp4"
     & ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i $list -c copy -movflags +faststart $out
     if($LASTEXITCODE-ne 0){throw "Concatenating failed $angle"}
     & ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 $out
     & ffmpeg -v error -i $out -f null -
     if($LASTEXITCODE-ne 0){throw "Decode validation failed $angle"}
-    if((Get-Item $out).Length -gt 19MB){
+    if((Get-Item $out).Length -gt 19MB -and $dirs.Count-eq 10){
         for($group=0;$group -lt 2;$group++){
             $lo=$group*5;$hi=$lo+4
             $smallList=Join-Path (Resolve-Path $tmp).Path "concat-$angle-part$($group+1).txt"

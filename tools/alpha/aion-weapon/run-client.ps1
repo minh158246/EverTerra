@@ -4,6 +4,7 @@ param(
     [ValidateSet('default','vulkan','opengl')][string]$Backend = 'default',
     [switch]$LimitStartup,
     [switch]$AionQuick,
+    [switch]$AionCageOnly,
     [ValidateRange(0,9)][int]$AionStart=0,
     [switch]$FilmWhirlpool,
     [switch]$FilmOlympians,
@@ -148,6 +149,7 @@ if ($BossMotionFilm) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' }
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 if ($AionQuick) { $arguments += '-Deverterra.aion.quick=true' }
 $arguments += "-Deverterra.aion.start=$AionStart"
+if ($AionCageOnly) { $arguments += '-Deverterra.aion.cages=true' }
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
 $arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.prismaticReview=$($BossPrismaticReview.ToString().ToLowerInvariant())"
 $arguments += "-Deverterra.alpha.bossTrialTicks=$BossTrialTicks"

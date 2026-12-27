@@ -25,15 +25,15 @@ final class OlympusAscendantVfx {
     // Primary metal / secondary energy / hot highlight / near-white core / shadow accent.
     private static final int[][] TIME_PALETTES={
         null,
-        {0xe8aa4f,0xffdc86,0xff7838,0xfff7d7,0xb96a26}, // clockwork bronze and sparks
-        {0x4785cd,0x61dcff,0x6f73fd,0xe9ffff,0x222941}, // blue spectral sand and black crystal
-        {0xffc454,0x70ddff,0x2c91df,0xe6fbff,0x225cb7}, // golden clock, blue reversed time
-        {0xe8c074,0x9070ff,0x5a98ff,0xf2eaff,0x3a285f}, // fractured timelines
-        {0x9c73ff,0x484cf3,0xfc83c8,0xf3edff,0x221048}, // cosmic violet
-        {0xffdc68,0x6fbbff,0xb276ff,0xffffef,0x5433a7}, // absolute time zero
-        {0xd1aa58,0xb09c83,0xfc9c45,0xffedcc,0x78614e}, // age erasure
-        {0xf3b644,0x73c9ff,0xd975ff,0xfff6db,0x544aa8}, // infinite loop
-        {0xffcb42,0xa06af7,0xff8651,0xfff3b9,0x3a1b5c}  // eclipse
+        {0xffdc15,0xd9f4ff,0xff3c00,0xffffff,0x6948ff}, // glowing time machinery (gold/silver)
+        {0x47a8ff,0x37faff,0x7c4aff,0xffffff,0x173b82}, // electric cyan glass
+        {0xc9f5ff,0x36d8ff,0x632cff,0xffffff,0x335bff}, // reversed silver/cyan
+        {0xe552ff,0x8ab1ff,0xff398d,0xffffff,0x562bff}, // magenta ruptures
+        {0xa044ff,0x634aff,0xff45ba,0xffffff,0x4922ba}, // cosmic violet, not brown
+        {0xffd900,0x83e5ff,0xff3600,0xffffff,0x6b25ff}, // absolute zero contrast
+        {0xcaddff,0x8d4bff,0xff3157,0xffffff,0x513b87}, // decayed silver/crimson, no sand
+        {0xe5ceff,0x34f5ff,0xc839ff,0xffffff,0x392cff}, // luminous time loop
+        {0xffe000,0xad42ff,0xff3700,0xffffff,0x4e16c0}  // black sun, sharp yellow/gold
     };
     private static int timeTint(int index,int original){
         if(index<=0||index>=TIME_PALETTES.length)return original;
@@ -43,6 +43,7 @@ final class OlympusAscendantVfx {
             case WHITE -> c[3];case BLUE,VIOLET,INDIGO -> c[4];default -> original;
         };
     }
+    private static int mixRgb(int a,int b,double t){double q=clamp(t);int r=(int)(((a>>16)&255)*(1-q)+((b>>16)&255)*q),g=(int)(((a>>8)&255)*(1-q)+((b>>8)&255)*q),v=(int)((a&255)*(1-q)+(b&255)*q);return (r<<16)|(g<<8)|v;}
     private static Vec3 p(double x,double y,double z){return new Vec3(x,y,z);}
     private static Vec3 side(Vec3 d){return p(-d.z,0,d.x);}
     private static Vec3 turn(Vec3 d,double a){return p(d.x*Math.cos(a)-d.z*Math.sin(a),0,d.x*Math.sin(a)+d.z*Math.cos(a));}
@@ -237,6 +238,7 @@ final class OlympusAscendantVfx {
         }
         void timeClock(Vec3 c,Vec3 u,Vec3 v,double r,double hand,double fade,boolean reverse){
             if(fade<.02||r<.12)return;
+            if(timeIndex>0){imperialDial(c,u,v,r,hand,fade,reverse);return;}
             u=u.normalize();v=v.subtract(u.scale(u.dot(v))).normalize();Vec3 n=u.cross(v).normalize();
             double thick=Math.clamp(r*.095,.09,.62),rim=r*.78;int N=48;
             for(int j=0;j<N;j++){
@@ -263,6 +265,60 @@ final class OlympusAscendantVfx {
                 shard(finish,axis,r*.075,r*.12,12,WHITE,fade*.99);chronoCrest(start,finish,r*.022,WHITE,fade*.96);
             }
             sphere(c,r*.12,2,WHITE,fade*.96,.08);
+        }
+        // Original analog time machine: transparent, metallic rim, two independent hands,
+        // tiny silver marks and luminous numerals. Visual inspiration only, no borrowed symbols.
+        void imperialDial(Vec3 c,Vec3 u,Vec3 v,double r,double hand,double fade,boolean reverse){
+            u=u.normalize();v=v.subtract(u.scale(u.dot(v))).normalize();Vec3 n=u.cross(v).normalize();
+            double thickness=Math.clamp(r*.044,.035,.34);int N=r>=4?72:48;
+            int bright=reverse?TEAL:GOLD;
+            dialBand(c,u,v,r*.91,r,thickness,N,0x243149,fade*.88);
+            dialBand(c,u,v,r*.83,r*.88,thickness*.40,N,0xd9efff,fade*.75);
+            dialBand(c,u,v,r*.975,r*1.012,thickness*.24,N,bright,fade*.97);
+            for(int j=0;j<N;j++){
+                double a=j*TAU/N,b=(j+1.)*TAU/N;
+                Vec3 A=dialPoint(c,u,v,a,r*.988,thickness),B=dialPoint(c,u,v,b,r*.988,thickness);
+                if(j%2==0)chronoCrest(A,B,Math.max(.035,r*.015),bright,fade*.95);
+                if(j%3==0)chronoCrest(A.subtract(n.scale(thickness*2)),B.subtract(n.scale(thickness*2)),Math.max(.025,r*.010),WHITE,fade*.86);
+            }
+            int marks=r>=3?60:24;for(int j=0;j<marks;j++){
+                double a=j*TAU/marks;boolean major=j%(marks/12)==0;
+                Vec3 A=dialPoint(c,u,v,a,r*(major?.72:.80),thickness*1.3),B=dialPoint(c,u,v,a,r*.854,thickness*1.3);
+                tube(A,B,Math.max(.015,r*(major?.018:.008)),12,major?WHITE:0xb2c8e5,fade*(major?.97:.81),4,0);
+            }
+            if(r>=2.4)romanDial(c,u,v,r,thickness*1.55,fade*.94,bright);
+            disk(c,u,v,r*.82,.015,hand,13,TEAL,fade*.055);
+            for(int k=0;k<2;k++){
+                double a=(reverse?-1:1)*hand*(k==0?1:.22)+(k==0?0:1.3);double len=r*(k==0?.80:.53);
+                Vec3 start=c.add(n.scale(thickness*1.8)),tip=dialPoint(c,u,v,a,len,thickness*1.8),axis=tip.subtract(start).normalize();
+                tube(start,tip,r*(k==0?.026:.048),12,0xdce6f4,fade*.98,6,0);
+                chronoCrest(start,tip,Math.max(.04,r*.024),k==0?TEAL:GOLD,fade*.98);
+                shard(tip,axis,r*.041,r*.105,12,WHITE,fade*.98);
+            }
+            sphere(c.add(n.scale(thickness*.5)),r*.078,2,WHITE,fade*.97,.01);
+        }
+        void dialBand(Vec3 c,Vec3 u,Vec3 v,double inner,double outer,double thick,int N,int tint,double alpha){
+            for(int j=0;j<N;j++){
+                double a=j*TAU/N,b=(j+1.)*TAU/N;Vec3 A=dialPoint(c,u,v,a,inner,thick),B=dialPoint(c,u,v,b,inner,thick),C=dialPoint(c,u,v,b,outer,thick),D=dialPoint(c,u,v,a,outer,thick);
+                Vec3 n=u.cross(v).scale(2*thick),a0=A.subtract(n),b0=B.subtract(n),c0=C.subtract(n),d0=D.subtract(n);
+                quad(A,B,C,D,0,0,1,1,12,tint,alpha);quad(d0,c0,b0,a0,0,0,1,1,12,tint,alpha*.88);
+                quad(D,C,c0,d0,0,0,1,1,12,tint,alpha);quad(A,B,b0,a0,0,0,1,1,13,tint,alpha*.85);
+            }
+        }
+        void romanDial(Vec3 c,Vec3 u,Vec3 v,double r,double depth,double alpha,int tint){
+            String[] labels={"XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"};Vec3 n=u.cross(v);
+            for(int k=0;k<12;k++){
+                double a=k*TAU/12;Vec3 radial=u.scale(Math.sin(a)).add(v.scale(Math.cos(a))),tangent=u.scale(Math.cos(a)).subtract(v.scale(Math.sin(a)));
+                Vec3 base=c.add(radial.scale(r*.65)).add(n.scale(depth));String s=labels[k];double w=r*.037,h=r*.085;
+                for(int ch=0;ch<s.length();ch++){
+                    Vec3 center=base.add(tangent.scale((ch-(s.length()-1)*.5)*w*1.6));
+                    Vec3 L=center.subtract(tangent.scale(w*.5)),R=center.add(tangent.scale(w*.5));Vec3 high=radial.scale(h*.5),low=high.scale(-1);
+                    char letter=s.charAt(ch);
+                    if(letter=='I')chronoCrest(center.add(low),center.add(high),Math.max(.015,r*.009),WHITE,alpha);
+                    else if(letter=='V'){chronoCrest(L.add(high),center.add(low),Math.max(.015,r*.009),WHITE,alpha);chronoCrest(center.add(low),R.add(high),Math.max(.015,r*.009),WHITE,alpha);}
+                    else{chronoCrest(L.add(high),R.add(low),Math.max(.015,r*.009),WHITE,alpha);chronoCrest(R.add(high),L.add(low),Math.max(.015,r*.009),WHITE,alpha);}
+                }
+            }
         }
         /** Damage-band sculpture and clear escape wedges. Tick marks have
          * thickness and a distinct rise/fold; no full floor warning graph. */
@@ -313,8 +369,8 @@ final class OlympusAscendantVfx {
                         if(age<start)continue;
                         double a=fade*(1-ease((age-hit)/10.));if(a<.02)continue;
                         marker(c,d,5.6,age*.10,k,a*(.6+.3*u));
-                        if(age<=hit){double y=17*(1-ease(u))+.9;gear(c.add(0,y,0),d,5.15,age*(.024+.008*k)*(k%2==0?1:-1),a);
-                            gear(c.add(0,y+1.1,0),d,3.25,-age*.05,a*.9);}
+                        if(age<=hit){double y=17*(1-ease(u))+.9;gear(c.add(0,y,0),d,5.15,age*(.024+.008*k)*(k%2==0?1:-1),a,ease((u-.32)/.62));
+                            gear(c.add(0,y+1.1,0),d,3.25,-age*.05,a*.9,ease((u-.32)/.62));}
                         else fragments(c,d,5.6,(age-hit)/10.,a,12,HOT,24,k+70);
                     }
                 }
@@ -327,6 +383,12 @@ final class OlympusAscendantVfx {
                 case 3 -> {
                     double u=ease(age/24.);marker(t,d,18, -age*.07,0,fade*.9);
                     temporalDome(t,d,18,u,fade*.72,age<58?-age:age);
+                    // Tall transparent chronometer behind the caster, casting depth against the curved domain.
+                    if(age<58){Vec3 c=o.subtract(d.scale(3.3)).add(0,8.0,0);double dial=7.3*ease(age/20.);
+                        imperialDial(c,side(d),UP,dial,-age*.082,fade*.89,true);
+                        for(int sign:new int[]{-1,1}){Vec3 at=c.add(side(d).scale(sign*6.9)).add(0,2.7,0);imperialDial(at,side(turn(d,sign*.31)),UP,2.35*u,age*.12*sign,fade*.77,true);}
+                    }
+
                     for(int k=0;k<12;k++){
                         double a=k*TAU/12-age*.04;Vec3 c=radial(t,d,a,14-10*ease((age-25)/33.));
                         echoTitan(c,turn(d,a),u,fade*.19*(.55+.45*Math.sin(age*.23+k)));
@@ -348,8 +410,15 @@ final class OlympusAscendantVfx {
                 }
                 case 6 -> {
                     double u=ease(age/50.);double r=36*u;
-                    if(age<82){temporalDome(o,d,r,u,fade*.95,Math.min(age,52));for(int k=0;k<4;k++)gear(o.add(0,9+k*3,0),d,Math.max(2,8-k*1.3),Math.min(age,52)*(.035-k*.006),fade*.83);marker(o,d,36,Math.min(age,52)*.04,1,fade*.85);}
-                    else {for(int k=0;k<9;k++){double a=k*TAU/9;Vec3 at=radial(o,d,a,12+12*ease((age-82)/44.));rift(at.add(0,4+2*rnd(k,9),0),turn(d,a),1.8,4.8,1,fade*.66,k+56);}fragments(o,d,36,clamp((age-82)/85.),fade*.78,13,CYAN,64,77);}
+                    if(age<82){
+                        Vec3 c=o.subtract(d.scale(4.8)).add(0,12.6,0);double dial=9.8*ease(age/35.);
+                        imperialDial(c,side(d),UP,dial,Math.min(age,52)*.085,fade*.91,age<35);
+                        for(int sign:new int[]{-1,1})imperialDial(c.add(side(d).scale(sign*9.0)).add(0,3,0),side(turn(d,sign*.35)),UP,3.1*u,Math.min(age,52)*.12*sign,fade*.87,age<35);
+                        temporalDome(o,d,r,u,fade*.95,Math.min(age,52));for(int k=0;k<4;k++)gear(o.add(0,9+k*3,0),d,Math.max(2,8-k*1.3),Math.min(age,52)*(.035-k*.006),fade*.83);marker(o,d,36,Math.min(age,52)*.04,1,fade*.85);}
+                    else {if(age<94){double burst=fade*(1-ease((age-82)/12.));Vec3 c=o.subtract(d.scale(4.8)).add(0,12.6,0);
+                        imperialDial(c,side(d),UP,9.8+3*ease((age-82)/12.),52*.085,burst,false);
+                        for(int j=0;j<16;j++){double a=j*TAU/16;Vec3 from=dialPoint(c,side(d),UP,a,9.5,0),to=dialPoint(c,side(d),UP,a+.03,13.6+3*ease((age-82)/12.),0);chronoCrest(from,to,.26,HOT,burst*.98);}
+                    }for(int k=0;k<9;k++){double a=k*TAU/9;Vec3 at=radial(o,d,a,12+12*ease((age-82)/44.));rift(at.add(0,4+2*rnd(k,9),0),turn(d,a),1.8,4.8,1,fade*.66,k+56);}fragments(o,d,36,clamp((age-82)/85.),fade*.78,13,CYAN,64,77);}
                 }
                 case 7 -> {
                     for(int k=0;k<3;k++){Vec3 c=ChronosLaw.ageCenter(o,t,d,k);marker(c,d,6,age*.035,k,fade*.88);double u=ease(age/60.);
@@ -381,27 +450,67 @@ final class OlympusAscendantVfx {
                     double gap=Math.toRadians(z.gapDegrees());Vec3 axis=z.gap();
                     clockSector(z.center(),axis,min,max,gap,TAU-gap,u,alpha*.95,i==3);
                     angularWave(z.center(),axis,min,max,gap,TAU-gap,2.6+2.3*Math.sin(u*PI),i==5||i==9?14:13,i==7?HOT:CYAN,alpha*.92);
+                    temporalFlash(z.center(),axis,min,max,gap,TAU-gap,u,alpha,i);
+                    // Damage is committed immediately in the shared authoritative disk. Flash its full edge
+                    // at the same moment, then the inner layered wave expands as physical aftermath.
+                    if(e<7){double flare=fade*(1-ease(e/7.)),full=z.radius(),rim=Math.max(z.inner(),full-Math.max(.7,full*.055));
+                        if(full>rim+.12){
+                            angularWave(z.center(),axis,rim,full,gap,TAU-gap,1.8+2.8*flare,i==5||i==4?14:9,i==1||i==6||i==9||i==7?HOT:TEAL,flare*.96);
+                            temporalFlash(z.center(),axis,rim,full,gap,TAU-gap,.24,flare,i);
+                        }
+                    }
+
+
                     if(i==1||i==4||i==7)fragments(z.center(),axis,z.radius(),u,alpha,12,GOLD,24,k+80);
                 }
+            }
+        }
+        void temporalFlash(Vec3 c,Vec3 d,double inner,double outer,double a,double b,double u,double alpha,int i){
+            int N=Math.max(16,(int)(58*(b-a)/TAU));int accent=i==1||i==6||i==9?HOT:TEAL;
+            double r=Math.max(.25,outer),h=.25+2.6*Math.sin(u*PI);
+            for(int j=0;j<N;j++){
+                double x=a+(b-a)*j/N,y=a+(b-a)*(j+1.)/N;
+                Vec3 A=radial(c,d,x,r).add(0,h,0),B=radial(c,d,y,r).add(0,h,0);
+                chronoCrest(A,B,.14+.10*(1-u),GOLD,alpha*.99);
+                if(j%2==0){Vec3 L=radial(c,d,x,Math.max(inner,r-.48)).add(0,h*.53,0),R=radial(c,d,y,Math.max(inner,r-.48)).add(0,h*.53,0);chronoCrest(L,R,.11,WHITE,alpha*.97);}
+                if(j%4==0){Vec3 D=radial(c,d,x,Math.max(inner,r-.7)).add(0,.17,0);chronoCrest(D,A,.10,accent,alpha*.95);}
+            }
+            // Angular floor fissures only as VFX -- no block destruction.
+            if(i==1||i==6||i==9||i==7)for(int j=0;j<18;j++){
+                double angle=a+(b-a)*(j+.5)/18,rad=Math.max(inner+.3,r*(.35+.45*rnd(i,j)));
+                Vec3 A=radial(c,d,angle,rad).add(0,.2,0),B=radial(c,d,angle+.045,Math.min(r,rad+1.2)).add(0,.19,0),C=radial(c,d,angle-.035,Math.min(r,rad+2.1)).add(0,.18,0);
+                chronoCrest(A,B,.08,accent,alpha*.92);chronoCrest(B,C,.06,WHITE,alpha*.83);
             }
         }
         void marker(Vec3 c,Vec3 d,double r,double spin,int seed,double fade){
             if(r<.5)return;annulus(c,d,r-.20,r+.16,.10,12,GOLD,fade*.94);
             for(int k=0;k<40;k++){double a=k*TAU/40,b=(k+1.)*TAU/40;chronoCrest(radial(c,d,a,r).add(0,.18,0),radial(c,d,b,r).add(0,.18,0),.12,GOLD,fade*.95);}
-            for(int j=0;j<12;j++){double angle=j*TAU/12+spin;Vec3 A=radial(c,d,angle,r-.48).add(0,.19,0),B=radial(c,d,angle,r+.12).add(0,.19,0);tube(A,B,.08,12,WHITE,fade*.86,4,0);}
+            for(int j=0;j<60;j++){double angle=j*TAU/60+spin;boolean major=j%5==0;Vec3 A=radial(c,d,angle,r-(major?.62:.29)).add(0,.19,0),B=radial(c,d,angle,r+.12).add(0,.19,0);tube(A,B,major?.065:.032,12,WHITE,fade*(major?.97:.75),4,0);}
+            if(timeIndex==1||timeIndex==3||timeIndex==6||timeIndex==8||timeIndex==9)romanDial(c.add(0,.18,0),d,side(d),r,0,fade*.74,GOLD);
+
         }
-        void gear(Vec3 c,Vec3 d,double r,double angle,double fade){
+        void gear(Vec3 c,Vec3 d,double r,double angle,double fade){gear(c,d,r,angle,fade,1);}
+        void gear(Vec3 c,Vec3 d,double r,double angle,double fade,double energy){
+            int plasma=mixRgb(0xd6efff,0xffdf14,energy),metal=mixRgb(0x9caec6,0x252c41,energy);
             int N=96;double in=r*.58,thick=Math.max(.25,r*.14);
             for(int j=0;j<N;j++){
                 double a=angle+j*TAU/N,b=angle+(j+1.)*TAU/N;double ra=r*(j%4==0||j%4==3?.82:1),rb=r*((j+1)%4==0||(j+1)%4==3?.82:1);
                 Vec3 A=radial(c,d,a,in),B=radial(c,d,b,in),C=radial(c,d,b,rb),D=radial(c,d,a,ra);
                 Vec3 a1=A.add(0,thick,0),b1=B.add(0,thick,0),c1=C.add(0,thick,0),d1=D.add(0,thick,0);
-                quad(A,B,C,D,0,0,1,1,12,GOLD,fade*.96);quad(a1,d1,c1,b1,0,0,1,1,12,GOLD,fade*.98);
-                quad(D,C,c1,d1,0,0,1,1,12,HOT,fade*.98);quad(B,A,a1,b1,0,0,1,1,12,GOLD,fade*.85);
-                if(j%4==1)chronoCrest(d1,c1,.06,WHITE,fade*.89);
+                quad(A,B,C,D,0,0,1,1,12,metal,fade*(.64+.28*energy));quad(a1,d1,c1,b1,0,0,1,1,12,metal,fade*(.64+.28*energy));
+                quad(D,C,c1,d1,0,0,1,1,12,plasma,fade*.98);quad(B,A,a1,b1,0,0,1,1,12,0xcfe5fc,fade*.85);
+                if(j%4==1){chronoCrest(d1,c1,.12,WHITE,fade*.99);chronoCrest(D,C,.14,WHITE,fade*.99);chronoCrest(D,d1,.09,plasma,fade*.98);}
+                if(j%2==0){chronoCrest(A,B,Math.max(.04,r*.018),plasma,fade*.99);chronoCrest(a1,b1,Math.max(.04,r*.018),plasma,fade*.99);}
             }
-            for(int j=0;j<6;j++){double a=j*TAU/6+angle;Vec3 at=radial(c,d,a,r*.71).add(0,thick*.48,0);tube(c.add(0,thick*.48,0),at,r*.077,12,GOLD,fade*.98,6,0);}
-            sphere(c.add(0,thick*.55,0),r*.19,12,WHITE,fade,.04);
+            for(int j=0;j<6;j++){double a=j*TAU/6+angle;Vec3 at=radial(c,d,a,r*.71).add(0,thick*.48,0);tube(c.add(0,thick*.48,0),at,r*.069,12,0x8b9eb8,fade*.95,6,0);chronoCrest(c.add(0,thick*.13,0),at.add(0,-thick*.35,0),r*.037,plasma,fade*.99);}
+            sphere(c.add(0,thick*.55,0),r*.19,2,WHITE,fade,.04);
+            imperialDial(c.add(0,-.20,0),d,side(d),r*.93,angle*1.8,fade*.88,false);
+            annulus(c,d,r*1.015,r*1.09,.15,11,plasma,fade*.91);
+            if(r>=4){for(int j=0;j<3;j++){
+                double a=angle*(j%2==0?1:-1)+j*TAU/3;Vec3 at=radial(c,d,a,r*.82).add(0,thick*(.8+j%2*.8),0);
+                dialBand(at,d,side(d),r*.16,r*.24,.08,24,plasma,fade*.84);
+                for(int k=0;k<12;k++){double q=angle*2+k*TAU/12;Vec3 A=radial(at,d,q,r*.15).add(0,.14,0),B=radial(at,d,q,r*.25).add(0,.14,0);chronoCrest(A,B,.045,WHITE,fade*.87);}
+            }}
         }
         void hourglass(Vec3 c,Vec3 direction,Vec3 axis,double tick,double fade){
             Vec3 u=side(direction),v=axis.cross(u).normalize();double h=5.7,r=3.8;

@@ -28,6 +28,7 @@ param(
     [switch]$BossChronosAudit,
     [switch]$BossTimeAudit,
     [switch]$BossClockworkFilm,
+    [switch]$BossPrismaticReview,
     [ValidateRange(600,3600)][int]$BossTrialTicks = 3000,
     [ValidateSet('both','cronus','chronos','chaos')][string]$BossFilmOnly = 'both',
     [switch]$BossArenaReplay,
@@ -144,7 +145,7 @@ if ($BossVisualQuick) { $arguments += '-Deverterra.alpha.bossVisualQuick=true' }
 if ($BossMotionFilm) { $arguments += '-Deverterra.alpha.bossMotionFilm=true' }
 $arguments += "-Deverterra.alpha.bossFilmOnly=$BossFilmOnly"
 $arguments += "-Deverterra.alpha.chronosAudit=$($BossChronosAudit.ToString().ToLowerInvariant())"
-$arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())"
+$arguments += "-Deverterra.alpha.timeAudit=$($BossTimeAudit.ToString().ToLowerInvariant())","-Deverterra.alpha.clockworkFilm=$($BossClockworkFilm.ToString().ToLowerInvariant())","-Deverterra.alpha.prismaticReview=$($BossPrismaticReview.ToString().ToLowerInvariant())"
 $arguments += "-Deverterra.alpha.bossTrialTicks=$BossTrialTicks"
 if ($BossMotionHighlights) { $arguments += '-Deverterra.alpha.bossMotionHighlights=true' }
 if ($BossFilmWideOnly) { $arguments += '-Deverterra.alpha.bossFilmWideOnly=true' }

@@ -52,7 +52,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
  public void runTest(ClientGameTestContext c) {
   boolean quick=Boolean.getBoolean("everterra.alpha.bossVisualQuick");boolean filming=Boolean.getBoolean("everterra.alpha.bossMotionFilm");
   var dir=c.computeOnClient(mc->mc.gameDirectory.toPath());
-  boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm;
+  boolean venue=Boolean.getBoolean("everterra.alpha.bossVenueFilm");boolean highlights=Boolean.getBoolean("everterra.alpha.bossMotionHighlights");boolean wideOnly=Boolean.getBoolean("everterra.alpha.bossFilmWideOnly");boolean qualityOnly=Boolean.getBoolean("everterra.alpha.bossFilmQualityPass");boolean clockworkFilm=Boolean.getBoolean("everterra.alpha.clockworkFilm");boolean prismaticReview=Boolean.getBoolean("everterra.alpha.prismaticReview");boolean showcaseOnly=wideOnly||qualityOnly||clockworkFilm||prismaticReview;
   var preset=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse(venue?"everterra_next:everterra":"minecraft:flat"));
   c.runOnClient(mc->{
     mc.options.renderDistance().set(5); mc.options.simulationDistance().set(5);
@@ -186,7 +186,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
     }
     }else{server.computeOnServer(s->{var b=(OlympusBossEntity)s.overworld().getEntity(id);b.debugPhase(chaos?5:4);return true;});c.waitTicks(5);}
     int[] enabled=c.computeOnClient(mc->clientBoss(mc,id).activeSkillIndices());require(enabled.length==(chaos?9:10),"expected 9 Chaos / 10 Chronos gameplay skills "+key);
-    for(int a:(clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
+    for(int a:(prismaticReview?new int[]{1,2,3,4,5,6,7,8,9}:clockworkFilm?new int[]{1}:qualityOnly?(chaos?enabled:new int[]{6,7,8}):wideOnly?new int[]{6,7,8}:quick?new int[]{0}:enabled)) {
      final int skill=a; boolean actor=(clockworkFilm&&!chaos&&skill==1)||(!timeAudit&&!chaos&&(skill==3||skill==4||skill==5))||(chaos&&(skill==1||skill==4));
      long beforeCue=c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames());
      // Position the camera anew so movement from an earlier skill cannot hide the next.
@@ -198,14 +198,33 @@ public final class AlphaClientTest implements FabricClientGameTest {
       if(showcaseOnly&&venue&&skill>=6){b.setPos(home.getX()+6.5,floorY,home.getZ()+12.5);p.teleportTo(l,home.getX()-6.5,floorY,home.getZ()+12.5,java.util.Set.of(),-90f,-5f,false);}else p.teleportTo(l,b.getX(),floorY,b.getZ()-(actor?8:16),java.util.Set.of(),0f,-5f,false);p.resetFallDistance();p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);return true;
      });
      c.waitTicks(5);
-     if(clockworkFilm)server.runCommand("tick freeze");
+     if(clockworkFilm||prismaticReview)server.runCommand("tick freeze");
      if(!timeAudit&&!chaos&&skill==5){server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();require(b.debugCast(p,skill),"force guard skill");b.hurtServer(l,l.damageSources().playerAttack(p),25);return true;});}else server.runCommand("execute as @p at @s run everterra boss cast "+a);
-     if(clockworkFilm)server.runCommand("tick step 1");
+     if(clockworkFilm||prismaticReview)server.runCommand("tick step 1");
      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.isCasting();},120);
      int duration=c.computeOnClient(mc->clientBoss(mc,id).attackDuration());
      int windup=c.computeOnClient(mc->clientBoss(mc,id).windupTicks());
      int active=c.computeOnClient(mc->clientBoss(mc,id).activeTicks());
      require(duration>=windup+active&&windup>0&&active>0,"valid telegraph timeline "+key+" "+a+" ("+duration+","+windup+","+active+")");
+     if(prismaticReview){
+      // Exact server pose snapshots, not unsynchronised screenshot spam. Test-only frozen clock.
+      try {
+       server.computeOnServer(s->{var l=s.overworld();var b=(OlympusBossEntity)l.getEntity(id);var p=l.players().getFirst();var focus=b.attackOrigin().lerp(b.attackTarget(),.38);
+        double dx=skill==6?29:skill==3?24:19,dz=skill==6?17:skill==5?24:19,dy=skill==6?23:skill==2||skill==5||skill==9?12:8;
+        double x=focus.x+dx,z=focus.z+dz,y=focus.y+dy,look=skill==2||skill==5||skill==9?9:skill==6?8:5;
+        float yaw=(float)Math.toDegrees(-Math.atan2(focus.x-x,focus.z-z)),pitch=(float)-Math.toDegrees(Math.atan2(focus.y+look-y,Math.hypot(focus.x-x,focus.z-z)));
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,x,y,z,java.util.Set.of(),yaw,pitch,false);return true;});
+       var times=com.everterra.next.boss.ChronosLaw.impacts(skill);var checkpoints=new java.util.TreeSet<Integer>();
+       checkpoints.add(Math.max(6,times[0]/2));checkpoints.add(times[0]-3);checkpoints.add(Math.min(duration-2,times[0]+4));checkpoints.add(Math.min(duration-2,times[times.length-1]+5));
+       for(int goal:checkpoints){int now=server.computeOnServer(s->((OlympusBossEntity)s.overworld().getEntity(id)).attackTick());if(goal>now)server.runCommand("tick step "+(goal-now));
+        c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&b.attackIndex()==skill&&b.attackTick()>=goal;},240);c.waitTicks(1);
+        shot(c,dir.resolve(String.format("prismatic-%02d-tick-%03d.png",skill+1,goal)));
+       }
+      }finally{server.runCommand("tick unfreeze");}
+      c.waitFor(mc->{var b=clientBoss(mc,id);return b!=null&&!b.isCasting();},300);
+      require(c.computeOnClient(mc->com.everterra.next.client.OlympusBossRenderer.cueFrames())>beforeCue,"Prismatic renderer invoked "+skill);
+      System.out.println("BOSS PRISMATIC VISUAL PASS skill="+skill+" exact four phase captures");continue;
+     }
      if(clockworkFilm){
       Path filmDir=dir.resolve("film").resolve("chronos-clockwork-targeted");try{Files.createDirectories(filmDir);}catch(java.io.IOException e){throw new RuntimeException(e);}
       boolean[] moved=new boolean[4];int n=0;float initialHealth=server.computeOnServer(s->s.overworld().players().getFirst().getHealth());

@@ -1,0 +1,88 @@
+{
+  "priority": 100,
+  "target": [
+    "everterra_next:harvest_ring"
+  ],
+  "render": [
+    {
+      "type": "minecraft:if_slot",
+      "slot": "hand/ring",
+      "then": {
+        "type": "model",
+        "model_part": ":hand",
+        "model": "everterra_next:item/harvest_ring_worn",
+        "offset": [
+          0,
+          -0.91,
+          1
+        ],
+        "scale_target": "none",
+        "centered": true,
+        "transformation": {
+          "translation": [
+            0.0,
+            0.0,
+            0.064
+          ],
+          "left_rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "right_rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:if_slot",
+      "slot": "offhand/ring",
+      "then": {
+        "type": "model",
+        "model_part": ":offhand",
+        "model": "everterra_next:item/harvest_ring_worn",
+        "offset": [
+          0,
+          -0.91,
+          1
+        ],
+        "scale_target": "none",
+        "centered": true,
+        "transformation": {
+          "translation": [
+            0.0,
+            0.0,
+            0.064
+          ],
+          "left_rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "right_rotation": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "priority": 100,
+  "target": [
+    "everterra_next:hearthbound_charm"
+  ],
+  "render": [
+    {
+      "type": "model",
+      "model_part": "body",
+      "model": "everterra_next:item/hearthbound_charm_worn",
+      "offset": [
+        0.59,
+        -0.27,
+        1
+      ],
+      "scale_target": "none",
+      "centered": true,
+      "transformation": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "left_rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "right_rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

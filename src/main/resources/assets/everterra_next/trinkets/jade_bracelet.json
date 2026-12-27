@@ -1,0 +1,44 @@
+{
+  "priority": 100,
+  "target": [
+    "everterra_next:jade_bracelet"
+  ],
+  "render": [
+    {
+      "type": "model",
+      "model_part": ":hand",
+      "model": "everterra_next:item/jade_bracelet_worn",
+      "offset": [
+        0,
+        -0.16,
+        0
+      ],
+      "scale_target": "xz_stretch",
+      "centered": true,
+      "transformation": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "left_rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "right_rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

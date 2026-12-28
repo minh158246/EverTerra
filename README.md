@@ -2,16 +2,16 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 116 - Lone Summit / Scattered Sacred Complexes
+## Latest playable preview: 117 - Olympian Trials / Fourfold Rite
 
-[Download Preview116 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.116). Minecraft 26.3 / Fabric / Java 25. Install the four matching modules for the full experience. Never mix versions or use the monolith alongside Core.
+[Download Preview117 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core.
 
-**Use a new world for the new layout.** Back up existing saves. Already generated chunks are not rebuilt; old temple positions and new generation may differ. [Preview115 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.115) preserves the previous clustered Olympus layout.
+**Use a new world or fresh temple chunks.** Back up existing saves; old generated temples are not automatically converted. [Preview116 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.116).
 
-- Grand Olympian Pantheon is the sole temple on its summit (floor Y260). Other six temple types occupy distinct mountain regions. Five model seeds passed, nearest temple center distances 11.5–15.4k blocks, all 33 biome zones. Native Minecraft + Sodium verified actual seven temples, chests and the two relocated Chaos/Chronos altars, six Olympus biome commands and all seven temple locate commands.
-- All other Preview115 expanded regions and Preview114 Artemis/equipment remain unchanged.
-- [Olympus spacing proof](tools/worldgen/OLYMPUS_SCATTER_PREVIEW116.md), [Three Olympian mini-boss research](tools/worldgen/OLYMPIAN_MINIBOSS_RESEARCH.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md). The mini-bosses and high-sky terrain are designs, not implemented in this build.
-- See [modular distribution](tools/modules/README.md). Exact tested JARs + SHA-256 and QA are attached to the release.
+- Zeus, Poseidon and Hades mini-bosses with 5 distinct abilities and 3 phases each, separate courts and guaranteed victory trophies. Hades Sanctum: `/locate structure everterra_next:hades_sanctum`.
+- Chronos: three seed- and site-dependent clock dials (27 possibilities), clues, hourglass ritual. Chaos: four physical trophies attune four deity pedestals; Ananke replaced by Chronos. Rift convergence summons Chaos; abandon refunds offerings.
+- Native client verified Zeus and Poseidon 5/5 natural attacks and rendered Hades awakening/phase1 before native JVM crash. Dedicated-server test using same matching modules verified all four actual victories, Hades 5/5, randomized clock puzzle, Chaos actual four-offering summon and refund. Accelerated functional QA, not normal survival balancing. Used existing test-only lightweight statue collision.
+- [Mechanics and QA](tools/worldgen/OLYMPIAN_RITES_PREVIEW117.md), [modular distribution](tools/modules/README.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md). High-sky terrain research is not implemented here.
 
 ## Development workflow
 - Keep changes in the local project; commit each meaningful, verified build/test milestone.

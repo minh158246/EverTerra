@@ -63,6 +63,8 @@ public class EverTerraNext implements ModInitializer {
             com.everterra.next.mining.OlympianWeapons.register();
             com.everterra.next.worldgen.KunlunNephriteFilter.register();
             com.everterra.next.boss.OlympusBosses.register();
+            com.everterra.next.boss.OlympianMiniBosses.register();
+            com.everterra.next.boss.MiniBossEncounters.register();
             com.everterra.next.mining.OlympianAuxiliaryMaterials96.register();
             com.everterra.next.mining.Moonhunter96.register();
             com.everterra.next.mining.Artemis98Skills.register();

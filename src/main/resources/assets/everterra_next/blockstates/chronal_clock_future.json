@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "mode=0,tuned=false": {
+      "model": "everterra_next:block/chronal_clock_future_reverse"
+    },
+    "mode=0,tuned=true": {
+      "model": "everterra_next:block/chronal_clock_future_reverse_lit"
+    },
+    "mode=1,tuned=false": {
+      "model": "everterra_next:block/chronal_clock_future_freeze"
+    },
+    "mode=1,tuned=true": {
+      "model": "everterra_next:block/chronal_clock_future_freeze_lit"
+    },
+    "mode=2,tuned=false": {
+      "model": "everterra_next:block/chronal_clock_future_accelerate"
+    },
+    "mode=2,tuned=true": {
+      "model": "everterra_next:block/chronal_clock_future_accelerate_lit"
+    }
+  }
+}

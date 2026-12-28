@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "everterra_next:block/poseidon_votive_cold"
+    },
+    "lit=true": {
+      "model": "everterra_next:block/poseidon_votive_lit"
+    }
+  }
+}

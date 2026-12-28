@@ -30,6 +30,10 @@ public final class MythicStructureLocate {
                 return site==null?null:new BlockPos(site.x(),site.y()+3,site.z()+Math.max(8,site.rz()-3));
             });
         }
+        add("hades_sanctum","Sanctum of the Underworld King",(s,o)->{
+            var site=OlympianMiniBossSites.nearestHades(s.getLevel(),o);
+            return site==null?null:site.floor().offset(0,1,site.halfDepth()-3);
+        });
         // Preserve legacy locate commands without generating a second temple.
         add("olympus_cronus",OlympusTemples.NAMES[6],FINDS.get("everterra_next:olympus_chronos"));
         String[] sanctuary={"penglai_palace","fangzhang_skywatch","yingzhou_moon_pavilion"};

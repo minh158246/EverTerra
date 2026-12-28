@@ -4320,5 +4320,357 @@
         "attenuation_distance": 140
       }
     ]
+  },
+  "boss.zeus.0.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_0_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.0.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_0_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.zeus.1.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_1_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.1.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_1_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.zeus.2.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_2_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.2.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_2_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.zeus.3.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_3_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.3.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_3_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.zeus.4.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_4_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.4.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_4_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.zeus.awaken": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_awaken",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.phase": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_phase",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.zeus.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_zeus_death",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.0.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_0_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.0.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_0_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.1.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_1_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.1.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_1_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.2.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_2_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.2.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_2_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.3.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_3_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.3.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_3_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.4.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_4_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.4.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_4_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.poseidon.awaken": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_awaken",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.phase": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_phase",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.poseidon.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_poseidon_death",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.0.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_0_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.0.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_0_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.1.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_1_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.1.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_1_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.2.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_2_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.2.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_2_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.3.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_3_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.3.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_3_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.4.charge": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_4_charge",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.4.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_4_impact",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.hades.awaken": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_awaken",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.phase": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_phase",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "boss.hades.death": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_hades_death",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "boss.rite.zeus": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_rite_zeus",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "boss.rite.poseidon": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_rite_poseidon",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "boss.rite.hades": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_rite_hades",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "boss.rite.chronos": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_rite_chronos",
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "boss.rite.convergence": {
+    "sounds": [
+      {
+        "name": "everterra_next:miniboss117/boss_rite_convergence",
+        "attenuation_distance": 150
+      }
+    ]
   }
 }

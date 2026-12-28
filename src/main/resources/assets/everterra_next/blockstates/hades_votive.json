@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "everterra_next:block/hades_votive_cold"
+    },
+    "lit=true": {
+      "model": "everterra_next:block/hades_votive_lit"
+    }
+  }
+}

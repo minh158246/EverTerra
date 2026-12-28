@@ -217,6 +217,7 @@ public final class MythicFrontierWorld{
   var chunk=world.getCenter();int mx=chunk.getMiddleBlockX(),mz=chunk.getMiddleBlockZ();
   var m=model(l);if(m.f.sample(mx,mz).weight()<.7)return false;
   var sites=sites(l,Math.floorDiv(mx,MythicFrontier.SPAN),Math.floorDiv(mz,MythicFrontier.SPAN));boolean changed=pools(world,m);
+  changed|=OlympianMiniBossSites.placeHades(world);
   for(var s:sites){if(Math.abs(s.x-mx)>s.radius+15||Math.abs(s.z-mz)>s.radius+15)continue;
    for(int z=chunk.getMinBlockZ();z<=chunk.getMaxBlockZ();z++)for(int x=chunk.getMinBlockX();x<=chunk.getMaxBlockX();x++){
     int lx=x-s.x,lz=z-s.z;if(Math.abs(lx)>s.radius+5||Math.abs(lz)>s.radius+5)continue;

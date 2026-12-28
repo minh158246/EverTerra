@@ -1,3 +1,7 @@
+# Preview117 checkpoint
+
+Exact four module release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117. See tools/worldgen/OLYMPIAN_RITES_PREVIEW117.md and release QA.txt. Three minibosses, randomized Chronos clocks, fourfold Chaos offering. Native Zeus/Poseidon all five attacks, Hades native phase1; all progression including Hades five attacks verified on dedicated server. New world/fresh temple chunks. Preserve Preview116 rollback.
+
 # EverTerra Next — local handoff
 
 This is the actual Windows project: C:\New folder\Projects\EverTerra Next. Do not mix it with TectonicResearch. As of 2026-12-26 the verified shipped checkpoint is Preview83; Preview84 is under active iteration. This checkout is not currently a Git repository. Preserve known playable jars and source backups; never replace the user's world saves.

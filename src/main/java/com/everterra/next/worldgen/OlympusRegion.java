@@ -69,9 +69,9 @@ public final class OlympusRegion {
     }
     private Site makeSite(int kind,int x,int z){
         return switch(kind){
-            case 0 -> new Site(0,x,SUMMIT_FLOOR,z,57,35,0);
+            case 0 -> new Site(0,x,SUMMIT_FLOOR,z,57,114,0);
             case 1 -> new Site(1,x-780,204,z+320,39,24,0);
-            case 2 -> new Site(2,x+770,192,z+340,39,24,0);
+            case 2 -> new Site(2,x+770,192,z+340,53,106,0);
             case 3 -> new Site(3,x+230,211,z-770,39,24,0);
             case 4 -> new Site(4,x-240,184,z+925,39,24,0);
             case 5 -> new Site(5,x-805,144,z-680,75,50,0);

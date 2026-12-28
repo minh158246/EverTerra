@@ -21,6 +21,11 @@ final class BossLedger extends SavedData {
     int number(String type,UUID player){return number(type+":"+player);}
     void write(String type,UUID player,int count){write(type+":"+player,count);}
     void add(String type,UUID player,int count){add(type+":"+player,count);}
+    UUID ritualOwner(String key){
+        String prefix=key+":";for(var e:values.entrySet())if(e.getKey().startsWith(prefix)&&e.getValue()>0){
+            try{return UUID.fromString(e.getKey().substring(prefix.length()));}catch(IllegalArgumentException ignored){}
+        }return null;
+    }
     boolean open(UUID owner,UUID entity,int now){
         if(number("active",owner)>0)return false;
         write("active",owner,1);write("live:"+owner+":"+entity,1);write("heartbeat",owner,Math.max(1,now));return true;

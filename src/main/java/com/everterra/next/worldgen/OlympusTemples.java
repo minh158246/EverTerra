@@ -94,7 +94,7 @@ public final class OlympusTemples {
     }
     public static List<Statue> statues(OlympusRegion.Site s){
         var z=Direction.SOUTH;var e=Direction.EAST;var w=Direction.WEST;
-        if(s.kind()==5)return List.of(new Statue(0,5,-42,OlympianStatues.God.CHAOS,z),new Statue(-28,1,-42,OlympianStatues.God.ANANKE,z),
+        if(s.kind()==5)return List.of(new Statue(0,5,-42,OlympianStatues.God.CHAOS,z),new Statue(-28,1,-42,OlympianStatues.God.CHRONOS,z),
             new Statue(-60,2,-12,OlympianStatues.God.ZEUS,e),new Statue(60,2,-12,OlympianStatues.God.POSEIDON,w),new Statue(20,2,43,OlympianStatues.God.HADES,Direction.NORTH));
         if(s.kind()==6)return List.of(new Statue(0,5,-38,OlympianStatues.God.CHRONOS,z));
         if(s.kind()==0)return List.of(
@@ -201,6 +201,14 @@ public final class OlympusTemples {
         int ax=Math.abs(x),az=Math.abs(z);
         if(site.kind()==5)return bossArenaInterior(5,x,z)||Math.hypot(x/1.48,z)<=51&&ax<=site.rx()&&az<=site.rz()-1||ax<=8&&z>=0&&z<=site.rz();
         if(site.kind()==6)return bossArenaInterior(6,x,z)||ax<=site.rx()-3&&az<=site.rz()-2&&ax+az<site.rx()+site.rz()-9;
+        // Keep the original shrine footprint, joining the new open court
+        // by a broad processional avenue. No duplicate summit structure.
+        if(site.kind()==0||site.kind()==2){
+            int rx=site.kind()==0?57:39,rz=site.kind()==0?35:24;
+            if(OlympianMiniBossSites.courtFootprint(site.kind(),x,z))return true;
+            if(ax<=rx-2&&az<=rz-2&&ax+az<rx+rz-10)return true;
+            return ax<=9&&z>=0&&z<=rz;
+        }
         // An intentional courtyard, with unpaved natural corners at the perimeter.
         if(ax<=site.rx()-2&&az<=site.rz()-2&&ax+az<site.rx()+site.rz()-10)return true;
         return ax<=9&&z>=0&&z<=site.rz();
@@ -593,7 +601,8 @@ public final class OlympusTemples {
         return null;
     }
     private static BlockState layout(OlympusRegion.Site s,List<Hall> halls,int x,int y,int z){
-        int kind=s.kind(),ax=Math.abs(x),az=Math.abs(z),rx=s.rx(),rz=s.rz();
+        int kind=s.kind(),ax=Math.abs(x),az=Math.abs(z),rx=kind==0?57:s.rx(),rz=kind==0?35:s.rz();
+        if(OlympianMiniBossSites.courtFootprint(kind,x,z))return OlympianMiniBossSites.courtBlock(kind,x,y,z);
         if(kind==1)return athena(x,y,z);if(kind==2)return poseidon(x,y,z);if(kind==3)return apollo(x,y,z);if(kind==4)return hera(x,y,z);if(kind==5)return chaos(x,y,z);if(kind==6)return cronus(x,y,z);
         BlockState answer=null;
         if(y==0&&footprint(s,x,z)){
@@ -631,14 +640,14 @@ public final class OlympusTemples {
                 if(footprint(s,lx,lz))distance=0;else distance=Math.max(1,distance);
                 if(distance<=12)changed|=PenglaiFoundation.blend(world,x,z,s.y(),distance,12,false);
                 // Clear the building volume from natural terrain or stray snow; do not clear the courtyard air outside.
-                int clearHeight=bossArenaInterior(s.kind(),lx,lz)?50:footprint(s,lx,lz)?5:0;
+                int clearHeight=bossArenaInterior(s.kind(),lx,lz)?50:OlympianMiniBossSites.courtFootprint(s.kind(),lx,lz)?32:footprint(s,lx,lz)?5:0;
                 for(int dy=1;dy<=clearHeight;dy++){
                     var pos=new BlockPos(x,s.y()+dy,z);var old=world.getBlockState(pos);
                     if(!old.isAir()&&!old.is(Blocks.BEDROCK))changed|=world.setBlock(pos,Palette.AIR,2,0);
                 }
                 boolean arena=bossArenaInterior(s.kind(),lx,lz);
                 // Exactly one permanent block in the wide duel space: the central altar.
-                int structureHeight=arena?(lx==0&&lz==bossArenaAltarZ(s.kind())?1:0):s.kind()==5?55:s.kind()==6?51:44;
+                int structureHeight=arena?((lx==0&&lz==bossArenaAltarZ(s.kind())||s.kind()==5&&com.everterra.next.boss.FourfoldRite.pedestalAt(lx,lz)||s.kind()==6&&com.everterra.next.boss.ChronosRite.pedestalAt(lx,lz))?1:0):s.kind()==5?55:s.kind()==6?51:44;
                 for(int dy=0;dy<=structureHeight;dy++){
                     BlockState block=layout(s,halls,lx,dy,lz);
                     for(var st:statues){

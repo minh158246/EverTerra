@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "everterra_next:item/crown_of_eternity"
+  }
+}

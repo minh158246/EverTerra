@@ -58,6 +58,8 @@ public final class OlympusBosses {
             String name=i+"."+cue;Identifier key=id("chaos.origin."+name);CHAOS_SOUNDS.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createVariableRangeEvent(key)));
         }
         BossEncounterSounds.register();
+        FourfoldRite.register();
+        ChronosRite.register();
         CHRONOS=type("chronos",2.8f,7.9f); CRONUS=CHRONOS; LEGACY_CRONUS=type("cronus",2.8f,7.9f);CHAOS=type("chaos",4.2f,11.8f);
         FabricDefaultAttributeRegistry.register(CHRONOS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(LEGACY_CRONUS,OlympusBossEntity.attributes(false));FabricDefaultAttributeRegistry.register(CHAOS,OlympusBossEntity.attributes(true));
         CRONUS_ALTAR=altar("altar_of_succession",false);CHAOS_ALTAR=altar("altar_of_the_first_gap",true);
@@ -77,6 +79,8 @@ public final class OlympusBosses {
     }
     public static BlockState altarAt(int kind,int x,int y,int z){
         // Preview84 dedicated arena markers; old worlds retain their previously generated altars.
+        if(kind==5){BlockState b=FourfoldRite.blockAt(x,y,z);if(b!=null)return b;}
+        if(kind==6){BlockState b=ChronosRite.blockAt(x,y,z);if(b!=null)return b;}
         if(kind==5&&x==0&&z==OlympusTemples.bossArenaAltarZ(kind)&&y==1&&CHAOS_ALTAR!=null)return CHAOS_ALTAR.defaultBlockState();
         if(kind==6&&x==0&&z==OlympusTemples.bossArenaAltarZ(kind)&&y==1&&CRONUS_ALTAR!=null)return CRONUS_ALTAR.defaultBlockState();
         return null;
@@ -116,7 +120,7 @@ public final class OlympusBosses {
         var p=BlockPos.containing(at);if(!l.getWorldBorder().isWithinBounds(p)||l.getBlockState(p.below()).isAir()||!l.getFluidState(p).isEmpty())return false;
         b.setPos(at);return l.noCollision(b,b.getBoundingBox());
     }
-    private static OlympusBossEntity spawn(ServerLevel l,ServerPlayer p,boolean chaos,Vec3 desired,boolean debug,boolean creativePreview,BlockPos ritual){
+    static OlympusBossEntity spawn(ServerLevel l,ServerPlayer p,boolean chaos,Vec3 desired,boolean debug,boolean creativePreview,BlockPos ritual){
         if(nearest(l,desired,54)!=null)return null;
         // A pursued boss can now be far from the altar. Its home is still site-bound;
         // never allow a second real encounter in the same loaded temple.
@@ -142,6 +146,8 @@ public final class OlympusBosses {
             if(level instanceof ServerLevel l&&player instanceof ServerPlayer p){
                 if(exactSite(l,pos,chaos)==null){say(p,"This altar must occupy its original Olympus temple ritual marker.");return InteractionResult.FAIL;}
                 deliver(l,p);
+                if(chaos)return FourfoldRite.focus(l,p,pos);
+                if(com.everterra.next.ModuleRuntime.world())return ChronosRite.focus(l,p,pos);
                 if(p.isCreative()){
                     if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()){
                         var preview=l.getEntitiesOfClass(OlympusBossEntity.class,new AABB(Vec3.atCenterOf(pos),Vec3.atCenterOf(pos)).inflate(260),b->b.isAlive()&&b.previewOwnedBy(p.getUUID())&&b.isChaos()==chaos&&b.ritualOrigin().distanceTo(Vec3.atBottomCenterOf(pos))<1.2).stream().findFirst().orElse(null);
@@ -159,11 +165,14 @@ public final class OlympusBosses {
             }return InteractionResult.SUCCESS;
         }
         @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
+            if(chaos||com.everterra.next.ModuleRuntime.world()){if(level instanceof ServerLevel l&&player instanceof ServerPlayer p)return chaos?FourfoldRite.focus(l,p,pos):ChronosRite.focus(l,p,pos);return InteractionResult.SUCCESS;}
             if(!stack.is(chaos?VOID_GERM:TITAN_WRIT)&&!(chaos&&stack.is(ORIGIN_SIGIL)))return InteractionResult.TRY_WITH_EMPTY_HAND;
             if(!(level instanceof ServerLevel l)||!(player instanceof ServerPlayer p))return InteractionResult.SUCCESS;
             return invoke(l,p,pos,stack,chaos&&stack.is(ORIGIN_SIGIL),false);
         }
         private InteractionResult invoke(ServerLevel l,ServerPlayer p,BlockPos pos,ItemStack stack,boolean rematch,boolean boundOnly){
+            if(chaos)return FourfoldRite.focus(l,p,pos);
+            if(com.everterra.next.ModuleRuntime.world())return ChronosRite.focus(l,p,pos);
             if(p.position().distanceToSqr(Vec3.atCenterOf(pos))>49){say(p,"Stand near the altar.");return InteractionResult.FAIL;}
             var site=exactSite(l,pos,chaos);if(site==null){say(p,"The altar is outside its original Olympus temple marker.");return InteractionResult.FAIL;}
             if(p.isSpectator()){say(p,"Spectators cannot invoke this altar.");return InteractionResult.FAIL;}
@@ -192,7 +201,7 @@ public final class OlympusBosses {
     static int clock(ServerLevel l){return (int)Math.min(Integer.MAX_VALUE,l.getServer().overworld().getGameTime());}
     static boolean valid(ServerLevel l,OlympusBossEntity b,UUID owner){return b.debug()||BossLedger.get(l).isOpen(owner,b.getUUID());}
     static void pulse(ServerLevel l,OlympusBossEntity b,UUID owner){if(!b.debug()&&owner!=null)BossLedger.get(l).heartbeat(owner,b.getUUID(),clock(l));}
-    private static void refund(BossLedger d,UUID owner){if(d.number("escrow",owner)>0){d.write("germ",owner,1);if(d.number("virtual_escrow",owner)==0)d.add("pending_germ",owner,1);}d.write("escrow",owner,0);d.write("virtual_escrow",owner,0);}
+    private static void refund(BossLedger d,UUID owner){FourfoldRite.refundEscrow(d,owner);if(d.number("escrow",owner)>0){d.write("germ",owner,1);if(d.number("virtual_escrow",owner)==0)d.add("pending_germ",owner,1);}d.write("escrow",owner,0);d.write("virtual_escrow",owner,0);}
     static void abandon(ServerLevel l,OlympusBossEntity b,UUID owner){
         if(b.debug()||owner==null)return;var ledger=BossLedger.get(l);
         if(!ledger.isOpen(owner,b.getUUID())||!ledger.settle(b.getUUID()))return;
@@ -201,7 +210,7 @@ public final class OlympusBosses {
     }
     static void victory(ServerLevel l,OlympusBossEntity boss,UUID owner,Map<UUID,Double> damage,DamageSource source){
         if(owner==null||boss.debug())return;var ledger=BossLedger.get(l);if(!ledger.isOpen(owner,boss.getUUID())||!ledger.settle(boss.getUUID()))return;
-        ledger.close(owner,boss.getUUID());ledger.write("escrow",owner,0);ledger.write("virtual_escrow",owner,0);
+        ledger.close(owner,boss.getUUID());ledger.write("fourfold_escrow",owner,0);ledger.write("escrow",owner,0);ledger.write("virtual_escrow",owner,0);
         var qualified=new LinkedHashSet<UUID>();damage.forEach((u,d)->{if(d>=boss.effectiveMaxHealth()*.03)qualified.add(u);});
         if(damage.getOrDefault(owner,0.0)>0)qualified.add(owner);
         if(source.getEntity() instanceof ServerPlayer sp&&damage.getOrDefault(sp.getUUID(),0.0)>0)qualified.add(sp.getUUID());
@@ -211,12 +220,10 @@ public final class OlympusBosses {
                 if(ledger.number("won_chaos",uid)==0)ledger.add("pending_sigil",uid,1);ledger.write("won_chaos",uid,1);ledger.add("origin_glass",uid,2+l.getRandom().nextInt(2));ledger.add("collapsed_star",uid,1);
             }else{
                 if(ledger.number("won_cronus",uid)==0)ledger.add("pending_witness",uid,1);ledger.write("won_cronus",uid,1);ledger.add("titan_alloy",uid,2+l.getRandom().nextInt(3));ledger.add("clockwork_shard",uid,1);
-                if(ledger.number("germ",uid)==0&&ledger.number("won_chaos",uid)==0){
-                    int fails=ledger.number("pity",uid);boolean success=fails>=11||l.getRandom().nextFloat()<.05f;ledger.write("pity",uid,success?0:fails+1);if(success){ledger.write("germ",uid,1);ledger.add("pending_germ",uid,1);}
-                }
+                FourfoldRite.award(l,boss.position(),uid,3);
             }
             var player=l.getServer().getPlayerList().getPlayer(uid);
-            if(player!=null){deliver(l,player);say(player,boss.title()+" defeated. "+(boss.isChaos()?"Origin Sigil unlocked.":ledger.number("germ",uid)>0?"Void Germ unlocked!":"Void Germ pity "+ledger.number("pity",uid)+"/12."));}
+            if(player!=null){deliver(l,player);say(player,boss.title()+" defeated. "+(boss.isChaos()?"Origin Sigil unlocked.":"Crown of Eternity awarded for the Fourfold Rite."));}
         }
     }
     private static void claimCounter(BossLedger d,ServerPlayer p,String key,Item item){
@@ -225,6 +232,7 @@ public final class OlympusBosses {
     }
     private static void deliver(ServerLevel l,ServerPlayer p){
         if(p.isCreative()||p.isSpectator())return;BossLedger d=BossLedger.get(l);
+        FourfoldRite.deliver(l,p);
         claimCounter(d,p,"pending_witness",TITAN_WITNESS);claimCounter(d,p,"pending_sigil",ORIGIN_SIGIL);claimCounter(d,p,"pending_germ",VOID_GERM);
         claimCounter(d,p,"titan_alloy",TITAN_ALLOY);claimCounter(d,p,"clockwork_shard",CLOCKWORK_SHARD);claimCounter(d,p,"origin_glass",ORIGIN_GLASS);claimCounter(d,p,"collapsed_star",COLLAPSED_STAR);
     }

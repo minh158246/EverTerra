@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "everterra_next:block/zeus_votive_cold"
+    },
+    "lit=true": {
+      "model": "everterra_next:block/zeus_votive_lit"
+    }
+  }
+}

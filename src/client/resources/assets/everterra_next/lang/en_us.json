@@ -628,5 +628,16 @@
   "subtitles.everterra_next.artemis.pursuit.release": "Lunar Pursuit Release",
   "subtitles.everterra_next.artemis.pursuit.curve": "Lunar Pursuit Curve",
   "subtitles.everterra_next.artemis.pursuit.impact": "Lunar Pursuit Impact",
-  "subtitles.everterra_next.artemis.pursuit.fade": "Lunar Pursuit Fade"
+  "subtitles.everterra_next.artemis.pursuit.fade": "Lunar Pursuit Fade",
+  "item.everterra_next.thunderheart": "Thunderheart",
+  "block.everterra_next.zeus_votive": "Zeus Votive Pedestal",
+  "item.everterra_next.abyssal_pearl": "Abyssal Pearl",
+  "block.everterra_next.poseidon_votive": "Poseidon Votive Pedestal",
+  "item.everterra_next.stygian_soul": "Stygian Soul",
+  "block.everterra_next.hades_votive": "Hades Votive Pedestal",
+  "item.everterra_next.crown_of_eternity": "Crown of Eternity",
+  "block.everterra_next.chronos_votive": "Chronos Votive Pedestal",
+  "entity.everterra_next.zeus_miniboss": "Zeus",
+  "entity.everterra_next.poseidon_miniboss": "Poseidon",
+  "entity.everterra_next.hades_miniboss": "Hades"
 }

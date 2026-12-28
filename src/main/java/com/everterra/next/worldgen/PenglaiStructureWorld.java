@@ -44,7 +44,7 @@ public final class PenglaiStructureWorld {
         int cx0=Math.floorDiv(origin.getX()-radius,span),cx1=Math.floorDiv(origin.getX()+radius,span),cz0=Math.floorDiv(origin.getZ()-radius,span),cz1=Math.floorDiv(origin.getZ()+radius,span);
         long min=(long)radius*radius;var cells=new ArrayList<Cell>();
         for(int z=cz0;z<=cz1;z++)for(int x=cx0;x<=cx1;x++){
-            long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-3100),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-3100);
+            long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-PenglaiRegion.CELL_CULL),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-PenglaiRegion.CELL_CULL);
             long d=dx*dx+dz*dz;if(d<=min)cells.add(new Cell(x,z,d));
         }
         cells.sort(Comparator.comparingLong(Cell::distance));

@@ -19,7 +19,7 @@ public final class MythicFrontierSearch{
   long best=(long)limit*limit;var cells=new ArrayList<Cell>();Pair<BlockPos,Holder<Biome>> result=null;
   for(int z=Math.floorDiv(o.getZ()-limit,span);z<=Math.floorDiv(o.getZ()+limit,span);z++)for(int x=Math.floorDiv(o.getX()-limit,span);x<=Math.floorDiv(o.getX()+limit,span);x++){
    var realm=m.realm(x,z);if(wanted.stream().noneMatch(zone->zone.realm==realm))continue;
-   long dx=Math.max(0,Math.abs((long)x*span+span/2-o.getX())-2500),dz=Math.max(0,Math.abs((long)z*span+span/2-o.getZ())-2500),d=dx*dx+dz*dz;if(d<best)cells.add(new Cell(x,z,d));}
+   long dx=Math.max(0,Math.abs((long)x*span+span/2-o.getX())-4200),dz=Math.max(0,Math.abs((long)z*span+span/2-o.getZ())-4200),d=dx*dx+dz*dz;if(d<best)cells.add(new Cell(x,z,d));}
   cells.sort(Comparator.comparingLong(Cell::d));
   for(var c:cells){if(c.d>=best)break;for(var site:m.candidates(c.x,c.z)){
    int x=(site[0]&~3)+2,z=(site[1]&~3)+2;long dx=(long)x-o.getX(),dz=(long)z-o.getZ(),d=dx*dx+dz*dz;if(d>=best)continue;

@@ -28,30 +28,57 @@ public final class MythicFrontierWorld{
  public static List<Site> sites(ServerLevel l,int cx,int cz){
   var m=model(l);return m.cells.computeIfAbsent(new Key(cx,cz),q->select(l,m,q.x,q.z));
  }
+ public static final int LANDMARK_MIN_SPACING=512;
+ @FunctionalInterface interface HeightProbe { double sample(String key,int x,int z); }
+ private record ScoredSite(Site site,double score){}
  private static List<Site> select(ServerLevel l,Model m,int cx,int cz){
-  var state=l.getChunkSource().randomState();var result=new ArrayList<Site>();
-  var scores=new EnumMap<MythicFrontier.Zone,Double>(MythicFrontier.Zone.class);
-  var best=new EnumMap<MythicFrontier.Zone,Site>(MythicFrontier.Zone.class);
-  for(int[] a:m.f.candidates(cx,cz)){
-   int x=a[0],z=a[1];var s=m.f.sample(x,z);if(s.weight()<.9||s.zone()==null||s.pool()>.01)continue;var zone=s.zone();
-   double base=state.sampleBlockValueUncached(PlanetTerrainDensity.HEIGHT,x,0,z)-63;
-   double kw=base>12?m.k.sample(x,z).weight():0,pw=base<-8?m.p.sample(x,z).weight():0;
+  var state=l.getChunkSource().randomState();
+  return selectSites(m.f,m.k,m.p,cx,cz,(key,x,z)->state.sampleBlockValueUncached(key.equals("base")?PlanetTerrainDensity.HEIGHT:PlanetTerrainDensity.MYTHIC_HEIGHT,x,0,z));
+ }
+ // The entire cell is selected once, not from chunk load order. Keep one candidate group per biome.
+ static List<Site> selectSites(MythicFrontier frontier,KunlunRegion kunlun,PenglaiRegion penglai,int cx,int cz,HeightProbe probe){
+  var candidates=new EnumMap<MythicFrontier.Zone,List<ScoredSite>>(MythicFrontier.Zone.class);
+  for(int[] a:frontier.candidates(cx,cz)){
+   int x=a[0],z=a[1];var s=frontier.sample(x,z);if(s.weight()<.9||s.zone()==null||s.pool()>.01)continue;var zone=s.zone();
+   double base=probe.sample("base",x,z)-63;
+   double kw=base>12?kunlun.sample(x,z).weight():0,pw=base<-8?penglai.sample(x,z).weight():0;
    if(s.blend(base,kw,pw)<.9)continue;
-   double h=state.sampleBlockValueUncached(PlanetTerrainDensity.MYTHIC_HEIGHT,x,0,z);if(h<68||s.biome(h,base,kw,pw)!=zone)continue;
+   double h=probe.sample("mythic",x,z);if(h<68||s.biome(h,base,kw,pw)!=zone)continue;
    int radius=zone==MythicFrontier.Zone.GOLDEN_FIELDS||zone==MythicFrontier.Zone.APPLE_VALE?10:7;
    double lo=h,hi=h;boolean ok=true;
    for(int dx:new int[]{-radius,0,radius})for(int dz:new int[]{-radius,0,radius}){
-    var q=m.f.sample(x+dx,z+dz);if(q.zone()!=zone||q.weight()<.85||q.pool()>.01){ok=false;continue;}
-    double aBase=state.sampleBlockValueUncached(PlanetTerrainDensity.HEIGHT,x+dx,0,z+dz)-63;
-    double w=q.blend(aBase,aBase>12?m.k.sample(x+dx,z+dz).weight():0,aBase<-8?m.p.sample(x+dx,z+dz).weight():0);
+    var q=frontier.sample(x+dx,z+dz);if(q.zone()!=zone||q.weight()<.85||q.pool()>.01){ok=false;continue;}
+    double aBase=probe.sample("base",x+dx,z+dz)-63;
+    double w=q.blend(aBase,aBase>12?kunlun.sample(x+dx,z+dz).weight():0,aBase<-8?penglai.sample(x+dx,z+dz).weight():0);
     if(w<.85){ok=false;continue;}
-    double y=state.sampleBlockValueUncached(PlanetTerrainDensity.MYTHIC_HEIGHT,x+dx,0,z+dz);lo=Math.min(lo,y);hi=Math.max(hi,y);
+    double y=probe.sample("mythic",x+dx,z+dz);lo=Math.min(lo,y);hi=Math.max(hi,y);
    }
    if(!ok||lo<67||hi-lo>7)continue;
    double score=(hi-lo)*2+Math.abs(h-s.target())*.3+(1-s.weight())*10+Math.floorMod(31L*x+z,100)*.013;
-   if(score<scores.getOrDefault(zone,Double.MAX_VALUE)){scores.put(zone,score);best.put(zone,new Site(zone,x,(int)Math.round(h),z,radius));}
+   candidates.computeIfAbsent(zone,k->new ArrayList<>()).add(new ScoredSite(new Site(zone,x,(int)Math.round(h),z,radius),score));
   }
-  for(var zone:MythicFrontier.Zone.values())if(best.containsKey(zone))result.add(best.get(zone));return List.copyOf(result);
+  for(var list:candidates.values())list.sort(Comparator.comparingDouble(ScoredSite::score).thenComparingInt(v->v.site.x).thenComparingInt(v->v.site.z));
+  // Try every ordering of the three local zones; maximize represented zones, then
+  // minimize terrain disturbance. Never force a monument into an exclusion radius.
+  var order=new ArrayList<>(candidates.keySet());
+  var best=new ArrayList<ScoredSite>();double[] bestScore={Double.POSITIVE_INFINITY};
+  chooseOrder(order,0,candidates,best,bestScore);
+  return best.stream().map(ScoredSite::site).sorted(Comparator.comparingInt(v->v.zone.ordinal())).toList();
+ }
+ private static void chooseOrder(List<MythicFrontier.Zone> order,int i,Map<MythicFrontier.Zone,List<ScoredSite>> candidates,List<ScoredSite> best,double[] bestScore){
+  if(i<order.size()){
+   for(int j=i;j<order.size();j++){Collections.swap(order,i,j);chooseOrder(order,i+1,candidates,best,bestScore);Collections.swap(order,i,j);}
+   return;
+  }
+  var selected=new ArrayList<ScoredSite>();double score=0;
+  for(var zone:order)for(var c:candidates.get(zone)){
+   boolean far=true;
+   for(var p:selected)if(Math.hypot((double)c.site.x-p.site.x,(double)c.site.z-p.site.z)<LANDMARK_MIN_SPACING){far=false;break;}
+   if(far){selected.add(c);score+=c.score;break;}
+  }
+  if(selected.size()>best.size()||selected.size()==best.size()&&score<bestScore[0]){
+   best.clear();best.addAll(selected);bestScore[0]=score;
+  }
  }
  public static Site nearest(ServerLevel level,BlockPos origin,MythicFrontier.Zone zone){
   if(!enabled(level))return null;int span=MythicFrontier.SPAN;

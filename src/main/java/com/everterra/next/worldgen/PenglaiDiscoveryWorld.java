@@ -49,7 +49,7 @@ public final class PenglaiDiscoveryWorld {
         long best=(long)radius*radius;var cells=new ArrayList<Cell>();
         for(int z=Math.floorDiv(origin.getZ()-radius,span);z<=Math.floorDiv(origin.getZ()+radius,span);z++)
             for(int x=Math.floorDiv(origin.getX()-radius,span);x<=Math.floorDiv(origin.getX()+radius,span);x++){
-                long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-3100),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-3100);
+                long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-PenglaiRegion.CELL_CULL),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-PenglaiRegion.CELL_CULL);
                 long dd=dx*dx+dz*dz;if(dd<=best)cells.add(new Cell(x,z,dd));
             }
         cells.sort(Comparator.comparingLong(Cell::distance));PenglaiRegion.Discovery chosen=null;

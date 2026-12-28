@@ -12,7 +12,8 @@ import java.util.*;
  * Previous mythic province surfaces retain exact priority even on their margins.
  */
 public final class OlympusRegion {
-    public static final int REGION_SPACING=12288;
+    public static final int REGION_SPACING=16384;
+    public static final int TEMPLE_MIN_SPACING=600;;
     public enum Zone {
         DION_FOOTHILLS("olympus_dion_foothills"),
         MUSES_PLATEAU("olympus_muses_plateau"),
@@ -62,12 +63,12 @@ public final class OlympusRegion {
     }
     private List<Site> makeSites(int x,int z){
         return List.of(new Site(0,x,232,z,57,35,0),
-                new Site(1,x-355,204,z+145,39,24,0),
-                new Site(2,x+350,192,z+155,39,24,0),
-                new Site(3,x+105,211,z-350,39,24,0),
-                new Site(4,x-110,184,z+420,39,24,0),
-                new Site(5,x-365,144,z-310,75,50,0),
-                new Site(6,x+405,164,z-310,65,42,0));
+                new Site(1,x-780,204,z+320,39,24,0),
+                new Site(2,x+770,192,z+340,39,24,0),
+                new Site(3,x+230,211,z-770,39,24,0),
+                new Site(4,x-240,184,z+925,39,24,0),
+                new Site(5,x-805,144,z-680,75,50,0),
+                new Site(6,x+890,164,z-680,65,42,0));
     }
     private int fit(int x,int z,double rx,double rz) {
         if(!suitable(x,z))return -100;
@@ -94,13 +95,13 @@ public final class OlympusRegion {
             var rng=new LegacyRandomSource(seed^Mth.getSeed(cx,0x4f4c59,cz));
             int x=cx*REGION_SPACING+REGION_SPACING/2+(int)((rng.nextDouble()-.5)*420);
             int z=cz*REGION_SPACING+REGION_SPACING/2+(int)((rng.nextDouble()-.5)*420);
-            double rx=1120+rng.nextDouble()*360,rz=1000+rng.nextDouble()*320,phase=rng.nextDouble()*Math.TAU;
+            double rx=1800+rng.nextDouble()*520,rz=1620+rng.nextDouble()*450,phase=rng.nextDouble()*Math.TAU;
             int bx=x,bz=z,best=-101; double brx=rx,brz=rz;
             // Candidate shifts remain inside the seed cell with wide separating gaps.
             int[][] offsets={{0,0},{-2600,0},{2600,0},{0,-2600},{0,2600},
                     {-2600,-2600},{2600,-2600},{-2600,2600},{2600,2600},
                     {-1350,-1350},{1350,-1350},{-1350,1350},{1350,1350}};
-            outer: for(double shrink:new double[]{1,.85,.72})for(var off:offsets){
+            outer: for(double shrink:new double[]{1,.90,.80})for(var off:offsets){
                 int xx=x+off[0],zz=z+off[1]; int score=fit(xx,zz,rx*shrink,rz*shrink);
                 if(score>best){best=score;bx=xx;bz=zz;brx=rx*shrink;brz=rz*shrink;}
                 if(score==17)break outer;
@@ -161,7 +162,7 @@ public final class OlympusRegion {
         // broken rim of rock. An irregular caldera bowl keeps this a hidden,
         // distinctive region rather than simply a recoloured temple terrace.
         var chaos=c.sites.get(5);
-        double chaosX=(x-chaos.x)/165.0,chaosZ=(z-chaos.z)/135.0;
+        double chaosX=(x-chaos.x)/255.0,chaosZ=(z-chaos.z)/210.0;
         double ct=Math.atan2(chaosZ,chaosX);
         double chaosD=Math.hypot(chaosX,chaosZ)*(1+.075*Math.sin(ct*5+c.phase)+.045*Math.cos(ct*9));
         if(chaosD<1.42){
@@ -172,7 +173,7 @@ public final class OlympusRegion {
         // Cronus' separate ancient fault citadel. A darker bronze-coloured
         // plateau hangs between a broken shoulder and an incised ravine.
         var cronus=c.sites.get(6);
-        double cronusX=(x-cronus.x)/141.0,cronusZ=(z-cronus.z)/118.0;
+        double cronusX=(x-cronus.x)/228.0,cronusZ=(z-cronus.z)/190.0;
         double rt=Math.atan2(cronusZ,cronusX);
         double cronusD=Math.hypot(cronusX,cronusZ)*(1+.050*Math.sin(rt*4+c.phase));
         if(cronusD<1.38){

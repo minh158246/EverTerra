@@ -31,9 +31,9 @@ public final class OlympusBiomeSearch {
         long best=(long)limit*limit;var cells=new ArrayList<Cell>();Pair<BlockPos,Holder<Biome>> result=null;
         for(int z=Math.floorDiv(o.getZ()-limit,span);z<=Math.floorDiv(o.getZ()+limit,span);z++)
             for(int x=Math.floorDiv(o.getX()-limit,span);x<=Math.floorDiv(o.getX()+limit,span);x++){
-                // Cell bounds (candidate centres may shift by 2600 and massif radius by 1700).
-                long dx=Math.max(0,Math.abs((long)x*span+span/2-o.getX())-4600),
-                        dz=Math.max(0,Math.abs((long)z*span+span/2-o.getZ())-4600),d=dx*dx+dz*dz;
+                // Cell bounds (candidate centres may shift by 2600 and massif radius by 2900).
+                long dx=Math.max(0,Math.abs((long)x*span+span/2-o.getX())-6000),
+                        dz=Math.max(0,Math.abs((long)z*span+span/2-o.getZ())-6000),d=dx*dx+dz*dz;
                 if(d<best)cells.add(new Cell(x,z,d));
             }
         cells.sort(Comparator.comparingLong(Cell::d));

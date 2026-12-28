@@ -34,7 +34,7 @@ public final class PenglaiAoWorld {
         long bestDist=(long)radius*radius;var cells=new ArrayList<Cell>();
         for(int z=Math.floorDiv(origin.getZ()-radius,span);z<=Math.floorDiv(origin.getZ()+radius,span);z++)
           for(int x=Math.floorDiv(origin.getX()-radius,span);x<=Math.floorDiv(origin.getX()+radius,span);x++){
-            long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-3100),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-3100);
+            long dx=Math.max(0,Math.abs((long)x*span+span/2-origin.getX())-PenglaiRegion.CELL_CULL),dz=Math.max(0,Math.abs((long)z*span+span/2-origin.getZ())-PenglaiRegion.CELL_CULL);
             long d=dx*dx+dz*dz;if(d<=bestDist)cells.add(new Cell(x,z,d));
           }
         cells.sort(Comparator.comparingLong(Cell::distance));PenglaiAo.Site best=null;

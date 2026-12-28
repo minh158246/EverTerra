@@ -25,7 +25,7 @@ public final class PenglaiBiomeSearch {
         List<Cell> cells=new ArrayList<>();
         long bestDistance=(long)limit*limit;
         for(int cz=cz0;cz<=cz1;cz++)for(int cx=cx0;cx<=cx1;cx++){
-            long dx=Math.max(0,Math.abs((long)cx*span+span/2-origin.getX())-3100),dz=Math.max(0,Math.abs((long)cz*span+span/2-origin.getZ())-3100);
+            long dx=Math.max(0,Math.abs((long)cx*span+span/2-origin.getX())-PenglaiRegion.CELL_CULL),dz=Math.max(0,Math.abs((long)cz*span+span/2-origin.getZ())-PenglaiRegion.CELL_CULL);
             long d=dx*dx+dz*dz;if(d<=bestDistance)cells.add(new Cell(cx,cz,d));
         }
         cells.sort(Comparator.comparingLong(Cell::lowerBound));

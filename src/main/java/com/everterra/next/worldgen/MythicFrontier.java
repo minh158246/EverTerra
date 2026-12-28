@@ -6,7 +6,7 @@ import java.util.*;
 /** Independent seed-owned mythic provinces. No changes to the existing Kunlun or Penglai cores.
  * The sampled surface, zone and search points use one shared continuous geometry. */
 public final class MythicFrontier{
- public static final int SPAN=7168;
+ public static final int SPAN=10240;
  public enum Realm{ELYSIUM,TARTARUS,AVALON,YGGDRASIL}
  public enum Zone{
   GOLDEN_FIELDS("elysium_golden_fields",Realm.ELYSIUM),ZEPHYR_HILLS("elysium_zephyr_hills",Realm.ELYSIUM),REMEMBRANCE_VALE("elysium_remembrance_vale",Realm.ELYSIUM),
@@ -54,10 +54,10 @@ public final class MythicFrontier{
   long key=((long)x<<32)^(z&0xffffffffL);var old=cache.get(key);if(old!=null)return old;
   var rng=new LegacyRandomSource(seed^Mth.getSeed(x,0x4d595448,z));Realm realm=Realm.values()[rng.nextInt(4)];
   double cx=(x+.5)*SPAN+(rng.nextDouble()-.5)*380,cz=(z+.5)*SPAN+(rng.nextDouble()-.5)*380;
-  double rx=1050+rng.nextDouble()*490,rz=710+rng.nextDouble()*440,a=rng.nextDouble()*Math.TAU,ph=rng.nextDouble()*Math.TAU,sa=Math.sin(a),ca=Math.cos(a);
+  double rx=1510+rng.nextDouble()*700,rz=1020+rng.nextDouble()*630,a=rng.nextDouble()*Math.TAU,ph=rng.nextDouble()*Math.TAU,sa=Math.sin(a),ca=Math.cos(a);
   double bx=cx,bz=cz,brx=rx,brz=rz;int best=-101;
   // The full region is surveyed before placement; do not leave arbitrary crescent fragments at mountain/sea boundaries.
-  outer:for(double shrink:new double[]{1,.80,.62})for(int[] off:new int[][]{{0,0},{0,-900},{900,0},{0,900},{-900,0},{-900,-900},{900,-900},{900,900},{-900,900}}){
+  outer:for(double shrink:new double[]{1,.88,.76})for(int[] off:new int[][]{{0,0},{0,-1300},{1300,0},{0,1300},{-1300,0},{-1300,-1300},{1300,-1300},{1300,1300},{-1300,1300}}){
    double xx=cx+off[0],zz=cz+off[1];int score=fit(realm,xx,zz,rx*shrink,rz*shrink,ca,sa);
    if(score>best){best=score;bx=xx;bz=zz;brx=rx*shrink;brz=rz*shrink;}if(score==9)break outer;
   }
@@ -72,7 +72,7 @@ public final class MythicFrontier{
  }
  public Sample sample(int x,int z){
   Cell c=cell(Math.floorDiv(x,SPAN),Math.floorDiv(z,SPAN));if(!c.enabled)return NONE;double a=x-c.x,b=z-c.z;
-  if(Math.abs(a)>2100||Math.abs(b)>2100)return NONE;
+  if(Math.abs(a)>c.rx*1.25+c.rz*.12||Math.abs(b)>c.rx*1.25+c.rz*.12)return NONE;
   double u=(a*c.cos+b*c.sin)/c.rx,v=(-a*c.sin+b*c.cos)/c.rz;
   double warp=.065*Math.sin(u*8+c.phase)+.038*Math.sin(u*19-c.phase),w=v-warp;
   double d=Math.hypot(u,w)*(1+.046*Math.sin(Math.atan2(w,u)*5+c.phase)+.031*Math.cos(Math.atan2(w,u)*9));

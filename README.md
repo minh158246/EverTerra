@@ -2,13 +2,17 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 114 - Lunar Lotus
+## Latest playable preview: 115 - Mythic Regions Expanded
 
-Download the version-matched JARs from [Preview114 Releases](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.114). Install Core and the optional World, Ocean & Weather, and Mythology modules (all four for the complete experience). Do not combine with old EverTerra versions or the monolithic JAR. Back up existing saves before migrating.
+[Download Preview115 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.115). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules for the full experience (Core, World, Ocean & Weather, Mythology). Do not mix versions or use the monolithic JAR at the same time.
 
-Artemis Eternal Moonhunt includes guided normal arrows, five active skills, and the Final Eclipse: three-moon charge, a detailed translucent lunar lotus at actual impact, real attraction, and layered radial shockwaves. The installed modular build has been tested in the native Minecraft client with Sodium; LowSpec 0.4.0 is optional.
+**Use a new world for the new geography.** Back up existing saves; already generated chunks are not rebuilt and newly generated chunks use different region positions. [Preview114 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.114) preserves the previous layout.
 
-Rebuild the source with `.gradlew.bat -Pmod_version=1.0.0-preview.114 build`, then package it with `python tools/modules/package_modules.py build/libs/everterra-next-1.0.0-preview.114.jar playable/Preview114-modular`. See [modular distribution](tools/modules/README.md) for details. The release contains the exact tested binaries and SHA-256 manifest.
+- Separate, larger Kunlun, Penglai, Olympus, Elysium, Tartarus, Avalon and Yggdrasil terrain. Tested on five seeds: all 33 named biome zones and spaced structures.
+- Olympus temple minimum center distance increased from 303 to 666 blocks; Frontier landmarks at least 512 blocks; Penglai minor landmarks at least 160 blocks and at least 240 away from sanctuaries.
+- Native Minecraft: 33 biome and 30 structure locate commands, all 30 types verified in generated terrain. Existing Artemis Lunar Lotus and other relics unchanged.
+- [World generation QA and numbers](tools/worldgen/REGIONAL_SCALE_PREVIEW115.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md).
+- Compile source via Gradle with `-Pmod_version=1.0.0-preview.115`; package using `tools/modules/package_modules.py`. Exact tested release binaries and manifest are attached to the release. See [modular distribution](tools/modules/README.md).
 
 ## Development workflow
 - Keep changes in the local project; commit each meaningful, verified build/test milestone.

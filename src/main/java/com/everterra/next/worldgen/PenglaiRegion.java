@@ -7,7 +7,10 @@ import java.util.*;
 /** Seed-owned ocean-only archipelagos. Penglai, Fangzhang and Yingzhou retain
  * separate island bodies, with short shelves that blend into the real seafloor. */
 public final class PenglaiRegion {
-    public static final int REGION_SPACING=8192;
+    public static final int REGION_SPACING=12288;
+    public static final int DISCOVERY_SPACING=160, SANCTUARY_CLEARANCE=240;
+    public static final int CELL_CULL=4700;
+    private static final int ARCHIPELAGO_CULL=3400;;
     public enum Zone {
         VEILED_SEA("penglai_veiled_sea"), PEARL_COAST("penglai_pearl_coast"),
         CELESTIAL_PEAKS("penglai_celestial_peaks"), CLOUD_TERRACES("penglai_cloud_terraces"),
@@ -41,12 +44,12 @@ public final class PenglaiRegion {
     /** Tangential approach wind with a calm sector toward the sea arch. */
     public Wind wind(int x,int z){
         var r=range(Math.floorDiv(x,REGION_SPACING),Math.floorDiv(z,REGION_SPACING));if(!r.enabled)return new Wind(0,0,0);
-        double dx=x-r.x,dz=z-r.z,dist=Math.hypot(dx,dz);if(dist<140||dist>1750)return new Wind(0,0,0);
+        double dx=x-r.x,dz=z-r.z,dist=Math.hypot(dx,dz);if(dist<200||dist>2500)return new Wind(0,0,0);
         var gate=r.world(r.islands[5].x,r.islands[5].z);
         double gx=gate[0]-r.x,gz=gate[1]-r.z,gl=Math.hypot(gx,gz);
         double alignment=(dx*gx+dz*gz)/(dist*gl);
         double shelter=smooth(.78,.98,alignment);
-        double band=smooth(150,560,dist)*(1-smooth(1180,1750,dist));
+        double band=smooth(210,800,dist)*(1-smooth(1680,2500,dist));
         double strength=.055*band*(1-.92*shelter),inward=.018*band*shelter;
         return new Wind((-dz/dist)*strength-dx/dist*inward,(dx/dist)*strength-dz/dist*inward,shelter);
     }
@@ -93,6 +96,7 @@ public final class PenglaiRegion {
                     double dx=x-r.x,dz=z-r.z,uu=dx*r.cos+dz*r.sin,vv=-dx*r.sin+dz*r.cos;
                     Island nearest=null;double d=100;for(var isl:r.islands){double dd=r.distance(isl,uu,vv);if(dd<d){d=dd;nearest=isl;}}
                     if(nearest==null||r.raw(nearest,uu,vv)>48)continue;
+                    if(sites.stream().anyMatch(q->Math.hypot(x-q.x,z-q.z)<DISCOVERY_SPACING) || sanctuaries(cx,cz).stream().anyMatch(q->Math.hypot(x-q.x,z-q.z)<SANCTUARY_CLEARANCE))continue;
                     double merit=shape.weight()*100-Math.abs(shape.top()-41)-Math.max(0,base-37);
                     if(merit>score){score=merit;best=new Discovery(x,(int)Math.ceil(shape.top()),z,ao.kind(),4,(int)Math.floorMod(r.salt+ao.kind()*17,4L),5);}
                 }
@@ -117,7 +121,7 @@ public final class PenglaiRegion {
         var r=new LegacyRandomSource(seed^Mth.getSeed(cx,0x50454e47,cz));
         boolean enabled=r.nextDouble()<.68;
         double x=(cx+.5)*REGION_SPACING+(r.nextDouble()-.5)*1900,z=(cz+.5)*REGION_SPACING+(r.nextDouble()-.5)*1900;
-        double angle=r.nextDouble()*Math.TAU,scale=.85+.24*r.nextDouble();long salt=r.nextLong();
+        double angle=r.nextDouble()*Math.TAU,scale=1.22+.33*r.nextDouble();long salt=r.nextLong();
         var islands=new Island[]{
             new Island(0,0,0,455*scale,355*scale,135,.2,false),
             new Island(1,820*scale,-440*scale,335*scale,235*scale,116,-.43,false),
@@ -168,7 +172,7 @@ public final class PenglaiRegion {
         // The archipelago plus jitter never reaches the next cell except near a boundary.
         Sample best=NONE;
         for(int j=cz-1;j<=cz+1;j++)for(int i=cx-1;i<=cx+1;i++){
-            if(Math.abs(x-(i+.5)*REGION_SPACING)>3100||Math.abs(z-(j+.5)*REGION_SPACING)>3100)continue;var r=range(i,j);if(!r.enabled)continue;
+            if(Math.abs(x-(i+.5)*REGION_SPACING)>CELL_CULL||Math.abs(z-(j+.5)*REGION_SPACING)>CELL_CULL)continue;var r=range(i,j);if(!r.enabled)continue;
             var s=r.sample(x,z);if(s.weight>best.weight)best=s;
         }
         return best;
@@ -184,7 +188,7 @@ public final class PenglaiRegion {
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
             if(r.spring!=null)points.add(r.world(r.spring.x+x*6,r.spring.z+z*6));
         }
-        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)points.add(r.world(x*440,z*440));
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)points.add(r.world(x*630,z*630));
         return points;
     }
     public List<PenglaiAo.Site> aoSites(int cx,int cz){
@@ -198,7 +202,7 @@ public final class PenglaiRegion {
     }
     public PenglaiAo.Surface ao(int bx,int bz){
         var r=range(Math.floorDiv(bx,REGION_SPACING),Math.floorDiv(bz,REGION_SPACING));
-        if(!r.enabled||Math.abs(bx-r.x)>2200||Math.abs(bz-r.z)>2200)return PenglaiAo.NONE;
+        if(!r.enabled||Math.abs(bx-r.x)>ARCHIPELAGO_CULL||Math.abs(bz-r.z)>ARCHIPELAGO_CULL)return PenglaiAo.NONE;
         double dx=bx-r.x,dz=bz-r.z;
         return r.ao(dx*r.cos+dz*r.sin,-dx*r.sin+dz*r.cos);
     }
@@ -208,7 +212,7 @@ public final class PenglaiRegion {
     public List<Falls> nearbyFalls(int x,int z){
         int cx=Math.floorDiv(x,REGION_SPACING),cz=Math.floorDiv(z,REGION_SPACING);var list=new ArrayList<Falls>();
         for(int j=cz-1;j<=cz+1;j++)for(int i=cx-1;i<=cx+1;i++){
-            if(Math.abs(x-(i+.5)*REGION_SPACING)>3100||Math.abs(z-(j+.5)*REGION_SPACING)>3100)continue;var r=range(i,j);if(!r.enabled)continue;
+            if(Math.abs(x-(i+.5)*REGION_SPACING)>CELL_CULL||Math.abs(z-(j+.5)*REGION_SPACING)>CELL_CULL)continue;var r=range(i,j);if(!r.enabled)continue;
             for(var f:r.falls)if(Math.abs(f.x-x)<=48&&Math.abs(f.z-z)<=48)list.add(f);
         }
         return list;
@@ -268,7 +272,7 @@ public final class PenglaiRegion {
             return relief-52*smooth(1.0,1.62,d);
         }
         Spring findSpring(){
-            var isl=islands[0];double best=Double.POSITIVE_INFINITY,bx=0,bz=0,rx=29,rz=23;int water=110;
+            var isl=islands[0];double best=Double.POSITIVE_INFINITY,bx=0,bz=0,rx=38,rz=30;int water=110;
             for(int i=0;i<20;i++)for(double ring:new double[]{.48,.60,.72}){
                 double angle=i*Math.TAU/20,xx=Math.cos(angle)*isl.rx*ring,zz=Math.sin(angle)*isl.rz*ring;
                 double center=raw(isl,xx,zz);double lo=center,hi=center;
@@ -282,7 +286,7 @@ public final class PenglaiRegion {
                 if(score<best){best=score;bx=xx;bz=zz;}
             }
             double center=raw(isl,bx,bz),rim=Double.POSITIVE_INFINITY;
-            for(int a=-46;a<=46;a+=3)for(int b=-38;b<=38;b+=3){
+            for(int a=-62;a<=62;a+=3)for(int b=-50;b<=50;b+=3){
                 double d=Math.hypot(a/rx,b/rz);if(d<.65||d>1.6)continue;
                 rim=Math.min(rim,raw(isl,bx+a,bz+b));
             }
@@ -352,8 +356,8 @@ public final class PenglaiRegion {
                         if(!ocean)continue;
                         if(island==0&&spring!=null&&Math.hypot(u-spring.x,v-spring.z)<78)continue;
                         boolean blocked=false;
-                        for(var site:sanctuaries)if(Math.hypot(w[0]-site.x,w[1]-site.z)<75)blocked=true;
-                        for(var prev:result)if(Math.hypot(w[0]-prev.x,w[1]-prev.z)<65)blocked=true;
+                        for(var site:sanctuaries)if(Math.hypot(w[0]-site.x,w[1]-site.z)<SANCTUARY_CLEARANCE)blocked=true;
+                        for(var prev:result)if(Math.hypot(w[0]-prev.x,w[1]-prev.z)<DISCOVERY_SPACING)blocked=true;
                         for(var fall:falls)if(Math.hypot(w[0]-fall.x,w[1]-fall.z)<28)blocked=true;
                         if(blocked)continue;
                         for(var route:cascades)for(var col:route.columns)if(Math.abs(w[0]-col.x)<20&&Math.abs(w[1]-col.z)<20){blocked=true;break;}
@@ -431,9 +435,9 @@ public final class PenglaiRegion {
         }
         Sample sample(int bx,int bz){
             double dx=bx-x,dz=bz-z;
-            if(Math.abs(dx)>2100||Math.abs(dz)>2100)return NONE;
+            if(Math.abs(dx)>ARCHIPELAGO_CULL||Math.abs(dz)>ARCHIPELAGO_CULL)return NONE;
             double u=dx*cos+dz*sin,v=-dx*sin+dz*cos;
-            double extent=Math.hypot(u,v)/1250+.052*noise(u/180,v/220,0x3ccL)+.027*Math.sin(Math.atan2(v,u)*4);
+            double extent=Math.hypot(u,v)/1800+.052*noise(u/180,v/220,0x3ccL)+.027*Math.sin(Math.atan2(v,u)*4);
             double weight=1-smooth(.92,1.48,extent);
             if(weight<=0)return NONE;
             Island nearest=null;int idx=-1;double d=100;
@@ -443,7 +447,7 @@ public final class PenglaiRegion {
             if(idx==0&&spring!=null){
                 stage=spring.water;
                 double sx=u-spring.x,sz=v-spring.z;
-                if(Math.abs(sx)<54&&Math.abs(sz)<43){
+                if(Math.abs(sx)<70&&Math.abs(sz)<58){
                     double sd=Math.hypot((sx+3*noise(sx/13,sz/13,0xa12L))/spring.rx,(sz+3*noise(sx/11,sz/17,0x1a4L))/spring.rz);
                     mask=1-smooth(.70,1.34,sd);
                     if(sd<.85){double floor=stage-4+8*smooth(.27,.83,sd)+.85*noise(sx/9,sz/11,0x5ffL);

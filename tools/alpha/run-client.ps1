@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
+    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','region115','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run,
     [ValidateSet('default','vulkan','opengl')][string]$Backend = 'default',
     [switch]$LimitStartup,
@@ -119,6 +119,7 @@ if ($Profile -eq 'olympus-bosses' -and ($BossPlaytest -or $BossTemplePlaytest)) 
 if ($Profile -eq 'olympus-boss-ritual') { $testSource = "$PSScriptRoot/olympus-boss-ritual/AlphaClientTest.java" }
 if ($BossCreativeRitual) { $testSource = "$PSScriptRoot/olympus-boss-creative/AlphaClientTest.java" }
 if ($Profile -eq 'mythic-frontier') { $testSource = "$PSScriptRoot/mythic-frontier/AlphaClientTest.java" }
+if ($Profile -eq 'region115') { $testSource = "$PSScriptRoot/region115/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-ao-journey') { $testSource = "$PSScriptRoot/penglai-ao-journey/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-relic-models') { $testSource = "$PSScriptRoot/penglai-relic-models/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-content') { $testSource = "$PSScriptRoot/penglai-content/AlphaClientTest.java" }
@@ -135,7 +136,7 @@ if ($Profile -eq 'relic-models') { $testSource = "$PSScriptRoot/relic-models/Alp
 if ($Profile -eq 'relic-motion') { $testSource = "$PSScriptRoot/relic-motion/AlphaClientTest.java" }
 if ($Profile -like 'basin*') { $testSource = "$PSScriptRoot/basin/AlphaClientTest.java" }
 $compileClasspath = $launch.classpath
-if ($Profile -in @('legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
+if ($Profile -in @('region115','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
 if ($Profile -in @('olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 if ($Profile -in @('jade-crafting','stormvein','stormvein-density','showcase-items','lightning','relic-buffs','trinket-slots','regional-relics')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 @('-cp', $compileClasspath, '-d', "$dir/test-classes", $testSource) |
@@ -214,7 +215,7 @@ $arguments += @('-cp', $deps, $launch.main) + @($launch.args) + @(
 if ($Backend -ne 'default') { $arguments += @('--graphicsBackend', $Backend) }
 $arguments | ForEach-Object { & $quote $_ } | Set-Content -LiteralPath "$dir/client.args" -Encoding utf8NoBOM
 $process = Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
-$timeoutMs=if ($Profile -in @('olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
+$timeoutMs=if ($Profile -in @('region115','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
     $process.Kill()
     throw "Client exceeded configured test timeout. See $dir/logs/latest.log"
 }

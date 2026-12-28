@@ -6,7 +6,7 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 /** Finite, seed-owned regional belts; coordinates are block-scale, not real-world metres.
  * Parallel ridges, a longitudinal valley, erosion spurs, aridity and fault pockets share one geometry. */
 public final class KunlunRegion {
-    public static final int REGION_SPACING=6144;
+    public static final int REGION_SPACING=8192;
     public enum Zone {
         FOOTHILLS("kunlun_foothills"), MEADOW("kunlun_alpine_meadow"), SCREE("kunlun_scree"),
         GLACIER("kunlun_glacier"), THUNDER("kunlun_thunder_valley"), JADE("kunlun_jade_gorge"),
@@ -42,7 +42,7 @@ public final class KunlunRegion {
         double x=(cx+.5)*REGION_SPACING+(rng.nextDouble()-.5)*1700;
         double z=(cz+.5)*REGION_SPACING+(rng.nextDouble()-.5)*1700;
         double angle=(rng.nextDouble()-.5)*1.1;// approximately E-W, regionally bent
-        double length=1750+rng.nextDouble()*550,width=760+rng.nextDouble()*240;
+        double length=2370+rng.nextDouble()*740,width=1030+rng.nextDouble()*325;
         double phase=rng.nextDouble()*Math.TAU, wet=.28+rng.nextDouble()*.37;
         r=new Range(cx,cz,enabled,x,z,Math.cos(angle),Math.sin(angle),length,width,phase,wet,rng.nextBoolean()?1:-1,null);
         if(enabled)r=r.withSpring(r.findSpring());
@@ -85,7 +85,7 @@ public final class KunlunRegion {
         /** Select a low, gently sloping fault-foot site, then set water below its surrounding natural relief.
          * Selection belongs to the seed/range and is independent of chunk generation order. */
         private SpringSite findSpring(){
-            double major=34+5*(.5+.5*Math.sin(phase)),minor=22+4*(.5+.5*Math.cos(phase));
+            double major=43+6*(.5+.5*Math.sin(phase)),minor=28+5*(.5+.5*Math.cos(phase));
             double wantedA=-length*.52,wantedC=width*.085,bestScore=Double.POSITIVE_INFINITY,bestA=wantedA,bestC=wantedC;
             for(int i=-5;i<=5;i++)for(int j=-3;j<=3;j++){
                 double a=wantedA+i*28,c=wantedC+j*19;
@@ -100,7 +100,7 @@ public final class KunlunRegion {
             }
             double center=relief(bestA,bestC).terrain,rimMin=Double.POSITIVE_INFINITY;
             // Dense pre-carve rim survey with margin for warped banks and 8-block terrain interpolation.
-            for(int da=-60;da<=60;da+=4)for(int dc=-44;dc<=44;dc+=4){
+            for(int da=-80;da<=80;da+=4)for(int dc=-56;dc<=56;dc+=4){
                 double d=Math.hypot(da/major,dc/minor);
                 if(d<.64||d>1.65)continue;
                 rimMin=Math.min(rimMin,relief(bestA+da,bestC+dc).terrain);
@@ -181,7 +181,7 @@ public final class KunlunRegion {
             if(springSite!=null){
                 double sx=along-springSite.along,sz=cross-springSite.cross;
                 springWater=springSite.water;
-                if(Math.abs(sx)<72&&Math.abs(sz)<60){
+                if(Math.abs(sx)<84&&Math.abs(sz)<68){
                     double d=Math.hypot((sx+.22*sz+5*noise(sx/19,sz/17,0x393L))/springSite.major,
                             (sz+4*noise(sx/15,sz/20,0x545L))/springSite.minor);
                     spring=1-smooth(.71,1.30,d);

@@ -73,7 +73,7 @@ public final class Artemis110LunarSkill {
  private static boolean loaded(ServerLevel l,Vec3 a,Vec3 b){int n=Math.clamp((int)Math.ceil(a.distanceTo(b)/3),1,24);for(int i=0;i<=n;i++)if(!loaded(l,a.lerp(b,i/(double)n)))return false;return true;}
  private static HitResult clip(ServerLevel l,ServerPlayer p,Vec3 a,Vec3 b){return l.clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));}
  private static boolean clear(ServerLevel l,ServerPlayer p,Vec3 a,Vec3 b){return loaded(l,a,b)&&clip(l,p,a,b).getType()!=HitResult.Type.BLOCK;}
- private static boolean hostile(ServerPlayer p,LivingEntity e){return OlympianAbilities.valid(p,e)&&(e instanceof Enemy||e instanceof Player t&&p.canHarmPlayer(t));}
+ private static boolean hostile(ServerPlayer p,LivingEntity e){return ArtemisTargets.valid(p,e);}
  private static void tick(ServerLevel l){
   World w=WORLDS.get(l);if(w==null)return;long now=l.getGameTime();
   for(var q:new ArrayList<>(w.charges.values())){
@@ -85,6 +85,8 @@ public final class Artemis110LunarSkill {
    Vec3 origin=Artemis98CrescentHunt.muzzle(v.owner,1),dir=v.owner.getEyePosition().add(v.owner.getLookAngle().scale(24)).subtract(origin).normalize();
    if(clear(l,v.owner,v.owner.getEyePosition(),origin)&&w.bolts.size()<96){
     int shot=++serial;float power=v.charged?Math.max(.12f,v.power):(v.shots%5==1?.08f:0);
+    LivingEntity target=ArtemisTargets.acquire(l,v.owner,origin,dir,v.charged?56:42,.65);
+    if(target!=null)dir=Artemis100ArrowHoming.steer(dir,ArtemisTargets.aim(target).subtract(origin).normalize(),.48);
     w.bolts.add(new Bolt(v.owner,shot,origin,dir,now,0,power,v.charged,v.full));
     send(l,v.owner,SHOT,shot,origin,dir,power,v.charged?36:24);
     sound(l,origin,v.charged?3:2,v.charged?1f:.80f);counts[3]++;
@@ -98,7 +100,7 @@ public final class Artemis110LunarSkill {
    Vec3 next=b.pos.add(b.direction.scale(Math.min(speed,range-b.travelled)));
    if(!loaded(l,b.pos,next))continue;
    HitResult block=clip(l,b.owner,b.pos,next);Vec3 end=block.getType()==HitResult.Type.BLOCK?block.getLocation():next;
-   var hit=ProjectileUtil.getEntityHitResult(b.owner,b.pos,end,new AABB(b.pos,end).inflate(.3),e->e instanceof LivingEntity t&&hostile(b.owner,t)&&t.isPickable(),b.pos.distanceToSqr(end));
+   var hit=ArtemisTargets.sweep(l,b.owner,b.pos,end,b.charged?.27:.18,t->true);
    if(hit!=null&&hit.getEntity() instanceof LivingEntity target){impact(l,b,hit.getLocation(),target);continue;}
    if(block.getType()==HitResult.Type.BLOCK){impact(l,b,end,null);continue;}
    w.bolts.add(new Bolt(b.owner,b.serial,next,b.direction,b.born,b.travelled+b.pos.distanceTo(next),b.power,b.charged,b.full));
@@ -106,12 +108,12 @@ public final class Artemis110LunarSkill {
   if(w.charges.isEmpty()&&w.volleys.isEmpty()&&w.bolts.isEmpty())WORLDS.remove(l);
  }
  private static void impact(ServerLevel l,Bolt b,Vec3 at,LivingEntity direct){
-  float mul=b.full?1.25f:1,base=(b.charged?20+30*b.power:(b.power>0?15:10))*mul;
+  float mul=b.full?1.25f:1,base=(b.charged?50+90*b.power:(b.power>0?36:24))*mul;
   if(direct!=null&&direct.hurtServer(l,l.damageSources().indirectMagic(b.owner,b.owner),base)){counts[4]++;Artemis98Passive.mark(b.owner,direct);if(b.charged)direct.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS,60,1,false,true));}
   if(b.charged){
    double rad=2.5+3*b.power;
    for(var t:l.getEntitiesOfClass(LivingEntity.class,new AABB(at.add(-rad,-rad,-rad),at.add(rad,rad,rad)),e->e!=direct&&hostile(b.owner,e)&&e.distanceToSqr(at)<rad*rad).stream().limit(16).toList()){
-    if(clear(l,b.owner,at,t.getEyePosition())&&t.hurtServer(l,l.damageSources().indirectMagic(b.owner,b.owner),(12+12*b.power)*mul)){counts[4]++;t.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS,45,0,false,true));}
+    if(clear(l,b.owner,at,t.getEyePosition())&&t.hurtServer(l,l.damageSources().indirectMagic(b.owner,b.owner),(28+28*b.power)*mul)){counts[4]++;t.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS,45,0,false,true));}
    }
   }
   send(l,b.owner,IMPACT,b.serial,at,b.direction,b.power,b.charged?24:10);sound(l,at,b.charged?5:4,b.charged?1f:.65f);

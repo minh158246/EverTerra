@@ -13,10 +13,10 @@ import net.minecraft.world.phys.*;
 import java.util.*;
 
 /** The normal Moonhunter shot, not a spell projectile. Only rotates existing
- * native velocity; vanilla gravity, damage, ammunition and sweep remain untouched. */
+ * native velocity; native gravity, damage pipeline and sweep remain intact. */
 public final class Artemis100ArrowHoming {
-    private static final double MAX_PATH=64, ACQUIRE=30, CONE=.819152044, LOCK_CONE=.69465837, MIN_SPEED=.35;
-    private static final int AGE=50;
+    private static final double MAX_PATH=96, ACQUIRE=44, CONE=.766044443, LOCK_CONE=.573576436, MIN_SPEED=.35;
+    private static final int AGE=72;
     private static final Map<AbstractArrow,Track> SHOTS=new WeakHashMap<>();
     private static final long[] COUNTS=new long[5]; // release, lock, steer, LOS lost, ended
     private static final class Track {
@@ -72,7 +72,7 @@ public final class Artemis100ArrowHoming {
         if(!inCone(s,pos,direction,desired,true)||!clear(l,p,pos,desired))desired=center;
         Vec3 to=desired.subtract(pos);
         if(to.lengthSqr()<.001)return;
-        Vec3 corrected=steer(direction,to.normalize(),s.perfect?.245:.21);
+        Vec3 corrected=steer(direction,to.normalize(),s.perfect?.31:.27);
         Vec3 next=corrected.scale(speed);
         if(next.distanceToSqr(vel)>.00004){
             a.setDeltaMovement(next);a.needsSync=true;COUNTS[2]++;
@@ -80,9 +80,7 @@ public final class Artemis100ArrowHoming {
     }
     private static Vec3 aim(LivingEntity t){return t.getBoundingBox().getCenter();}
     private static boolean eligible(ServerPlayer p,LivingEntity t){
-        return t!=p&&t.level()==p.level()&&!(t instanceof Player)&&!(t instanceof OwnableEntity)
-            &&(t instanceof Enemy||t instanceof net.minecraft.world.entity.Mob m&&m.getTarget()==p)
-            &&Artemis98Passive.hostile(p,t);
+        return ArtemisTargets.canLock(p,t);
     }
     private static boolean inCone(Track s,Vec3 pos,Vec3 direction,Vec3 point,boolean locked){
         Vec3 delta=point.subtract(pos),initialRay=point.subtract(s.origin);

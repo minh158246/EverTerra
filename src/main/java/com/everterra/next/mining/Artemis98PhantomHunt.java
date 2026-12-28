@@ -29,7 +29,7 @@ import java.util.function.BiPredicate;
  * No mob, summon, animal geometry, forced chunks, terrain editing or allied damage. */
 public final class Artemis98PhantomHunt {
     public static EntityType<Artemis99Comet> COMET;
-    public static final int DURATION=160, MAX_RANGE=32, WINDUP=8;
+    public static final int DURATION=200, MAX_RANGE=64, WINDUP=8;
     static final DustParticleOptions SILVER=new DustParticleOptions(0xeaf5ff,.38f), BLUE=new DustParticleOptions(0x88c9fc,.43f);
     private static final Identifier MOBILITY=id("artemis_phantom_mobility"),DRAW=id("artemis_phantom_draw");
     private static final Map<UUID,Cast> CASTS=new HashMap<>();
@@ -61,8 +61,7 @@ public final class Artemis98PhantomHunt {
         SoundEvent s=SOUNDS.get(cue);if(s!=null)l.playSound(null,v.x,v.y,v.z,s,SoundSource.PLAYERS,volume,pitch);
     }
     static boolean eligible(ServerPlayer p,LivingEntity t){
-        return t!=null&&t instanceof Enemy&&!(t instanceof Player)&&t.level()==p.level()&&OlympianAbilities.valid(p,t)
-            &&!(t instanceof net.minecraft.world.entity.OwnableEntity)&&p.distanceToSqr(t)<=MAX_RANGE*MAX_RANGE;
+        return ArtemisTargets.canLock(p,t)&&p.distanceToSqr(t)<=MAX_RANGE*MAX_RANGE;
     }
     static UUID preferred(ServerPlayer p){Cast c=CASTS.get(p.getUUID());return c==null?null:c.preferred;}
     public static void redirect(ServerPlayer p,LivingEntity t){
@@ -76,7 +75,7 @@ public final class Artemis98PhantomHunt {
             if(d.lengthSqr()<.05||d.lengthSqr()>MAX_RANGE*MAX_RANGE)return false;
             // Unmarked candidates require a broadly forward aim; marked or redirect targets may lie off-axis.
             if(d.normalize().dot(direction)<.15&&!marked(p,t)&&!t.getUUID().equals(pref))return false;
-            return l.clip(new ClipContext(at,t.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+            return ArtemisTargets.clear(l,p,at,ArtemisTargets.aim(t));
         }).stream().min(Comparator.comparingDouble(t->t.getBoundingBox().getCenter().distanceToSqr(at)+(marked(p,t)?-600:0)+(t.getUUID().equals(pref)?-900:0))).orElse(null);
     }
     public static boolean cast(ServerPlayer p,boolean full){
@@ -115,7 +114,9 @@ public final class Artemis98PhantomHunt {
         BlockPos b=BlockPos.containing(pos);
         if(!l.isInWorldBounds(b)||!l.hasChunkAt(b)||!l.getWorldBorder().isWithinBounds(b))return false;
         Artemis99Comet a=COMET.create(l,EntitySpawnReason.TRIGGERED);if(a==null)return false;
-        a.configure(p,c.full,index);a.setPos(pos);a.setDeltaMovement(dir.scale(1.22));
+        LivingEntity prey=target(p,pos,dir);
+        if(prey!=null)dir=dir.lerp(ArtemisTargets.aim(prey).subtract(pos).normalize(),.43).normalize();
+        a.configure(p,c.full,index);a.setPos(pos);a.setDeltaMovement(dir.scale(1.65));
         if(!l.addFreshEntity(a))return false;
         c.comets.add(a);c.launched++;
         Artemis100PursuitPayload.send(l,p,1,index,7,c.full,pos,dir);

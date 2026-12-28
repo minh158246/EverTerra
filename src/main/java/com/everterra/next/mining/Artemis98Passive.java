@@ -65,7 +65,7 @@ public final class Artemis98Passive {
             }
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((victim,source)->{
-            if(!(source.getEntity() instanceof ServerPlayer p)||!isHostileType(p,victim)||!marked(p,victim))return;
+            if(!(source.getEntity() instanceof ServerPlayer p)||!(victim instanceof Mob)||!marked(p,victim))return;
             var st=STATES.get(p);if(st!=null)st.marks.remove(victim.getUUID());
             if(source.getDirectEntity() instanceof AbstractArrow a&&Moonhunter96.isMoonhunter(a)){
                 if(a.entityTags().contains(AWARDED))return;
@@ -75,9 +75,9 @@ public final class Artemis98Passive {
         });
     }
     private static boolean isHostileType(ServerPlayer p,LivingEntity t){
-        return t!=p&&!p.isAlliedTo(t)&&!t.isAlliedTo(p)&&(t instanceof Enemy||t instanceof Mob m&&m.getTarget()==p);
+        return ArtemisTargets.canLock(p,t);
     }
-    public static boolean hostile(ServerPlayer p,LivingEntity t){return isHostileType(p,t)&&OlympianAbilities.valid(p,t);}
+    public static boolean hostile(ServerPlayer p,LivingEntity t){return ArtemisTargets.canLock(p,t);}
     private static void levelCheck(ServerPlayer p,State s){if(!p.level().dimension().equals(s.level)){s.level=p.level().dimension();s.marks.clear();}}
     private static State state(ServerPlayer p){State s=STATES.computeIfAbsent(p,k->new State());levelCheck(p,s);return s;}
     public static int focus(ServerPlayer p){return state(p).focus;}
@@ -114,7 +114,7 @@ public final class Artemis98Passive {
         Moonhunter98Payload.send(l,p,1,t.getId(),t.position().add(0,t.getBbHeight()*.65,0),t.position().subtract(p.position()),1,markTicks());
     }
     public static void onArrowHit(ServerPlayer p,LivingEntity target,AbstractArrow a){
-        if(!isHostileType(p,target)||!(p.level() instanceof ServerLevel l)||target.level()!=p.level())return;
+        if(!(target instanceof Mob)||target==p||p.isAlliedTo(target)||target.isAlliedTo(p)||!(p.level() instanceof ServerLevel l)||target.level()!=p.level())return;
         Shot s=SHOTS.get(a);boolean full=a.entityTags().contains(FULL),perfect=a.entityTags().contains(PERFECT);
         if(full&&target.isAlive())mark(p,target);
         boolean distant=full&&s!=null&&s.origin.distanceTo(target.position())>=number("long_range_blocks",24,12,64);

@@ -268,6 +268,11 @@ public final class Artemis98MoonfallVisual {
             ClientLevel l=ctx.client().level;if(l==null||!p.valid()||!p.dimension().equals(l.dimension().identifier().toString()))return;
             touch(l);
             if(p.mode()==3){effects.removeIf(e->same(e,p));bowOrigins.remove(key(p));moonFlights.remove(key(p));return;}
+            if(p.mode()==1){
+                for(int i=0;i<effects.size();i++){var prior=effects.get(i);if(same(prior,p)&&prior.p.mode()==1&&prior.p.shot()==p.shot()){
+                    effects.set(i,new Effect(p,prior.born));return;
+                }}
+            }
             if(p.mode()==5)effects.removeIf(e->same(e,p)&&e.p.shot()==p.shot()&&(e.p.mode()==1||e.p.mode()==6));
             if(effects.size()>=112){var old=effects.remove(0);if(old.p.mode()==0){bowOrigins.remove(key(old.p));moonFlights.remove(key(old.p));}}
             effects.add(new Effect(p,l.getGameTime()));

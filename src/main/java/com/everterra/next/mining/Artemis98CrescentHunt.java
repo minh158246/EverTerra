@@ -17,11 +17,11 @@ import java.util.function.BiPredicate;
 
 /** Crescent Hunt: one native moonlight shot, one concentrated terminal burst.
  * Budget, range, loaded chunks, visibility and entity damage are server authoritative.
- * No child arrows, additional ammunition, homing, ordinary arrow passives or block damage.
+ * No child arrows, additional ammunition, ordinary arrow passives or block damage.
  */
 public final class Artemis98CrescentHunt {
     public static final String TAG="everterra_artemis_z98";
-    private static final double BASE_BOW_DAMAGE=7, RANGE=64, SHOT_SPEED=2.32;
+    private static final double BASE_BOW_DAMAGE=18, RANGE=80, SHOT_SPEED=2.32;
     public static final int WINDUP=22, DRAW_TICKS=18;
     private static final Map<ServerLevel,WorldState> WORLDS=new WeakHashMap<>();
     private static BiPredicate<ServerPlayer,LivingEntity> marked=(p,t)->false;
@@ -35,7 +35,7 @@ public final class Artemis98CrescentHunt {
     }
     private record Pending(UUID owner,long release,boolean full){}
     private static final class Shot {
-        final UUID owner;final Arrow arrow;final boolean full;final Vec3 direction;
+        final UUID owner;final Arrow arrow;final boolean full;Vec3 direction;
         Vec3 previous;double travelled;int ticks;
         Shot(UUID owner,Arrow arrow,boolean full,Vec3 direction,Vec3 origin){
             this.owner=owner;this.arrow=arrow;this.full=full;this.direction=direction;previous=origin;
@@ -109,7 +109,10 @@ public final class Artemis98CrescentHunt {
                 w.shots.remove(arrow.getUUID());arrow.discard();continue;
             }
             if(s.ticks==6||s.ticks==15)Artemis98CrescentSounds.play(l,pos,4,.32f);
+            LivingEntity target=ArtemisTargets.acquire(l,p,pos,s.direction,Math.min(36,RANGE-s.travelled),.60);
+            if(target!=null){s.direction=Artemis100ArrowHoming.steer(s.direction,ArtemisTargets.aim(target).subtract(pos).normalize(),.30);}
             Vec3 velocity=s.direction.scale(speed);
+            if(!ArtemisTargets.loaded(l,pos,pos.add(velocity))){w.shots.remove(arrow.getUUID());arrow.discard();continue;}
             if(velocity.distanceToSqr(arrow.getDeltaMovement())>.0064)arrow.needsSync=true;
             arrow.setDeltaMovement(velocity);
         }
@@ -124,8 +127,7 @@ public final class Artemis98CrescentHunt {
     }
     private static Vec3 aim(LivingEntity t){return t.position().add(0,t.getBbHeight()*.60,0);}
     private static boolean hostile(ServerPlayer p,LivingEntity t){
-        if(!OlympianAbilities.valid(p,t))return false;
-        return t instanceof Enemy||t instanceof Player||t instanceof Mob m&&m.getTarget()==p||marked.test(p,t);
+        return ArtemisTargets.valid(p,t);
     }
     private static Vec3 side(Vec3 d){
         Vec3 s=d.cross(new Vec3(0,1,0));return s.lengthSqr()<.01?new Vec3(1,0,0):s.normalize();

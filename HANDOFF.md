@@ -1,3 +1,7 @@
+# Preview119 checkpoint
+
+Artemis ammo-free native bow and all skills, valid passive mob homing, X swept hitbox fix, real R falling arrow steering, strength buff. Dedicated actual Survival and native user-input smoke PASS, Sodium + Better Combat + PAL + Trinkets. Exact final 855 class entries match tested JAR, 24 mini-boss classes match Preview118. Release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.119. See tools/worldgen/ARTEMIS_AMMO_FREE_PREVIEW119.md. Keep Preview118 rollback.
+
 # Preview118 checkpoint
 
 Classical Olympian Sovereigns: reference-driven robes and silhouettes, five skills each in one phase, motion/pose smoothing, distinct VFX, six Creative tabs with 102 items. Exact release path: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118. Server QA six compiled classes byte-identical to release; native film runs at real generated temples, 20 FPS sampled by simulation tick. See tools/worldgen/OLYMPIAN_MOTION_PREVIEW118.md and release QA.txt. Preview117 retained for rollback. Mythology progression and world generation unchanged from 117. No normal-gear solo balance guarantee; client film without Sodium. User prefers full-length draped Greek statues, not bulky muscle armor.

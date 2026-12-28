@@ -26,7 +26,7 @@ import java.util.function.*;
  * projectiles. No fake damage rays, forced loads, terrain or weather edits. */
 public final class Artemis98Moonfall {
     public static final int COOLDOWN=1200, DURATION=160, MAX_CASTS=12;
-    private static final double RANGE=48, BASE_BOW_DAMAGE=8.0;
+    private static final double RANGE=48, BASE_BOW_DAMAGE=20.0;
     private static final Map<ServerLevel,ArrayList<Cast>> ACTIVE=new WeakHashMap<>();
     private static final Map<String,Long> COUNTS=new HashMap<>();
     private static final SoundEvent[] SFX=new SoundEvent[6];
@@ -50,7 +50,7 @@ public final class Artemis98Moonfall {
     }
     private static class Shot {
         final int id,born,delay,duration;
-        final Vec3 a,b,c;
+        final Vec3 a;Vec3 b,c;UUID target;
         final boolean finale;
         Vec3 previous;
         Shot(int id,int born,int delay,int duration,Vec3 a,Vec3 b,Vec3 c,boolean finale){this.id=id;this.born=born;this.delay=delay;this.duration=duration;this.a=a;this.b=b;this.c=c;this.previous=a;this.finale=finale;}
@@ -82,12 +82,11 @@ public final class Artemis98Moonfall {
         return hit.getType()==HitResult.Type.BLOCK?hit.getLocation().add(0,.15,0):c;
     }
     private static boolean hostile(ServerPlayer p,LivingEntity e){
-        if(!OlympianAbilities.valid(p,e))return false;
-        return e instanceof Enemy||e instanceof Player target&&p.canHarmPlayer(target);
+        return ArtemisTargets.valid(p,e);
     }
     private static List<LivingEntity> prey(ServerLevel l,Cast c){
         double r=c.radius;Vec3 at=c.center;
-        return l.getEntitiesOfClass(LivingEntity.class,new AABB(at.add(-r,-8,-r),at.add(r,10,r)),e->hostile(c.owner,e)&&e.position().distanceToSqr(at)<=r*r&&l.hasChunkAt(e.blockPosition()))
+        return l.getEntitiesOfClass(LivingEntity.class,new AABB(at.add(-r,-8,-r),at.add(r,10,r)),e->ArtemisTargets.canLock(c.owner,e)&&e.position().distanceToSqr(at)<=r*r&&l.hasChunkAt(e.blockPosition()))
           .stream().sorted(Comparator.<LivingEntity,Boolean>comparing(e->!marked.test(c.owner,e)).thenComparingDouble(e->e.position().distanceToSqr(c.center))).limit(24).toList();
     }
     private static void sfx(ServerLevel l,Vec3 v,int i,float volume){l.playSound(null,v.x,v.y,v.z,SFX[i],SoundSource.PLAYERS,volume,1f);}
@@ -149,19 +148,19 @@ public final class Artemis98Moonfall {
                 Vec3 toward=c.center.subtract(c.moon).normalize();
                 Vec3 a=c.compact?c.moon:c.moon.add(toward.scale((c.full?7.5:6.5)+.25));
                 Vec3 b=a.lerp(c.center,.48).add(.2,.35,0),d=c.center;
-                addShot(l,c,t,2,19,a,b,d,true);sfx(l,c.moon,2,.80f);
+                addShot(l,c,t,2,19,a,b,d,true,null);sfx(l,c.moon,2,.80f);
             }
             for(var it=c.shots.iterator();it.hasNext();){
                 Shot shot=it.next();int age=t-shot.born-shot.delay;if(age<0)continue;
                 if(age>shot.duration){it.remove();continue;}
+                if(!shot.finale&&age>0)guide(l,c,shot,age);
                 Vec3 next=shot.at(Math.clamp(age/(double)shot.duration,0,1));
                 if(!loaded(l,shot.previous,next)){packet(l,c,5,shot.id,shot.previous,shot.previous,shot.previous,0,1);it.remove();continue;}
                 Vec3 old=shot.previous;shot.previous=next;
                 HitResult block=clip(l,p,old,next);Vec3 hitEnd=block.getType()==HitResult.Type.BLOCK?block.getLocation():next;
                 if(!shot.finale&&old.distanceToSqr(hitEnd)>.00001){
                     double inflate=c.full?.35:.25;
-                    var area=new AABB(old,hitEnd).inflate(inflate);
-                    var hit=ProjectileUtil.getEntityHitResult(p,old,hitEnd,area,e->e instanceof LivingEntity le&&hostile(p,le)&&le.isPickable(),old.distanceToSqr(hitEnd));
+                    var hit=ArtemisTargets.sweep(l,p,old,hitEnd,inflate,tgt->true);
                     if(hit!=null&&hit.getEntity() instanceof LivingEntity e){strike(l,c,e);impact(l,c,shot,hit.getLocation());it.remove();continue;}
                 }
                 if(block.getType()==HitResult.Type.BLOCK||age==shot.duration){
@@ -204,14 +203,34 @@ public final class Artemis98Moonfall {
                 b=a.lerp(end,.52).add(Math.cos(angle+.8)*.7,.12,Math.sin(angle+.8)*.7);
             }
             if(!loaded(l,a,end))continue;
-            addShot(l,c,tick,2+i%4,Math.min(18,10+i%4*2),a,b,end,false);
+            addShot(l,c,tick,2+i%4,Math.min(18,10+i%4*2),a,b,end,false,target);
         }
         sfx(l,c.moon,2,.65f);countEvent("volley");
     }
-    private static void addShot(ServerLevel l,Cast c,int t,int delay,int duration,Vec3 a,Vec3 b,Vec3 end,boolean finale){
+    private static void addShot(ServerLevel l,Cast c,int t,int delay,int duration,Vec3 a,Vec3 b,Vec3 end,boolean finale,LivingEntity target){
         if(c.shotId>=32||c.shots.size()>=24)return;
-        Shot shot=new Shot(++c.shotId,t,delay,duration,a,b,end,finale);c.shots.add(shot);
+        Shot shot=new Shot(++c.shotId,t,delay,duration,a,b,end,finale);shot.target=target==null?null:target.getUUID();c.shots.add(shot);
         packet(l,c,finale?6:1,shot.id,a,b,end,delay,duration);countEvent(finale?"final.arrow":"arrow");
+    }
+    /** Live homing follows moving mobs while retaining the original arc at its current point.
+     * Updating Bezier control by -delta*t/(2*(1-t)) exactly preserves the previous position.
+     * Every actual flight segment remains solid-block clipped. */
+    private static void guide(ServerLevel l,Cast c,Shot shot,int age){
+        LivingEntity target=shot.target==null?null:(l.getEntity(shot.target) instanceof LivingEntity t?t:null);
+        if(!ArtemisTargets.canLock(c.owner,target)||target.position().distanceToSqr(c.center)>c.radius*c.radius||!clear(l,c.owner,shot.previous,ArtemisTargets.aim(target))){
+            target=prey(l,c).stream().filter(t->clear(l,c.owner,shot.previous,ArtemisTargets.aim(t))).min(Comparator.comparingDouble(t->t.distanceToSqr(shot.previous))).orElse(null);
+            if(target==null){shot.target=null;return;}
+            shot.target=target.getUUID();countEvent("homing.lock");
+        }
+        Vec3 end=ArtemisTargets.aim(target);Vec3 delta=end.subtract(shot.c);
+        if(delta.lengthSqr()<.0144)return;
+        double t=Math.clamp((age-1)/(double)shot.duration,0,.95);
+        Vec3 move=delta.lengthSqr()>25?delta.normalize().scale(5):delta;
+        shot.b=shot.b.subtract(move.scale(t/(2*(1-t))));shot.c=shot.c.add(move);
+        if(age%2==1||age>=shot.duration-1){
+            packet(l,c,1,shot.id,shot.a,shot.b,shot.c,shot.delay,shot.duration);
+            countEvent("homing.steer");
+        }
     }
     private static void strike(ServerLevel l,Cast c,LivingEntity e){
         if(c.damage.size()>=64&&!c.damage.containsKey(e.getUUID()))return;
@@ -228,8 +247,8 @@ public final class Artemis98Moonfall {
         // Final strike stays at warning point; a barrier intercept never shifts
         // damage to players who were outside the telegraphed zone.
         if(at.distanceToSqr(c.center)<2.0){
-            for(var e:prey(l,c))if(e.position().distanceToSqr(c.center)<=36&&clear(l,c.owner,at.add(0,.45,0),e.getEyePosition())){
-                float amount=(float)Math.min(40,3.5*BASE_BOW_DAMAGE*(c.full?1.4:1)*(marked.test(c.owner,e)?1.12:1));
+            for(var e:l.getEntitiesOfClass(LivingEntity.class,new AABB(c.center,c.center).inflate(6),t->hostile(c.owner,t)))if(e.position().distanceToSqr(c.center)<=36&&clear(l,c.owner,at.add(0,.45,0),e.getEyePosition())){
+                float amount=(float)Math.min(110,3.5*BASE_BOW_DAMAGE*(c.full?1.4:1)*(marked.test(c.owner,e)?1.12:1));
                 if(e.hurtServer(l,l.damageSources().indirectMagic(c.owner,c.owner),amount))countEvent("final.hit");
             }
         }

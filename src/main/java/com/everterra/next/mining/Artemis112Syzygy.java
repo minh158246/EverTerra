@@ -75,7 +75,7 @@ public final class Artemis112Syzygy {
  private static boolean loaded(ServerLevel l,Vec3 a,Vec3 b){int n=Math.clamp((int)Math.ceil(a.distanceTo(b)/3),1,32);for(int i=0;i<=n;i++)if(!loaded(l,a.lerp(b,i/(double)n)))return false;return true;}
  private static HitResult clip(ServerLevel l,ServerPlayer p,Vec3 a,Vec3 b){return l.clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));}
  private static boolean clear(ServerLevel l,ServerPlayer p,Vec3 a,Vec3 b){return loaded(l,a,b)&&clip(l,p,a,b).getType()!=HitResult.Type.BLOCK;}
- private static boolean hostile(ServerPlayer p,LivingEntity e){return OlympianAbilities.valid(p,e)&&(e instanceof Enemy||e instanceof Player t&&p.canHarmPlayer(t));}
+ private static boolean hostile(ServerPlayer p,LivingEntity e){return ArtemisTargets.valid(p,e);}
  private static void tick(ServerLevel l){
   var map=ACTIVE.get(l);if(map==null)return;long now=l.getGameTime();
   for(var c:new ArrayList<>(map.values())){
@@ -109,13 +109,13 @@ public final class Artemis112Syzygy {
     Vec3 next=c.shot.add(c.dir.scale(SPEED));
     if(!loaded(l,c.shot,next)){impact(l,c,c.shot,null);continue;}
     HitResult block=clip(l,p,c.shot,next);Vec3 end=block.getType()==HitResult.Type.BLOCK?block.getLocation():next;
-    var hit=ProjectileUtil.getEntityHitResult(p,c.shot,end,new AABB(c.shot,end).inflate(.65),e->e instanceof LivingEntity t&&hostile(p,t)&&t.isPickable(),c.shot.distanceToSqr(end));
+    var hit=ArtemisTargets.sweep(l,p,c.shot,end,.42,t->true);
     if(hit!=null&&hit.getEntity() instanceof LivingEntity t){corridor(l,c,c.shot,hit.getLocation(),t);impact(l,c,hit.getLocation(),t);continue;}
     corridor(l,c,c.shot,end,null);
     c.distance+=c.shot.distanceTo(end);c.shot=end;
     if(block.getType()==HitResult.Type.BLOCK||c.distance>=RANGE){impact(l,c,end,null);continue;}
    }
-   if(c.impact!=null){long t=now-c.impactTime;if(t>=1&&t<DETONATION&&t%2==1)pull(l,c,t);if(t==DETONATION||t==DETONATION+16||t==DETONATION+36){wave(l,c,t==DETONATION?85:t==DETONATION+16?22:14,null);sound(l,c.impact,t==DETONATION?10:11,t==DETONATION?1.25f:.85f);send(l,c,PULSE,c.impact,c.dir,(int)t,32);counts(3);}}
+   if(c.impact!=null){long t=now-c.impactTime;if(t>=1&&t<DETONATION&&t%2==1)pull(l,c,t);if(t==DETONATION||t==DETONATION+16||t==DETONATION+36){wave(l,c,t==DETONATION?120:t==DETONATION+16?38:20,null);sound(l,c.impact,t==DETONATION?10:11,t==DETONATION?1.25f:.85f);send(l,c,PULSE,c.impact,c.dir,(int)t,32);counts(3);}}
    if(c.impact!=null&&now-c.impactTime>=AFTERMATH||age>=LIFE+30)finish(l,map,c,false);
   }
   if(map.isEmpty())ACTIVE.remove(l);
@@ -145,11 +145,11 @@ public final class Artemis112Syzygy {
   var p=c.p;for(var e:l.getEntitiesOfClass(LivingEntity.class,new AABB(a,b).inflate(outer),x->x!=direct&&hostile(p,x)&&!c.corridor.contains(x.getUUID()))){
    if(c.corridor.size()>=128)break;Vec3 near=a.add(delta.scale(Math.clamp(e.getBoundingBox().getCenter().subtract(a).dot(delta)/len,0,1)));
    double d=e.getBoundingBox().getCenter().distanceTo(near);if(d>outer||!clear(l,p,near,e.getEyePosition()))continue;
-   c.corridor.add(e.getUUID());apply(l,c,e,d<=inner?42:18);
+   c.corridor.add(e.getUUID());apply(l,c,e,d<=inner?55:24);
   }
  }
  private static void apply(ServerLevel l,Cast c,LivingEntity e,float amount){
-  float prior=c.damage.getOrDefault(e.getUUID(),0f);amount=Math.min(amount,240-prior);
+  float prior=c.damage.getOrDefault(e.getUUID(),0f);amount=Math.min(amount,360-prior);
   if(amount>0&&e.hurtServer(l,l.damageSources().indirectMagic(c.p,c.p),amount)){
    c.damage.put(e.getUUID(),prior+amount);e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,75,1,false,true));counts(4);
   }
@@ -190,7 +190,7 @@ public final class Artemis112Syzygy {
   for(var e:targets){
    if(e!=direct&&!clear(l,p,at,e.getEyePosition()))continue;
    float amount=power*zone(Math.sqrt(e.distanceToSqr(at)),r);
-   if(e==direct)amount=Math.max(120,amount);
+   if(e==direct)amount=Math.max(180,amount);
    apply(l,c,e,amount);
   }
  }

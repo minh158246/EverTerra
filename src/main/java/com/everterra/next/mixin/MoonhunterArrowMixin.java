@@ -1,7 +1,7 @@
 package com.everterra.next.mixin;
 import com.everterra.next.mining.Moonhunter96;
 import com.everterra.next.mining.Artemis100ArrowHoming;
-import com.everterra.next.mining.OlympianAbilities;
+import com.everterra.next.mining.ArtemisTargets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +24,7 @@ abstract class MoonhunterArrowMixin{
     private void everterra$moonHit(EntityHitResult hit,CallbackInfo ci){
         AbstractArrow a=(AbstractArrow)(Object)this;
         if(!(a.level() instanceof ServerLevel)||!Moonhunter96.isMoonhunter(a)||!(a.getOwner() instanceof ServerPlayer p)||!(hit.getEntity() instanceof LivingEntity target))return;
-        if(!OlympianAbilities.valid(p,target)){a.discard();ci.cancel();return;}
+        if(!ArtemisTargets.valid(p,target)){a.discard();ci.cancel();return;}
         everterra$moonBase=baseDamage;everterra$moonModified=true;
         baseDamage*=Moonhunter96.hitMultiplier(a,target);
     }

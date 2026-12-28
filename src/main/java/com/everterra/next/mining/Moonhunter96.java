@@ -13,6 +13,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.*;
@@ -21,7 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import java.util.function.Consumer;
 
-/** Legacy registry identity retained; Artemis Eternal Moonhunt. Native ammo and collision. */
+/** Legacy registry identity retained; Artemis Eternal Moonhunt. Conjured ammo; native world collision. */
 public final class Moonhunter96{
     public static Item BOW;
     public static final String ARROW_TAG="everterra_moonhunter",FOCUS_TAG="everterra_moonhunter_focus";
@@ -45,8 +49,8 @@ public final class Moonhunter96{
     public static int marks(ServerPlayer p,LivingEntity target){return Artemis98Passive.marked(p,target)?1:0;}
     public static boolean focused(ServerPlayer p,LivingEntity target,AbstractArrow a){return a.entityTags().contains(Artemis98Passive.PERFECT);}
     public static double hitMultiplier(AbstractArrow a,LivingEntity t){
-        if(!isMoonhunter(a)||!(a.getOwner() instanceof ServerPlayer p)||!OlympianAbilities.valid(p,t))return 1;
-        return Artemis98Passive.arrowMultiplier(a,p);
+        if(!isMoonhunter(a)||!(a.getOwner() instanceof ServerPlayer p)||!ArtemisTargets.valid(p,t))return 1;
+        return 2.7*Artemis98Passive.arrowMultiplier(a,p);
     }
     public static void trail(AbstractArrow a,ServerLevel l){
         if(!isMoonhunter(a)||a.tickCount%4!=0||a.tickCount>160||a.getDeltaMovement().lengthSqr()<.2)return;
@@ -56,14 +60,25 @@ public final class Moonhunter96{
     private static final ThreadLocal<Draw> DRAW=new ThreadLocal<>();
     private static final class LunarBow extends BowItem{
         LunarBow(Properties props){super(props);}
+        @Override public InteractionResult use(Level l,Player p,InteractionHand hand){
+            p.startUsingItem(hand);return InteractionResult.CONSUME;
+        }
         @Override public boolean releaseUsing(ItemStack stack,Level l,LivingEntity living,int remaining){
-            if(!(living instanceof ServerPlayer p))return super.releaseUsing(stack,l,living,remaining);
+            if(!(living instanceof Player player))return false;
+            if(!(living instanceof ServerPlayer p))return BowItem.getPowerForTime(Math.max(0,getUseDuration(stack,living)-remaining))>=.1f;
             int max=getUseDuration(stack,living);
             int actual=Math.max(0,max-remaining);double factor=Artemis98Passive.drawFactor(p);
             int adjusted=(int)Math.floor(actual*factor),threshold=(int)Math.ceil(20/factor);
             boolean full=adjusted>=20,perfect=full&&actual-threshold<Artemis98Passive.window();
             DRAW.set(new Draw(full,perfect,Artemis98Passive.velocityFactor(p,perfect)));
-            try{return super.releaseUsing(stack,l,living,Math.max(0,max-adjusted));}finally{DRAW.remove();}
+            try{
+                float power=BowItem.getPowerForTime(adjusted);
+                if(power<.1f||!(l instanceof ServerLevel level))return false;
+                // The conjured arrow stack is not an inventory stack. Native shoot preserves
+                // enchantments, durability and projectile physics without ammo/create-pickup exploits.
+                shoot(level,p,p.getUsedItemHand(),stack,java.util.List.of(new ItemStack(Items.ARROW)),power*3f,.65f,full,null);
+                p.awardStat(Stats.ITEM_USED.get(this));return true;
+            }finally{DRAW.remove();}
         }
         @Override public void onUseTick(Level level,LivingEntity living,ItemStack stack,int remaining){
             super.onUseTick(level,living,stack,remaining);
@@ -76,7 +91,7 @@ public final class Moonhunter96{
         @Override protected void shootProjectile(LivingEntity shooter,Projectile projectile,int i,float power,float spread,float yaw,LivingEntity target){
             if(projectile instanceof AbstractArrow a&&shooter instanceof ServerPlayer p&&p.level() instanceof ServerLevel level){
                 Draw draw=DRAW.get();if(draw==null)draw=new Draw(power>=2.99f,false,Artemis98Passive.velocityFactor(p,false));
-                a.addTag(ARROW_TAG);Artemis98Passive.track(a,p,draw.full,draw.perfect);
+                a.pickup=AbstractArrow.Pickup.DISALLOWED;a.addTag(ARROW_TAG);Artemis98Passive.track(a,p,draw.full,draw.perfect);
                 super.shootProjectile(shooter,projectile,i,(float)(power*draw.speed),spread*.78f,yaw,target);
                 Artemis100ArrowHoming.begin(a,p,draw.perfect);
                 if(i==0){

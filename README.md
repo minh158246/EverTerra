@@ -2,10 +2,11 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 118 - Olympian Sovereigns / One-Phase Combat
+## Latest playable preview: 119 - Artemis Conjured Moonlight
 
-[Download Preview118 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core. [Preview117 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117).
+[Download Preview119 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.119). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core. [Preview118 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118).
 
+- Artemis: ammo-free conjured lunar arrows, passive and hostile mob acquisition, corrected X real collision and live R homing, stronger damage. Dedicated actual Survival and native client input tests passed, including Sodium/Better Combat/PAL/Trinkets. [Artemis mechanics and QA](tools/worldgen/ARTEMIS_AMMO_FREE_PREVIEW119.md).
 - Zeus, Poseidon and Hades: five distinct skills each, immediately available in a single phase; smoother collision-aware pursuit and articulated cast poses. Three completely redesigned original classical Greek deity silhouettes with flowing robes, distinct held implements, and independently designed lightning, water, and underworld VFX.
 - Six EverTerra Creative tabs: Weapons, Armor, Accessories & Relics, Materials & Ores, Blocks, Bosses & Rituals (102 distinct items).
 - The Preview117 temples and progression are retained. Chronos: three seed-dependent clock dials; Chaos: four physical trophies at the four deity pedestals. New worlds/fresh temple chunks still needed when upgrading from pre-117 generated temples.

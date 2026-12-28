@@ -1,4 +1,10 @@
 {
+  "itemGroup.everterra_next.weapons": "EverTerra Weapons",
+  "itemGroup.everterra_next.armor": "EverTerra Armor",
+  "itemGroup.everterra_next.accessories": "EverTerra Accessories & Relics",
+  "itemGroup.everterra_next.materials": "EverTerra Materials & Ores",
+  "itemGroup.everterra_next.blocks": "EverTerra Blocks",
+  "itemGroup.everterra_next.boss_rituals": "EverTerra Bosses & Rituals",
   "generator.everterra_next.everterra": "EverTerra (Experimental)",
   "generator.everterra_next.terrain_survey": "EverTerra (Terrain Survey, No Trees)",
   "key.everterra_next.toggle_tectonic_map": "Toggle Tectonic Map",

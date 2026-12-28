@@ -20,6 +20,9 @@ import java.util.WeakHashMap;
  * blends locomotion and cast poses continuously and uses no player renderer. */
 public final class OlympianMiniBossRenderer extends EntityRenderer<OlympianMiniBossEntity, OlympianMiniBossRenderer.State> {
     static final Identifier ATLAS=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/olympian_miniboss_atlas.png");
+    static final Identifier VFX_ATLAS=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/olympian_miniboss_atlas.png");
+    static final Identifier STORM_CLOUD=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/olympian_storm_vapor.png");
+    static final Identifier WATER_ATLAS=Identifier.fromNamespaceAndPath("everterra_next","textures/entity/olympian_water_vfx.png");
     private static final WeakHashMap<OlympianMiniBossEntity,Motion> MOTION=new WeakHashMap<>();
     public static volatile long modelFrames,effectFrames;
     public static void register(){
@@ -33,7 +36,7 @@ public final class OlympianMiniBossRenderer extends EntityRenderer<OlympianMiniB
     record Frame(OlympianMiniBossEntity.Kind kind,int phase,int attack,double tick,int windup,int active,int duration,
                  int intro,int introDuration,int transition,int hurt,int death,float yaw,double age,double stride,double speed,double bank,double lift,double effort,
                  int light,Vec3 position,Vec3 origin,Vec3 target,Vec3 direction,Vec3 source,boolean wet,Vec3 home,
-                 OlympianMiniBossModel.Pose pose){
+                 OlympianMiniBossModel.Pose pose,Vec3[] strikes){
         boolean casting(){return attack>=0&&duration>0;}
         double charge(){return casting()?ease(tick/Math.max(1,windup)):0;}
         double activeAge(){return tick-windup;}
@@ -44,19 +47,32 @@ public final class OlympianMiniBossRenderer extends EntityRenderer<OlympianMiniB
     }
     private static final class Motion {
         Vec3 last;double stamp=-1,stride,speed,bank,lift,clock,effort;
-        int key=-7,raw=-1;float yaw;
+        int key=-7,raw=-1,poseKey=-9;float yaw;
+        double poseChange=-100; OlympianMiniBossModel.Pose poseFrom;
         OlympianMiniBossModel.Pose pose;
+        int strikeSkill=-9,strikeRaw=-1;Vec3[] strikeLocks=new Vec3[0];
+        Vec3[] strikeHistory(OlympianMiniBossEntity.Kind kind,int skill,int rawAge,int windup,Vec3 target){
+            // A visual-only memory of server synchronized target snapshots.
+            // At the next lock we retain the previous impact position for
+            // the after-discharge instead of moving a completed strike.
+            if(skill!=strikeSkill||rawAge<strikeRaw){strikeSkill=skill;strikeLocks=new Vec3[(skill==0?3:skill==3?7:0)];}
+            strikeRaw=rawAge;
+            if(kind!=OlympianMiniBossEntity.Kind.ZEUS||skill!=0&&skill!=3)return new Vec3[0];
+            int active=rawAge-windup,interval=skill==0?16:12,beat=active/interval;
+            if(active>=0&&beat>=0&&beat<strikeLocks.length)strikeLocks[beat]=target;
+            return strikeLocks.clone();
+        }
         void sample(Vec3 pos,double time,float desiredYaw,boolean airborne,int atk,int rawTick){
             if(last==null||time<stamp){last=pos;stamp=time;yaw=desiredYaw;clock=Math.max(0,rawTick);key=atk;raw=rawTick;return;}
             double dt=Math.clamp(time-stamp,0,2.25);if(dt<.00001)return;
             Vec3 delta=pos.subtract(last);boolean tele=delta.lengthSqr()>16;
             double blend=1-Math.exp(-dt*.7),ds=tele?0:delta.horizontalDistance();
             speed+=(Math.clamp(ds/dt,0,.65)-speed)*blend;
-            if(!tele)stride=(stride+ds*4.2)%(Math.PI*2);
+            if(!tele)stride=(stride+ds*4.48)%(Math.PI*2);
             bank+=(Math.clamp(Mth.wrapDegrees(desiredYaw-yaw)/48.,-1,1)-bank)*blend;
             yaw=Mth.rotLerp((float)blend,yaw,desiredYaw);
             lift+=((airborne?1:0)-lift)*(1-Math.exp(-dt*.28));
-            if(atk!=key||rawTick<raw-2){clock=Math.max(0,rawTick);effort=0;}
+            if(atk!=key||rawTick<raw-2){clock=Math.max(0,rawTick);}
             else if(atk>=0)clock=Math.max(clock,Math.clamp(clock+dt+Math.clamp(rawTick-clock,-.3,.65),Math.max(0,rawTick-.65),rawTick+.98));
             else clock=0;
             raw=rawTick;key=atk;last=pos;stamp=time;
@@ -77,15 +93,23 @@ public final class OlympianMiniBossRenderer extends EntityRenderer<OlympianMiniB
         double effectiveTick=attack>=0?Math.max(m.clock,entity.attackTick()+partial*.6):0;
         int wind=entity.windupTicks(),active=entity.activeTicks(),dur=entity.attackDuration();
         double e=attack>=0?Frame.ease(effectiveTick/Math.max(1,wind))*(1-Frame.ease((effectiveTick-wind-active)/Math.max(1,dur-wind-active))):0;
-        m.effort+=(e-m.effort)*(1-Math.exp(-Math.max(dt,.01)*.85));
+        m.effort+=(e-m.effort)*(1-Math.exp(-Math.max(dt,.01)*(attack>=0?.78:.48)));
         Vec3 home=entity.home()==null?p:Vec3.atBottomCenterOf(entity.home());
+        Vec3[] strikes=m.strikeHistory(entity.getKind(),attack,entity.attackTick(),wind,t);
         Frame f=new Frame(entity.getKind(),entity.phase(),attack,effectiveTick,wind,active,dur,
             entity.introTicks(),entity.introDuration(),entity.transitionTicks(),entity.hurtTime,entity.deathTime,m.yaw,state.ageInTicks,
-            m.stride,m.speed,m.bank,m.lift,m.effort,state.lightCoords,p,o,t,d,w,entity.hasWaterSource(),home,null);
+            m.stride,m.speed,m.bank,m.lift,m.effort,state.lightCoords,p,o,t,d,w,entity.hasWaterSource(),home,null,strikes);
         OlympianMiniBossModel.Pose desired=OlympianMiniBossModel.sample(f);
-        m.pose=m.pose==null?desired:m.pose.mix(desired,1-Math.exp(-Math.max(dt,.01)*.9));
+        // A timed blend from the prior pose preserves body/weapon continuity
+        // when a cast changes, while foot planting remains distance driven.
+        int poseKey=f.intro()>0?-3:f.death()>0?-2:attack;
+        if(m.pose==null){m.pose=desired;m.poseFrom=desired;}
+        if(poseKey!=m.poseKey){m.poseKey=poseKey;m.poseChange=f.age();m.poseFrom=m.pose;}
+        double mix=Frame.ease((f.age()-m.poseChange)/(attack>=0?3.5:4.5));
+        OlympianMiniBossModel.Pose cross=m.poseFrom==null?desired:m.poseFrom.mix(desired,mix);
+        m.pose=m.pose.mix(cross,1-Math.exp(-Math.max(dt,.01)*(attack>=0?1.06:2.5)));
         state.frame=new Frame(f.kind,f.phase,f.attack,f.tick,f.windup,f.active,f.duration,f.intro,f.introDuration,f.transition,f.hurt,f.death,
-                f.yaw,f.age,f.stride,f.speed,f.bank,f.lift,f.effort,f.light,f.position,f.origin,f.target,f.direction,f.source,f.wet,f.home,m.pose);
+                f.yaw,f.age,f.stride,f.speed,f.bank,f.lift,f.effort,f.light,f.position,f.origin,f.target,f.direction,f.source,f.wet,f.home,m.pose,f.strikes);
     }
     @Override protected AABB getBoundingBoxForCulling(OlympianMiniBossEntity e,float partial){
         return super.getBoundingBoxForCulling(e,partial).inflate(e.attackIndex()>=0?46:7,35,e.attackIndex()>=0?46:7);
@@ -97,8 +121,15 @@ public final class OlympianMiniBossRenderer extends EntityRenderer<OlympianMiniB
             boolean fine=eye.lengthSqr()<1024;
             nodes.submitCustomGeometry(pose,RenderTypes.entityCutout(ATLAS),(p,v)->{OlympianMiniBossModel.draw(p,v,f,eye,fine,false);modelFrames++;});
             nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ATLAS),(p,v)->OlympianMiniBossModel.draw(p,v,f,eye,fine,true));
-            if(f.casting()||f.intro>0||f.transition>0||f.death>0)
-                nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ATLAS),(p,v)->{OlympianMiniBossEffects.draw(p,v,f,eye,fine);effectFrames++;});
+            if(f.casting()||f.intro>0||f.transition>0||f.death>0){
+                if(f.kind()==OlympianMiniBossEntity.Kind.ZEUS||f.kind()==OlympianMiniBossEntity.Kind.HADES)
+                    nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(STORM_CLOUD),(p,v)->OlympianMiniBossEffects.drawCloud(p,v,f,eye,fine));
+                if(f.kind()==OlympianMiniBossEntity.Kind.ZEUS||f.kind()==OlympianMiniBossEntity.Kind.HADES)
+                    nodes.submitCustomGeometry(pose,RenderTypes.lightning(),(p,v)->OlympianMiniBossEffects.drawElectric(p,v,f,eye,fine));
+                if(f.kind()==OlympianMiniBossEntity.Kind.POSEIDON)
+                    nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(WATER_ATLAS),(p,v)->OlympianMiniBossEffects.drawWater(p,v,f,eye,fine));
+                nodes.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(VFX_ATLAS),(p,v)->{OlympianMiniBossEffects.draw(p,v,f,eye,fine);effectFrames++;});
+            }
         }
         super.submit(s,pose,nodes,camera);
     }

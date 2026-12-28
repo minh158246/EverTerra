@@ -32,11 +32,11 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     }
     private static final Skill[][] SKILLS={
         {new Skill("Sky Verdict",1,18,46,15,95,40,54),new Skill("Thunderstep",1,10,14,15,85,26,36),
-         new Skill("Storm Crown",2,22,100,16,190,29,54),new Skill("Heavenfall",2,30,84,20,210,40,54),new Skill("Olympian Judgment",3,42,72,32,440,36,62)},
-        {new Skill("Tidal Spear",1,18,30,16,100,16,36),new Skill("Whirlpool Command",2,24,110,18,210,28,54),
-         new Skill("Earth-Shaker",1,26,34,20,135,24,52),new Skill("Abyssal Wall",2,24,70,18,180,32,54),new Skill("World Flood",3,44,130,30,480,38,64)},
+         new Skill("Storm Crown",1,22,100,16,190,29,54),new Skill("Heavenfall",1,30,84,20,210,40,54),new Skill("Olympian Judgment",1,42,72,32,440,36,62)},
+        {new Skill("Tidal Spear",1,18,30,16,100,16,36),new Skill("Whirlpool Command",1,24,110,18,210,28,54),
+         new Skill("Earth-Shaker",1,26,34,20,135,24,52),new Skill("Abyssal Wall",1,24,70,18,180,32,54),new Skill("World Flood",1,44,130,30,480,38,64)},
         {new Skill("Stygian Cleave",1,18,30,20,105,16,40),new Skill("Soul Chain",1,16,65,18,140,18,45),
-         new Skill("Underworld Gate",2,26,65,22,180,31,52),new Skill("Styx Eruption",2,24,70,20,175,28,54),new Skill("King's Sentence",3,44,108,30,460,34,64)}
+         new Skill("Underworld Gate",1,26,65,22,180,31,52),new Skill("Styx Eruption",1,24,70,20,175,28,54),new Skill("King's Sentence",1,44,108,30,460,34,64)}
     };
     private static final EntityDataAccessor<Integer> PHASE=intData(),ATTACK=intData(),AGE=intData(),INTRO=intData(),TRANSITION=intData(),WATER=intData();
     private static final EntityDataAccessor<BlockPos> ORIGIN=posData(),TARGET=posData(),SOURCE=posData(),HOME=posData(),AIM=posData();
@@ -50,7 +50,11 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     private UUID locked;
     private boolean configured,debug=true,settled,damaging;
     private DamageSource pendingDeath;
-    private int absence,rest=10,repath,healBudget,confirmedHits;
+    private int absence,rest=10,healBudget,confirmedHits;
+    private int routeTicks,stalledTicks,prepareTicks,pendingSkill=-1,orbitSign=1,farChaseTicks;
+    private UUID pendingTarget;
+    private Vec3 steering=Vec3.ZERO,lastChasePosition;
+    private double turnStep;
     private Vec3 castDirection=new Vec3(0,0,1);
     private int last=-1, previous=-1;
 
@@ -59,12 +63,13 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     public static AttributeSupplier.Builder attributes(Kind k){return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,k.hp).add(Attributes.ARMOR,k.armor)
         .add(Attributes.ARMOR_TOUGHNESS,k.toughness).add(Attributes.KNOCKBACK_RESISTANCE,.82).add(Attributes.MOVEMENT_SPEED,k.speed).add(Attributes.FOLLOW_RANGE,k.range).add(Attributes.ATTACK_DAMAGE,k.damage);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){super.defineSynchedData(b);b.define(PHASE,1);b.define(ATTACK,-1);b.define(AGE,0);b.define(INTRO,0);b.define(TRANSITION,0);b.define(WATER,0);b.define(ORIGIN,BlockPos.ZERO);b.define(TARGET,BlockPos.ZERO);b.define(SOURCE,BlockPos.ZERO);b.define(HOME,BlockPos.ZERO);b.define(AIM,BlockPos.ZERO);}
-    public int phase(){return entityData.get(PHASE);}
+    /** All five skills belong to a single encounter phase. */
+    public int phase(){return 1;}
     public int attackIndex(){return entityData.get(ATTACK);}
     public int attackTick(){return entityData.get(AGE);}
     public int introTicks(){return entityData.get(INTRO);}
     public int introDuration(){return 52;}
-    public int transitionTicks(){return entityData.get(TRANSITION);}
+    public int transitionTicks(){return 0;}
     public BlockPos home(){return entityData.get(HOME);}
     public String title(){return getKind().title;}
     private static Vec3 point(BlockPos p){return Vec3.atBottomCenterOf(p);}
@@ -100,19 +105,121 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
         return hit.getType()!=HitResult.Type.BLOCK||hit.getLocation().distanceToSqr(b)<.14;
     }
     private boolean visible(ServerLevel l,Vec3 source,ServerPlayer p){return clear(l,source.add(0,1,0),p.position().add(0,.8,0));}
-    private static int healthPhase(float f){return f<=.25f?3:f<=.6f?2:1;}
-    private void face(Vec3 direction){float yaw=(float)Math.toDegrees(Math.atan2(-direction.x,direction.z));float delta=net.minecraft.util.Mth.wrapDegrees(yaw-getYRot());float y=getYRot()+Math.clamp(delta,-16,16);setYRot(y);setYHeadRot(y);setYBodyRot(y);}
-    private void chase(ServerLevel l,ServerPlayer p){
-        double d=distance(position(),p.position());face(flat(p.position().subtract(position())));
-        if(d>3.0&&loaded(l,p.position())&&repath--<=0){
-            repath=8;
-            getNavigation().moveTo(p,getKind()==Kind.ZEUS?1.38:1.12);
-        }else if(d<2.8)getNavigation().stop();
-        if(getKind()==Kind.ZEUS&&phase()>1&&d>7&&d<25&&tickCount%30==0&&clear(l,position().add(0,1,0),p.position().add(0,1,0))){
-            // A short supported leap, not free-flight or chunk loading.
-            Vec3 v=flat(p.position().subtract(position())).scale(.46).add(0,.45,0);setDeltaMovement(v);
+    private void face(Vec3 direction){
+        if(direction.horizontalDistanceSqr()<.0001)return;
+        double yaw=Math.toDegrees(Math.atan2(-direction.x,direction.z)),error=net.minecraft.util.Mth.wrapDegrees(yaw-getYRot());
+        double limit=switch(getKind()){case ZEUS->12.;case POSEIDON->9.;case HADES->8.;};
+        double accel=switch(getKind()){case ZEUS->3.6;case POSEIDON->2.7;case HADES->2.4;};
+        double goal=Math.clamp(error*.38,-limit,limit);
+        turnStep+=Math.clamp(goal-turnStep,-accel,accel);
+        if(Math.signum(turnStep)==Math.signum(error)&&Math.abs(turnStep)>Math.abs(error))turnStep=error;
+        if(Math.abs(error)<.10)turnStep=0;
+        float y=(float)(getYRot()+turnStep);setYRot(y);setYHeadRot(y);setYBodyRot(y);
+    }
+    private double yawError(Vec3 dir){
+        return Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dir.x,dir.z))-getYRot()));
+    }
+    private boolean loadedBody(ServerLevel l,AABB box){
+        for(double x:new double[]{box.minX,box.maxX})for(double z:new double[]{box.minZ,box.maxZ}){
+            BlockPos q=BlockPos.containing(x,box.minY,z);
+            if(!l.hasChunkAt(q)||!l.getWorldBorder().isWithinBounds(q))return false;
         }
-        if(getKind()==Kind.POSEIDON&&isInWater()&&d>4&&clear(l,position().add(0,1,0),p.position().add(0,1,0)))setDeltaMovement(getDeltaMovement().add(flat(p.position().subtract(position())).scale(.07)));
+        return true;
+    }
+    /** Direct motion on the already generated court, with acceleration and
+     * collision checks. Vanilla navigation is reserved for blocked paths. */
+    private boolean drive(ServerLevel l,Vec3 wish,boolean hover){
+        getNavigation().stop();routeTicks=0;
+        Kind kind=getKind();boolean stopping=wish.horizontalDistance()<.015;
+        double response=stopping?.43:switch(kind){case ZEUS->.34;case POSEIDON->.25;case HADES->.22;};
+        double maxStep=stopping?.18:switch(kind){case ZEUS->.145;case POSEIDON->.105;case HADES->.09;};
+        Vec3 change=new Vec3((wish.x-steering.x)*response,0,(wish.z-steering.z)*response);
+        if(change.horizontalDistance()>maxStep)change=change.scale(maxStep/change.horizontalDistance());
+        Vec3 next=steering.add(change);
+        double vx=next.x,vz=next.z,vy=hover?steering.y+Math.clamp((wish.y-steering.y)*.34,-.046,.046):-.085;
+        double cap=switch(kind){case ZEUS->.55;case POSEIDON->isInWater()?.46:.43;case HADES->.39;};
+        double h=Math.hypot(vx,vz);
+        if(h>cap){vx*=cap/h;vz*=cap/h;}
+        if(Math.hypot(vx,vz)<.014){vx=vz=0;}
+        if(hover)vy=Math.clamp(vy,-.18,.15);
+        Vec3 step=new Vec3(vx,vy,vz);AABB body=getBoundingBox().move(step);
+        if(!loaded(l,position().add(step))||!loadedBody(l,body)){
+            steering=Vec3.ZERO;setNoGravity(false);return false;
+        }
+        // Never walk into a drop or off the arena. A shallow natural pool
+        // supports Poseidon's swimming steps; no block edits or flight tickets.
+        if(!hover&&!isInWater()&&l.noCollision(this,body.move(0,-.85,0))
+                &&l.getFluidState(BlockPos.containing(position().add(step))).isEmpty()){
+            steering=Vec3.ZERO;setNoGravity(false);return false;
+        }
+        setNoGravity(hover);Vec3 before=position();move(MoverType.SELF,step);
+        Vec3 actual=position().subtract(before);
+        steering=new Vec3(actual.x,hover?actual.y:0,actual.z);
+        // Direct displacement is the movement for this tick, not an additional
+        // impulse for travel() to apply a second time on the following tick.
+        Vec3 impulse=getDeltaMovement();
+        setDeltaMovement(0,hover?0:Math.clamp(impulse.y,-.2,.2),0);
+        if(hover&&wish.y<=0&&getY()<=home().getY()+.06){setNoGravity(false);steering=new Vec3(steering.x,0,steering.z);}
+        return actual.horizontalDistanceSqr()>.00015;
+    }
+    private boolean hovering(){return getKind()==Kind.ZEUS&&getY()>home().getY()+.12&&getY()<home().getY()+2.3;}
+    private void brake(ServerLevel l){
+        boolean hover=hovering();
+        double land=hover?Math.clamp((home().getY()-getY())*.22,-.16,0):0;
+        drive(l,new Vec3(0,land,0),hover);
+    }
+    private boolean routeAround(ServerLevel l,Vec3 direction,double distance){
+        double reach=Math.min(13,distance);
+        for(int angle:new int[]{0,orbitSign*38,-orbitSign*38,75,-75}){
+            Vec3 q=position().add(BossGeometry.rotate(direction,angle).scale(reach));
+            for(int dy:new int[]{0,1,-1,2,-2}){
+                Vec3 dest=q.add(0,dy,0);AABB body=getBoundingBox().move(dest.subtract(position()));
+                if(!loaded(l,dest)||!loadedBody(l,body)||!l.noCollision(this,body))continue;
+                BlockPos floor=BlockPos.containing(dest).below();
+                if(!l.hasChunkAt(floor)||l.getBlockState(floor).getCollisionShape(l,floor).isEmpty())continue;
+                boolean loaded=true;for(int step=0;step<=5;step++)if(!l.hasChunkAt(BlockPos.containing(position().lerp(dest,step/5.)))){loaded=false;break;}
+                if(!loaded)continue;
+                var follow=getAttribute(Attributes.FOLLOW_RANGE);double old=follow.getBaseValue();
+                boolean routed;try{follow.setBaseValue(22);routed=getNavigation().moveTo(dest.x,dest.y,dest.z,1.25);}finally{follow.setBaseValue(old);}
+                if(routed){routeTicks=27;steering=Vec3.ZERO;setNoGravity(false);return true;}
+            }
+        }return false;
+    }
+    private void chase(ServerLevel l,ServerPlayer p){
+        double d=distance(position(),p.position());Vec3 dir=flat(p.position().subtract(position()));face(dir);
+        if(farChaseTicks>0)farChaseTicks--;
+        double previousMove=lastChasePosition==null?0:distance(lastChasePosition,position());
+        if(routeTicks>0&&!getNavigation().isDone()&&d>6){
+            --routeTicks;
+            stalledTicks=previousMove>.035?0:stalledTicks+1;
+            if(stalledTicks<22){lastChasePosition=position();return;}
+            getNavigation().stop();routeTicks=0;
+        }
+        // Orient while easing acceleration; a near target gets a shallow
+        // side-step rather than constant running into the player's hitbox.
+        double stand=switch(getKind()){case ZEUS->4.4;case POSEIDON->3.8;case HADES->3.6;};
+        double cap=switch(getKind()){case ZEUS->.53;case POSEIDON->isInWater()?.45:.40;case HADES->.37;};
+        double fwd=Math.clamp((d-stand)*.10,-.095,cap);double side=(d<9?.075:.025)*orbitSign;
+        if(d<3){fwd=Math.min(fwd,0);side*=.4;}
+        if(Math.abs(yawError(dir))>65){fwd*=.5;side*=.6;}
+        // Zeus floats only briefly and low during a long clear approach,
+        // then settles to the real floor before every planted cast.
+        boolean ahead=getKind()==Kind.ZEUS&&d>11&&d<30&&Math.abs(p.getY()-home().getY())<3
+            &&tickCount%75<37&&visible(l,position(),p);
+        boolean hover=ahead||hovering();double lift=hover?Math.clamp((home().getY()+(ahead?.90:0)-getY())*.20,-.16,.14):0;
+        Vec3 wish=dir.scale(fwd).add(perp(dir).scale(side)).add(0,lift,0);
+        boolean moved=drive(l,wish,hover);
+        if(!moved&&wish.horizontalDistance()>.07){
+            // A bounded strafe before expensive navigation; do not teleport
+            // or repeatedly shove into the same column.
+            stalledTicks=Math.min(100,stalledTicks+1);
+            if(stalledTicks>=5){
+                orbitSign=-orbitSign;
+                if(tickCount%7==0&&d>6)routeAround(l,dir,d);
+                else if(tickCount%4==0)drive(l,perp(dir).scale(.23*orbitSign),hover);
+            }
+        }else stalledTicks=0;
+        lastChasePosition=position();
     }
     private List<ServerPlayer> players(ServerLevel l){
         List<ServerPlayer> nearby=new ArrayList<>(l.getPlayers(this::eligible,16));
@@ -122,13 +229,37 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
         return nearby.stream().filter(p->participants.contains(p.getUUID())).toList();
     }
     private ServerPlayer selectTarget(List<ServerPlayer> ps){return ps.stream().min(Comparator.comparingDouble(p->p.distanceToSqr(this)-Math.min(70,contribution.getOrDefault(p.getUUID(),0.0)*.1))).orElse(null);}
-    private int selectSkill(ServerPlayer p){
+    private boolean legal(ServerLevel l,ServerPlayer p,int i){
+        return i>=0&&i<5&&cooldown[i]<=0&&distance(position(),p.position())<=SKILLS[getKind().ordinal()][i].range+3
+            &&Math.abs(p.getY()-getY())<=5.0&&visible(l,position(),p);
+    }
+    private int selectSkill(ServerLevel l,ServerPlayer p){
         double d=distance(position(),p.position());
+        if(d>16&&farChaseTicks>0)return -1;
         int selected=-1;double best=Double.NEGATIVE_INFINITY;
-        for(int i=0;i<5;i++){Skill s=SKILLS[getKind().ordinal()][i];if(phase()<s.phase||cooldown[i]>0||d>s.range+3)continue;
-            double score=30-uses[i]*4-(i==last?16:0)-(i==previous?8:0)+random.nextDouble()*3+(s.phase==phase()?5:0)+(i==4?9:0);
+        for(int i=0;i<5;i++){
+            if(!legal(l,p,i))continue;
+            // All are legal from full HP, including the ultimate. The
+            // longer cooldown and gentle opener bias prevent ultimate spam.
+            double score=30-uses[i]*5-(i==last?22:0)-(i==previous?10:0)+random.nextDouble()*4-(i==4?7:0);
+            if(i==4&&uses[i]==0&&Arrays.stream(uses).sum()>=4)score+=12;
             if(score>best){best=score;selected=i;}
         }return selected;
+    }
+    private void beginApproach(ServerPlayer p,int i){
+        pendingTarget=p.getUUID();pendingSkill=i;prepareTicks=0;
+    }
+    private void resetApproach(){pendingSkill=-1;pendingTarget=null;prepareTicks=0;}
+    private boolean prepare(ServerLevel l,List<ServerPlayer> ps){
+        if(pendingSkill<0)return false;
+        ServerPlayer p=null;for(var q:ps)if(q.getUUID().equals(pendingTarget)){p=q;break;}
+        if(p==null||!legal(l,p,pendingSkill)){resetApproach();return false;}
+        Vec3 aim=flat(p.position().subtract(position()));face(aim);brake(l);prepareTicks++;
+        if(prepareTicks>=10||steering.horizontalDistance()<.047&&!hovering()&&yawError(aim)<13){
+            int chosen=pendingSkill;resetApproach();previous=last;last=chosen;
+            begin(l,p,chosen);
+        }
+        return true;
     }
     private void cue(ServerLevel l,Vec3 p,String name,float volume,float pitch){
         if(!loaded(l,p))return;SoundEvent s=OlympianMiniBosses.cue(getKind(),name);if(s!=null)l.playSound(null,p.x,p.y,p.z,s,SoundSource.HOSTILE,volume,pitch);
@@ -154,15 +285,16 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     private float waterScale(){return hasWaterSource()?1f:.65f;}
     private void begin(ServerLevel l,ServerPlayer p,int i){
         Skill s=SKILLS[getKind().ordinal()][i];locked=p.getUUID();
+        if(distance(position(),p.position())>16)farChaseTicks=30;
         // The stored origin is the attack reference, not the moving body.
         entityData.set(ORIGIN,blockPosition());markTarget(p.position());entityData.set(AIM,BlockPos.containing(p.position()));castDirection=attackDirection();
         if(getKind()==Kind.POSEIDON)waterSearch(l,position());
         entityData.set(ATTACK,i);entityData.set(AGE,0);totalDamage.clear();healBudget=25;uses[i]++;cooldown[i]=s.cooldown;
-        getNavigation().stop();face(castDirection);
+        getNavigation().stop();routeTicks=0;face(castDirection);
         cue(l,position(),i+".charge",1.35f,1f);
         for(var q:players(l))q.sendOverlayMessage(Component.literal(title()+" | "+s.name));
     }
-    private void cancel(){entityData.set(ATTACK,-1);entityData.set(AGE,0);entityData.set(WATER,0);totalDamage.clear();locked=null;getNavigation().stop();setNoGravity(false);}
+    private void cancel(){resetApproach();entityData.set(ATTACK,-1);entityData.set(AGE,0);entityData.set(WATER,0);totalDamage.clear();locked=null;getNavigation().stop();setNoGravity(false);}
     private void push(ServerLevel l,ServerPlayer p,Vec3 v){Vec3 q=p.position().add(v);if(loaded(l,q)&&clear(l,p.position().add(0,.8,0),q.add(0,.8,0)))p.push(v.x,Math.clamp(v.y,-.22,.45),v.z);}
     private boolean hit(ServerLevel l,ServerPlayer p,Vec3 source,float amount){
         if(!eligible(p)||skill()==null||Math.abs(p.getY()-source.y)>5.5||!visible(l,source,p))return false;
@@ -191,7 +323,7 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
         for(int dy:new int[]{0,1,-1,2,-2}){Vec3 p=desired.add(0,dy,0);if(!loaded(l,p)||!l.hasChunkAt(BlockPos.containing(p).below())||l.getBlockState(BlockPos.containing(p).below()).isAir()||!l.getFluidState(BlockPos.containing(p)).isEmpty())continue;
             AABB box=getBoundingBox().move(p.subtract(position()));if(!l.hasChunkAt(BlockPos.containing(box.minX,box.minY,box.minZ))||!l.hasChunkAt(BlockPos.containing(box.maxX,box.minY,box.maxZ))||!l.noCollision(this,box))continue;
             if(clear(l,position().add(0,1,0),p.add(0,1,0))){best=p;break;}
-        }if(best==null)return false;setPos(best);setDeltaMovement(Vec3.ZERO);return true;
+        }if(best==null)return false;setPos(best);setDeltaMovement(Vec3.ZERO);steering=Vec3.ZERO;setNoGravity(false);return true;
     }
     private ServerPlayer lockedTarget(List<ServerPlayer> ps){for(var p:ps)if(p.getUUID().equals(locked))return p;return null;}
 
@@ -283,24 +415,36 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     }
     private void abandon(){if(settled)return;settled=true;cancel();bar.removeAllPlayers();if(!debug)OlympianMiniBosses.ENCOUNTER_END.accept(this,false);discard();}
     @Override public void tick(){
+        if(level() instanceof ServerLevel&&configured&&routeTicks<=0){
+            Vec3 v=getDeltaMovement();double h=v.horizontalDistance(),cap=skill()!=null?.08:.12;
+            if(h>cap)setDeltaMovement(v.x*cap/h,Math.clamp(v.y,-.25,.22),v.z*cap/h);
+        }
         super.tick();if(!(level() instanceof ServerLevel l)||!isAlive())return;
         if(settled){discard();return;}if(!configured){configure(blockPosition(),true);}
         if(!debug&&!OlympianMiniBosses.VALID.test(this)){settled=true;cancel();discard();return;}
         if(!within(position())){abandon();return;}
-        var ps=players(l);if(ps.isEmpty()){getNavigation().stop();if(++absence>180){abandon();return;}}else absence=0;
+        var ps=players(l);if(ps.isEmpty()){if(++absence>180){abandon();return;}}else absence=0;
         bar.setColor(switch(getKind()){case ZEUS->BossEvent.BossBarColor.YELLOW;case POSEIDON->BossEvent.BossBarColor.BLUE;case HADES->BossEvent.BossBarColor.PURPLE;});
-        bar.setProgress(Math.clamp(getHealth()/getMaxHealth(),0,1));bar.setName(Component.literal(title()+" | "+(introTicks()>0?"Awakening":"Phase "+phase())));
-        if(introTicks()>0){getNavigation().stop();if(introTicks()==introDuration())cue(l,position(),"awaken",1.65f,1);if(introTicks()%8==0)fx(l,position(),16,.7);entityData.set(INTRO,introTicks()-1);return;}
+        bar.setProgress(Math.clamp(getHealth()/getMaxHealth(),0,1));bar.setName(Component.literal(title()+(introTicks()>0?" | Awakening":"")));
+        if(introTicks()>0){brake(l);if(introTicks()==introDuration())cue(l,position(),"awaken",1.65f,1);if(introTicks()%8==0)fx(l,position(),16,.7);entityData.set(INTRO,introTicks()-1);return;}
         for(int j=0;j<5;j++)if(cooldown[j]>0)cooldown[j]--;
-        int hphase=healthPhase(getHealth()/getMaxHealth());
-        if(hphase>phase()){cancel();entityData.set(PHASE,hphase);entityData.set(TRANSITION,27);cue(l,position(),"phase",1.65f,1);rest=12;}
-        if(transitionTicks()>0){getNavigation().stop();entityData.set(TRANSITION,transitionTicks()-1);return;}
-        if(ps.isEmpty()){cancel();return;}
-        Skill s=skill();if(s!=null){getNavigation().stop();int age=attackTick();if(age<s.windup)face(castDirection);active(l,ps,s,age);if(age+1>=s.duration()){cancel();rest=phase()==3?7:12;}else entityData.set(AGE,age+1);return;}
-        ServerPlayer target=selectTarget(ps);if(target==null)return;
+        if(ps.isEmpty()){if(skill()!=null||pendingSkill>=0)cancel();brake(l);return;}
+        Skill s=skill();
+        if(s!=null){
+            int age=attackTick();if(age<s.windup)face(castDirection);
+            // Brake instead of freezing instantly; once planted, preserve
+            // cast origin and timing through active/recovery windows.
+            brake(l);active(l,ps,s,age);
+            if(age+1>=s.duration()){boolean ultimate=attackIndex()==4;cancel();rest=ultimate?23:12;}
+            else entityData.set(AGE,age+1);return;
+        }
+        if(prepare(l,ps))return;
+        ServerPlayer target=selectTarget(ps);if(target==null){brake(l);return;}
         if(rest>0){rest--;chase(l,target);return;}
-        int chosen=selectSkill(target);if(chosen>=0){previous=last;last=chosen;begin(l,target,chosen);return;}
+        int chosen=selectSkill(l,target);
+        if(chosen>=0){beginApproach(target,chosen);prepare(l,ps);return;}
         if(distance(target.position(),position())<3.2&&tickCount%24==0&&visible(l,position(),target)){
+            brake(l);face(flat(target.position().subtract(position())));
             if(target.hurtServer(l,l.damageSources().mobAttack(this),getKind().damage))push(l,target,flat(target.position().subtract(position())).scale(.24).add(0,.12,0));
             swing(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.component.SwingAnimation.DEFAULT);rest=9;
         }else chase(l,target);
@@ -325,7 +469,7 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
         }
     }
     public boolean debugCast(ServerPlayer player,int i){if(!debug||i<0||i>=5||!(level() instanceof ServerLevel l))return false;cancel();entityData.set(INTRO,0);entityData.set(TRANSITION,0);begin(l,player,i);return true;}
-    public void debugPhase(int p){if(!debug)return;int n=Math.clamp(p,1,3);cancel();entityData.set(INTRO,0);entityData.set(TRANSITION,0);entityData.set(PHASE,n);setHealth(getMaxHealth()*(n==1?1:n==2?.59f:.24f));}
+    public void debugPhase(int p){if(!debug)return;int n=Math.clamp(p,1,3);cancel();entityData.set(INTRO,0);entityData.set(TRANSITION,0);entityData.set(PHASE,1);setHealth(getMaxHealth()*(n==1?1:n==2?.59f:.24f));}
     @Override protected void addAdditionalSaveData(ValueOutput o){
         super.addAdditionalSaveData(o);o.putBoolean("Configured",configured);o.putBoolean("Debug",debug);o.putBoolean("Settled",settled);o.putInt("HomeX",home().getX());o.putInt("HomeY",home().getY());o.putInt("HomeZ",home().getZ());o.putInt("Phase",phase());o.putInt("Intro",introTicks());
         StringJoiner p=new StringJoiner(",");participants.forEach(id->p.add(id.toString()));o.putString("Participants",p.toString());
@@ -334,7 +478,7 @@ public final class OlympianMiniBossEntity extends PathfinderMob {
     @Override protected void readAdditionalSaveData(ValueInput v){
         super.readAdditionalSaveData(v);configured=v.getBooleanOr("Configured",false);debug=v.getBooleanOr("Debug",true);settled=v.getBooleanOr("Settled",false);
         entityData.set(HOME,new BlockPos(v.getIntOr("HomeX",getBlockX()),v.getIntOr("HomeY",getBlockY()),v.getIntOr("HomeZ",getBlockZ())));
-        entityData.set(PHASE,Math.clamp(v.getIntOr("Phase",1),1,3));entityData.set(INTRO,Math.clamp(v.getIntOr("Intro",0),0,introDuration()));
+        entityData.set(PHASE,1);entityData.set(INTRO,Math.clamp(v.getIntOr("Intro",0),0,introDuration()));
         participants.clear();contribution.clear();for(String t:v.getStringOr("Participants","").split(","))try{participants.add(UUID.fromString(t));}catch(IllegalArgumentException ignored){}
         for(String t:v.getStringOr("Contribution","").split(",")){String[] p=t.split("=");if(p.length==2)try{double d=Double.parseDouble(p[1]);if(Double.isFinite(d)&&d>0)contribution.put(UUID.fromString(p[0]),Math.min(d,getMaxHealth()));}catch(IllegalArgumentException ignored){}}
         cancel();rest=20;

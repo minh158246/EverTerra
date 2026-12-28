@@ -2,16 +2,14 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 117 - Olympian Trials / Fourfold Rite
+## Latest playable preview: 118 - Olympian Sovereigns / One-Phase Combat
 
-[Download Preview117 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core.
+[Download Preview118 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core. [Preview117 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117).
 
-**Use a new world or fresh temple chunks.** Back up existing saves; old generated temples are not automatically converted. [Preview116 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.116).
-
-- Zeus, Poseidon and Hades mini-bosses with 5 distinct abilities and 3 phases each, separate courts and guaranteed victory trophies. Hades Sanctum: `/locate structure everterra_next:hades_sanctum`.
-- Chronos: three seed- and site-dependent clock dials (27 possibilities), clues, hourglass ritual. Chaos: four physical trophies attune four deity pedestals; Ananke replaced by Chronos. Rift convergence summons Chaos; abandon refunds offerings.
-- Native client verified Zeus and Poseidon 5/5 natural attacks and rendered Hades awakening/phase1 before native JVM crash. Dedicated-server test using same matching modules verified all four actual victories, Hades 5/5, randomized clock puzzle, Chaos actual four-offering summon and refund. Accelerated functional QA, not normal survival balancing. Used existing test-only lightweight statue collision.
-- [Mechanics and QA](tools/worldgen/OLYMPIAN_RITES_PREVIEW117.md), [modular distribution](tools/modules/README.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md). High-sky terrain research is not implemented here.
+- Zeus, Poseidon and Hades: five distinct skills each, immediately available in a single phase; smoother collision-aware pursuit and articulated cast poses. Three completely redesigned original classical Greek deity silhouettes with flowing robes, distinct held implements, and independently designed lightning, water, and underworld VFX.
+- Six EverTerra Creative tabs: Weapons, Armor, Accessories & Relics, Materials & Ores, Blocks, Bosses & Rituals (102 distinct items).
+- The Preview117 temples and progression are retained. Chronos: three seed-dependent clock dials; Chaos: four physical trophies at the four deity pedestals. New worlds/fresh temple chunks still needed when upgrading from pre-117 generated temples.
+- [Mechanics and QA](tools/worldgen/OLYMPIAN_MOTION_PREVIEW118.md), [modular distribution](tools/modules/README.md). [Previous progression details](tools/worldgen/OLYMPIAN_RITES_PREVIEW117.md).
 
 ## Development workflow
 - Keep changes in the local project; commit each meaningful, verified build/test milestone.

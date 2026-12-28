@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','region115','olympian117','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
+    [Parameter(Mandatory)][ValidateSet('default','packs','both','renderer-control','new-defaults','planet','planet-smoke','relief-review','wall','rivers','terrain-survey','coastal-forks','freshwater-scheduler','whirlpool','whirlpool-deep','swell','swell-boat','swell-entities','marine','nephrite','jade-crafting','stormvein','stormvein-density','showcase-items','relic-models','relic-motion','lightning','relic-buffs','trinket-slots','kunlun','kunlun-audit','kunlun-storm','penglai','penglai-content','regional-relics','penglai-relic-models','penglai-ao-journey','mythic-frontier','region115','olympian117','olympian117-film','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual','basin','basin-survey','basin-baseline')][string]$Profile,
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Run,
     [ValidateSet('default','vulkan','opengl')][string]$Backend = 'default',
     [switch]$LimitStartup,
@@ -76,7 +76,7 @@ if ($BossArenaReplay) {
     $names=if($BossTemplePlaytest){@("ArenaCronus","ArenaChaos")}else{@("ArenaFilm")}
     foreach($n in $names){
         Copy-Item -LiteralPath $source -Destination "$dir/saves/$n" -Recurse
-        if($n -eq "ArenaChaos"){$x=-6371;$y=145;$z=5831}else{$x=-5601;$y=165;$z=5831}
+        if($Profile -eq 'olympian117-film'){$x=-54684;$y=265;$z=-5418}elseif($n -eq "ArenaChaos"){$x=-6371;$y=145;$z=5831}else{$x=-5601;$y=165;$z=5831}
         & python "$PSScriptRoot/patch-test-spawn.py" "$dir/saves/$n/level.dat" $x $y $z
         if($LASTEXITCODE -ne 0){throw "Isolated spawn patch failed"}
     }
@@ -121,6 +121,7 @@ if ($BossCreativeRitual) { $testSource = "$PSScriptRoot/olympus-boss-creative/Al
 if ($Profile -eq 'mythic-frontier') { $testSource = "$PSScriptRoot/mythic-frontier/AlphaClientTest.java" }
 if ($Profile -eq 'region115') { $testSource = "$PSScriptRoot/region115/AlphaClientTest.java" }
 if ($Profile -eq 'olympian117') { $testSource = "$PSScriptRoot/olympian117/AlphaClientTest.java" }
+if ($Profile -eq 'olympian117-film') { $testSource = "$PSScriptRoot/olympian117-film/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-ao-journey') { $testSource = "$PSScriptRoot/penglai-ao-journey/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-relic-models') { $testSource = "$PSScriptRoot/penglai-relic-models/AlphaClientTest.java" }
 if ($Profile -eq 'penglai-content') { $testSource = "$PSScriptRoot/penglai-content/AlphaClientTest.java" }
@@ -137,7 +138,7 @@ if ($Profile -eq 'relic-models') { $testSource = "$PSScriptRoot/relic-models/Alp
 if ($Profile -eq 'relic-motion') { $testSource = "$PSScriptRoot/relic-motion/AlphaClientTest.java" }
 if ($Profile -like 'basin*') { $testSource = "$PSScriptRoot/basin/AlphaClientTest.java" }
 $compileClasspath = $launch.classpath
-if ($Profile -in @('region115','olympian117','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
+if ($Profile -in @('region115','olympian117','olympian117-film','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes') -or $OceanSurfaceSquareAudit) { $compileClasspath = (Resolve-Path -LiteralPath $EverTerraJar).Path + ';' + $compileClasspath }
 if ($Profile -in @('olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 if ($Profile -in @('jade-crafting','stormvein','stormvein-density','showcase-items','lightning','relic-buffs','trinket-slots','regional-relics')) { $compileClasspath += ';' + (Join-Path $root 'build/preview28-test-deps/trinkets-4.2.1+26.3.jar') }
 @('-cp', $compileClasspath, '-d', "$dir/test-classes", $testSource) |
@@ -216,7 +217,7 @@ $arguments += @('-cp', $deps, $launch.main) + @($launch.args) + @(
 if ($Backend -ne 'default') { $arguments += @('--graphicsBackend', $Backend) }
 $arguments | ForEach-Object { & $quote $_ } | Set-Content -LiteralPath "$dir/client.args" -Encoding utf8NoBOM
 $process = Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
-$timeoutMs=if ($Profile -in @('region115','olympian117','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
+$timeoutMs=if ($Profile -eq 'olympian117-film') { 2100000 } elseif ($Profile -in @('region115','olympian117','olympian117-film','olympus','olympian-weapons','legendary94','olympian96','olympian97','artemis98','artemis100-homing','armor98-athena-ares','armor98-forge-hermes','olympus-bosses','olympus-boss-ritual')) { 1200000 } else { 600000 }; if (!$process.WaitForExit($timeoutMs)) {
     $process.Kill()
     throw "Client exceeded configured test timeout. See $dir/logs/latest.log"
 }

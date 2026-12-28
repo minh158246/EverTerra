@@ -1,3 +1,7 @@
+# Preview118 checkpoint
+
+Classical Olympian Sovereigns: reference-driven robes and silhouettes, five skills each in one phase, motion/pose smoothing, distinct VFX, six Creative tabs with 102 items. Exact release path: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118. Server QA six compiled classes byte-identical to release; native film runs at real generated temples, 20 FPS sampled by simulation tick. See tools/worldgen/OLYMPIAN_MOTION_PREVIEW118.md and release QA.txt. Preview117 retained for rollback. Mythology progression and world generation unchanged from 117. No normal-gear solo balance guarantee; client film without Sodium. User prefers full-length draped Greek statues, not bulky muscle armor.
+
 # Preview117 checkpoint
 
 Exact four module release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.117. See tools/worldgen/OLYMPIAN_RITES_PREVIEW117.md and release QA.txt. Three minibosses, randomized Chronos clocks, fourfold Chaos offering. Native Zeus/Poseidon all five attacks, Hades native phase1; all progression including Hades five attacks verified on dedicated server. New world/fresh temple chunks. Preserve Preview116 rollback.

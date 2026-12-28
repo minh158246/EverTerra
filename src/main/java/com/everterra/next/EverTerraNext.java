@@ -131,6 +131,7 @@ public class EverTerraNext implements ModInitializer {
         PopulationScale.register();
         SimulationScheduler.register();
         WorldSystem.register();
+        EverTerraCreativeTabs.register();
         LOGGER.info("Modules: world={}, ocean_weather={}, mythology={}", ModuleRuntime.world(), ModuleRuntime.ocean(), ModuleRuntime.mythology());
         LOGGER.info("EverTerra Next initialized.");
     }

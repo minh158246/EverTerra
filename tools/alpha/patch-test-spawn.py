@@ -2,7 +2,7 @@
 import gzip,struct,sys
 from pathlib import Path
 p=Path(sys.argv[1]).resolve()
-if p.name!="level.dat" or p.parent.name not in ("ArenaCronus","ArenaChaos","ArenaFilm") or "build" not in p.parts or not any(part.startswith("alpha-client-olympus-bosses-") for part in p.parts):
+if p.name!="level.dat" or p.parent.name not in ("ArenaCronus","ArenaChaos","ArenaFilm") or "build" not in p.parts or not any(part.startswith(("alpha-client-olympus-bosses-", "alpha-client-olympian117-film-")) for part in p.parts):
     raise SystemExit("refusing non-isolated replay")
 a=bytearray(gzip.decompress(p.read_bytes()));i=0;found=[]
 def byte():

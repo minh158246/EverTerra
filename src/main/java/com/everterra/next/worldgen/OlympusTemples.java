@@ -63,11 +63,18 @@ public final class OlympusTemples {
             }
         list.sort(Comparator.comparingLong(Cell::d));
         for(var c:list){if(c.d>=best)break;
-            for(var s:m.sites(c.x,c.z)){if(s.kind()!=kind)continue;
+            if(kind>=0&&m.templeKind(c.x,c.z)!=kind)continue;
+            for(var s:m.sites(c.x,c.z)){if(kind>=0&&s.kind()!=kind)continue;
                 long dx=(long)s.x()-origin.getX(),dz=(long)s.z()-origin.getZ(),d=dx*dx+dz*dz;
                 if(d<best&&l.getWorldBorder().isWithinBounds(new BlockPos(s.x(),s.y(),s.z()))){best=d;result=s;}
             }
         }return result;
+    }
+    /** Nearest distinct sacred complexes, in kind order. Each occupies a separate massif. */
+    public static List<OlympusRegion.Site> catalog(ServerLevel level,BlockPos origin,int radius){
+        var out=new ArrayList<OlympusRegion.Site>();
+        for(int kind=0;kind<IDS.length;kind++){var s=nearest(level,origin,kind,radius);if(s!=null)out.add(s);}
+        return List.copyOf(out);
     }
     private static List<Hall> halls(OlympusRegion.Site s){
         if(s.kind()>=5)return List.of();

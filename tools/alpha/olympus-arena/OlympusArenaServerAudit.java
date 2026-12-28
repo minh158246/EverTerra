@@ -115,7 +115,7 @@ public final class OlympusArenaServerAudit implements DedicatedServerModInitiali
         ServerLifecycleEvents.SERVER_STARTED.register(s->{try{
             var l=s.overworld();var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);
             check(main!=null,"Olympus locator");
-            var sites=OlympusRegion.model(l).sites(Math.floorDiv(main.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(main.z(),OlympusRegion.REGION_SPACING));
+            var sites=OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);
             check(sites.size()==7,"Olympus sites");
             inspect(l,sites.get(6));inspect(l,sites.get(5));
             System.out.println("ALPHA PASS olympus-boss-arenas real generated floors, vertical clearance, chests, statues, altar and movement routes");

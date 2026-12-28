@@ -33,8 +33,8 @@ public final class AlphaClientTest implements FabricClientGameTest{
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings->{settings.setName("Olympian temples and relics alpha");settings.setSeed("42");settings.setGameMode(SelectedGameMode.CREATIVE);settings.setAllowCommands(true);settings.setWorldType(settings.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,3600);server.runCommand("gamemode spectator @a");server.runCommand("time set 6000");server.runCommand("weather clear 100000");server.runCommand("difficulty peaceful");
    var sites=server.computeOnServer(s->{var l=s.overworld();check(PlanetTerrainDensity.usesOlympus(l.getChunkSource().getGenerator()),"not Olympus preset");var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(main!=null,"no pantheon found");
-    var m=OlympusRegion.model(l);var found=m.sites(Math.floorDiv(main.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(main.z(),OlympusRegion.REGION_SPACING));
-    check(found.size()==7,"expected seven temples in one province "+found);System.out.println("OLYMPUS PROVINCE PASS "+found);
+    var m=OlympusRegion.model(l);var found=OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);
+    check(found.size()==7,"expected seven distinct temple complexes "+found);System.out.println("OLYMPUS PROVINCE PASS "+found);
     for(var b:l.getChunkSource().getGenerator().getBiomeSource().possibleBiomes()){
       var id=b.unwrapKey().orElseThrow().identifier().toString();if(!id.startsWith("everterra_next:olympus_"))continue;
       String result=command(s,new BlockPos(main.x(),main.y()+2,main.z()),"locate biome "+id);check(result.contains("[")&&!result.contains("Could not find"),"biome locate failed "+id+" "+result);System.out.println("OLYMPUS BIOME LOCATE PASS "+id+" "+result);}

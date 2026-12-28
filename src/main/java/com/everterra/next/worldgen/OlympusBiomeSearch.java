@@ -27,7 +27,7 @@ public final class OlympusBiomeSearch {
             var chunk=l.getChunkSource().getChunkNow(qx>>2,qz>>2);
             return chunk==null?resolver.getNoiseBiome(qx,qy,qz):chunk.getNoiseBiome(qx,qy,qz);
         });
-        int limit=Math.max(radius,98304),span=OlympusRegion.REGION_SPACING;
+        int limit=Math.max(radius,131072),span=OlympusRegion.REGION_SPACING;
         long best=(long)limit*limit;var cells=new ArrayList<Cell>();Pair<BlockPos,Holder<Biome>> result=null;
         for(int z=Math.floorDiv(o.getZ()-limit,span);z<=Math.floorDiv(o.getZ()+limit,span);z++)
             for(int x=Math.floorDiv(o.getX()-limit,span);x<=Math.floorDiv(o.getX()+limit,span);x++){
@@ -38,6 +38,11 @@ public final class OlympusBiomeSearch {
             }
         cells.sort(Comparator.comparingLong(Cell::d));
         for(var c:cells){if(c.d>=best)break;
+            int kind=m.templeKind(c.x,c.z);
+            // Only the dedicated massif may contain its deity's unique climate.
+            if(wanted.size()==1&&((wanted.contains(OlympusRegion.Zone.STEFANI_THRONE)&&kind!=0)
+                ||(wanted.contains(OlympusRegion.Zone.CHAOS_SANCTUM)&&kind!=5)
+                ||(wanted.contains(OlympusRegion.Zone.CRONUS_CITADEL)&&kind!=6)))continue;
             for(var site:m.candidates(c.x,c.z)){
                 int x=(site[0]&~3)+2,z=(site[1]&~3)+2;
                 long dx=(long)x-o.getX(),dz=(long)z-o.getZ(),d=dx*dx+dz*dz;if(d>=best)continue;

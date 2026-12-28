@@ -85,17 +85,26 @@ public final class RegionalScaleDiagnostics {
             if(zones.size()==12&&monuments.size()==12)break;
         }
         check(zones.size()==12&&monuments.size()==12,"Frontier coverage "+seed+" zones="+zones+" monuments="+monuments);
-        List<OlympusRegion.Site> ot=List.of();int ox=0,oz=0;
-        for(var c:cells(8)){ot=o.sites(c[0],c[1]);if(ot.size()==7){ox=c[0];oz=c[1];break;}}
-        check(ot.size()==7,"Olympus requires all seven sites "+seed);
+        var catalog=new TreeMap<Integer,OlympusRegion.Site>();
+        for(var c:cells(10)){
+            if(catalog.containsKey(o.templeKind(c[0],c[1])))continue;
+            var local=o.sites(c[0],c[1]);check(local.size()<=1,"More than one temple in a massif");
+            for(var site:local)catalog.put(site.kind(),site);
+            if(catalog.size()==7)break;
+        }
+        var ot=new ArrayList<>(catalog.values());
+        check(ot.size()==7,"Olympus requires all seven scattered sites "+seed+" found="+catalog.keySet());
         double d=min(ot.stream().map(s->new Point(s.x(),s.z())).toList());
         check(d>=OlympusRegion.TEMPLE_MIN_SPACING,"Olympus minimum "+d);
         var ozones=EnumSet.noneOf(OlympusRegion.Zone.class);
-        for(var q:o.candidates(ox,oz)){
-            int x=q[0],z=q[1];var s=o.sample(x,z);if(s.zone()==null)continue;
+        for(var t:ot)for(var q:o.candidates(Math.floorDiv(t.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(t.z(),OlympusRegion.REGION_SPACING))){
+            int x=q[0],z=q[1];var sample=o.sample(x,z);if(sample.zone()==null)continue;
             double base=terrain.sample(PlanetTerrainDensity.HEIGHT,x,0,z)-63;
-            if(o.activeWeight(x,z,base)>.76)ozones.add(s.zone());
+            if(o.activeWeight(x,z,base)>.76)ozones.add(sample.zone());
         }
+        var summit=ot.getFirst();
+        int ox=Math.floorDiv(summit.x(),OlympusRegion.REGION_SPACING),oz=Math.floorDiv(summit.z(),OlympusRegion.REGION_SPACING);
+        check(o.nearbySites(summit.x(),summit.z(),4000).size()==1,"other temple near summit");
         for(var site:ot)for(int dx:new int[]{-site.rx()-12,0,site.rx()+12})for(int dz:new int[]{-site.rz()-12,0,site.rz()+12}){
             int x=site.x()+dx,z=site.z()+dz;
             double h=terrain.sample(PlanetTerrainDensity.OLYMPUS_HEIGHT,x,0,z);

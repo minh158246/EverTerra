@@ -65,7 +65,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Olympus Real Temple Ritual Showcase");s.setSeed("42");s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(preset)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,3600);
    server.runCommand("gamemode spectator @p");server.runCommand("weather clear 100000");
-   var sites=server.computeOnServer(s->{var l=s.overworld();var central=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(central!=null,"Olympus site");return OlympusRegion.model(l).sites(Math.floorDiv(central.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(central.z(),OlympusRegion.REGION_SPACING));});
+   var sites=server.computeOnServer(s->{var l=s.overworld();var central=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(central!=null,"Olympus site");return OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);});
    for(boolean chaos:new boolean[]{false,true}){
     String key=chaos?"chaos":"cronus";var at=altar(sites.get(chaos?5:6));
     server.runCommand("time set "+(chaos?13000:6000));server.runCommand("tp @p "+at.getX()+" "+(at.getY()+10)+" "+at.getZ());waitAt(c,at.getX(),at.getZ());

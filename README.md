@@ -2,17 +2,16 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 115 - Mythic Regions Expanded
+## Latest playable preview: 116 - Lone Summit / Scattered Sacred Complexes
 
-[Download Preview115 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.115). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules for the full experience (Core, World, Ocean & Weather, Mythology). Do not mix versions or use the monolithic JAR at the same time.
+[Download Preview116 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.116). Minecraft 26.3 / Fabric / Java 25. Install the four matching modules for the full experience. Never mix versions or use the monolith alongside Core.
 
-**Use a new world for the new geography.** Back up existing saves; already generated chunks are not rebuilt and newly generated chunks use different region positions. [Preview114 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.114) preserves the previous layout.
+**Use a new world for the new layout.** Back up existing saves. Already generated chunks are not rebuilt; old temple positions and new generation may differ. [Preview115 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.115) preserves the previous clustered Olympus layout.
 
-- Separate, larger Kunlun, Penglai, Olympus, Elysium, Tartarus, Avalon and Yggdrasil terrain. Tested on five seeds: all 33 named biome zones and spaced structures.
-- Olympus temple minimum center distance increased from 303 to 666 blocks; Frontier landmarks at least 512 blocks; Penglai minor landmarks at least 160 blocks and at least 240 away from sanctuaries.
-- Native Minecraft: 33 biome and 30 structure locate commands, all 30 types verified in generated terrain. Existing Artemis Lunar Lotus and other relics unchanged.
-- [World generation QA and numbers](tools/worldgen/REGIONAL_SCALE_PREVIEW115.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md).
-- Compile source via Gradle with `-Pmod_version=1.0.0-preview.115`; package using `tools/modules/package_modules.py`. Exact tested release binaries and manifest are attached to the release. See [modular distribution](tools/modules/README.md).
+- Grand Olympian Pantheon is the sole temple on its summit (floor Y260). Other six temple types occupy distinct mountain regions. Five model seeds passed, nearest temple center distances 11.5–15.4k blocks, all 33 biome zones. Native Minecraft + Sodium verified actual seven temples, chests and the two relocated Chaos/Chronos altars, six Olympus biome commands and all seven temple locate commands.
+- All other Preview115 expanded regions and Preview114 Artemis/equipment remain unchanged.
+- [Olympus spacing proof](tools/worldgen/OLYMPUS_SCATTER_PREVIEW116.md), [Three Olympian mini-boss research](tools/worldgen/OLYMPIAN_MINIBOSS_RESEARCH.md), [Nine Heavens and Yggdrasil research](tools/worldgen/NINE_HEAVENS_YGGDRASIL_RESEARCH.md). The mini-bosses and high-sky terrain are designs, not implemented in this build.
+- See [modular distribution](tools/modules/README.md). Exact tested JARs + SHA-256 and QA are attached to the release.
 
 ## Development workflow
 - Keep changes in the local project; commit each meaningful, verified build/test milestone.

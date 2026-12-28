@@ -795,7 +795,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
    if(visualsOnly){System.out.println("ALPHA PASS olympian-weapons visual refinement plus 6 recipes");return;}
    // Check the actual new natural loot, without spawning materials by commands or modifying the user's world.
    server.runCommand("gamemode spectator @a");
-   var needed=server.computeOnServer(s->{var l=s.overworld();var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(main!=null,"missing Olympus");return OlympusRegion.model(l).sites(Math.floorDiv(main.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(main.z(),OlympusRegion.REGION_SPACING));});
+   var needed=server.computeOnServer(s->{var l=s.overworld();var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(main!=null,"missing Olympus");return OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);});
    var expected=new LinkedHashMap<Integer,String[]>();expected.put(0,new String[]{"zeus_seal","hades_seal"});expected.put(2,new String[]{"poseidon_seal"});expected.put(5,new String[]{"chaos_core"});expected.put(6,new String[]{"titan_heart"});
    boolean oreSeen=false,ichorSeen=false;
    for(var site:needed){

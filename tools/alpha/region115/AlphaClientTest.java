@@ -29,6 +29,29 @@ public final class AlphaClientTest implements FabricClientGameTest {
   c.runOnClient(mc->{mc.options.renderDistance().set(6);mc.options.simulationDistance().set(4);mc.options.framerateLimit().set(40);mc.options.enableVsync().set(false);});
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings->{settings.setName("Regional scale native audit");settings.setSeed("42");settings.setGameMode(SelectedGameMode.CREATIVE);settings.setAllowCommands(true);settings.setWorldType(settings.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,3600);server.runCommand("gamemode spectator @a");server.runCommand("time set 6000");server.runCommand("weather clear 100000");server.runCommand("difficulty peaceful");
+   if(Boolean.getBoolean("everterra.region116.olympusOnly")){
+    var sites=server.computeOnServer(s->{var l=s.overworld();var a=OlympusTemples.catalog(l,BlockPos.ZERO,131072);check(a.size()==7,"seven separate temple types");return a;});
+    var cells=new HashSet<String>();double min=Double.POSITIVE_INFINITY;
+    for(int i=0;i<sites.size();i++){
+     var a=sites.get(i);String cell=Math.floorDiv(a.x(),OlympusRegion.REGION_SPACING)+","+Math.floorDiv(a.z(),OlympusRegion.REGION_SPACING);
+     check(cells.add(cell),"two temples in one massif "+cell);
+     for(int j=0;j<i;j++){var b=sites.get(j);min=Math.min(min,Math.hypot(a.x()-b.x(),a.z()-b.z()));}
+    }
+    check(min>=OlympusRegion.TEMPLE_MIN_SPACING,"temples too close "+min);
+    var main=sites.getFirst();check(main.y()==OlympusRegion.SUMMIT_FLOOR&&main.kind()==0,"summit Pantheon");
+    server.computeOnServer(s->{var l=s.overworld();var nearby=OlympusRegion.model(l).nearbySites(main.x(),main.z(),4000);check(nearby.size()==1&&nearby.getFirst().kind()==0,"other temple near summit");return true;});
+    System.out.println("OLYMPUS116 SPACING PASS seven distinct massifs min="+min+" summit="+main);
+    for(var z:OlympusRegion.Zone.values())server.computeOnServer(s->{String id="everterra_next:"+z.id;String feedback=command(s,BlockPos.ZERO,"locate biome "+id);check(feedback.contains("[")&&!feedback.contains("Could not find"),"locate failed "+id+" "+feedback);System.out.println("OLYMPUS116 BIOME "+feedback);return true;});
+    for(var site:sites){
+     server.computeOnServer(s->{String id="everterra_next:olympus_"+OlympusTemples.IDS[site.kind()];String feedback=command(s,BlockPos.ZERO,"locate structure "+id);check(feedback.contains("[")&&feedback.contains(id),"structure locate failed "+id+" "+feedback);System.out.println("OLYMPUS116 LOCATE "+feedback);return true;});
+     int x=site.x(),z=site.z(),y=site.y();server.runCommand("tp @a "+x+" "+(y+50)+" "+z+" 0 45");arrive(c,x,z);
+     server.computeOnServer(s->{var l=s.overworld();var positions=OlympusTemples.chestPositions(site);var loots=OlympusTemples.chestLoot(site);for(int i=0;i<positions.size();i++)chest(l,positions.get(i),loots.get(i));
+      if(site.kind()>=5){var pos=new BlockPos(x,y+1,z+OlympusTemples.bossArenaAltarZ(site.kind()));check(l.getBlockState(pos).is(site.kind()==5?com.everterra.next.boss.OlympusBosses.CHAOS_ALTAR:com.everterra.next.boss.OlympusBosses.CRONUS_ALTAR),"missing relocated altar "+pos);System.out.println("OLYMPUS116 ALTAR PASS "+site.kind()+" "+pos);}
+      if(site.kind()==0){var biome=l.getBiome(new BlockPos(x,y+2,z)).unwrapKey().orElseThrow().identifier();check(biome.getPath().equals("olympus_stefani_throne"),"summit biome "+biome);check(l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,x,z)>y+35,"summit roof absent");}
+      System.out.println("OLYMPUS116 ACTUAL TEMPLE "+site+" chests="+positions.size());return true;});
+    }
+    System.out.println("ALPHA PASS Olympus116 one summit Pantheon and six scattered temples, 6 biomes, 7 actual structures, both altars");return;
+   }
    if(Boolean.getBoolean("everterra.region115.penglaiOnly")){
     var discoveries=server.computeOnServer(s->{var l=s.overworld();var r=new ArrayList<PenglaiRegion.Discovery>();for(int i=0;i<5;i++){var near=PenglaiDiscoveryWorld.nearest(l,new BlockPos(0,100,0),i,65536);check(near!=null,"missing Penglai discovery "+i);r.add(near);}return r;});
     String[] names={"waygate","watchtower","way_shrine","hermitage","sunken_reliquary"};
@@ -50,9 +73,9 @@ public final class AlphaClientTest implements FabricClientGameTest {
     }
     System.out.println("ALPHA PASS region115 Penglai 5 discoverable buildings + 3 Great Ao heads and eyes");return;
    }
-   var temples=server.computeOnServer(s->{var l=s.overworld();var main=OlympusTemples.nearest(l,BlockPos.ZERO,0,131072);check(main!=null,"missing Olympus");return OlympusRegion.model(l).sites(Math.floorDiv(main.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(main.z(),OlympusRegion.REGION_SPACING));});
+   var temples=server.computeOnServer(s->{var l=s.overworld();var main=OlympusTemples.nearest(l,BlockPos.ZERO,0,131072);check(main!=null,"missing Olympus");return OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);});
    check(temples.size()==7,"Olympus site count");
-   for(int i=0;i<temples.size();i++)for(int j=0;j<i;j++){var a=temples.get(i);var b=temples.get(j);check(Math.hypot(a.x()-b.x(),a.z()-b.z())>=600,"temple gap");}
+   for(int i=0;i<temples.size();i++)for(int j=0;j<i;j++){var a=temples.get(i);var b=temples.get(j);check(Math.hypot(a.x()-b.x(),a.z()-b.z())>=OlympusRegion.TEMPLE_MIN_SPACING,"temple gap");}
    var ids=new LinkedHashSet<String>();for(var z:KunlunRegion.Zone.values())ids.add(z.id);for(var z:PenglaiRegion.Zone.values())ids.add(z.id);for(var z:MythicFrontier.Zone.values())ids.add(z.id);for(var z:OlympusRegion.Zone.values())ids.add(z.id);
    for(var id:ids)server.computeOnServer(s->{String result=command(s,new BlockPos(0,100,0),"locate biome everterra_next:"+id);check(result.contains("[")&&!result.contains("Could not find"),"biome locate failed "+id+" "+result);System.out.println("REGION115 BIOME LOCATE "+id+" "+result);return true;});
    check(ids.size()==33,"biome catalog");

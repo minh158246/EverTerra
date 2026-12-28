@@ -7,13 +7,14 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import java.util.*;
 
 /**
- * Seed-owned, compact, terrestrial massif: lower Mediterranean foothills, radial
+ * Seed-owned, dispersed sacred massifs: lower Mediterranean foothills, radial
  * incisions and carbonate pinnacles, a broad alpine bench and sacred throne.
  * Previous mythic province surfaces retain exact priority even on their margins.
  */
 public final class OlympusRegion {
     public static final int REGION_SPACING=16384;
-    public static final int TEMPLE_MIN_SPACING=600;;
+    public static final int TEMPLE_MIN_SPACING=8500;
+    public static final int SUMMIT_FLOOR=260;
     public enum Zone {
         DION_FOOTHILLS("olympus_dion_foothills"),
         MUSES_PLATEAU("olympus_muses_plateau"),
@@ -61,16 +62,24 @@ public final class OlympusRegion {
     private boolean suitable(int x,int z) {
         return base(x,z)>38 && exclusionKunlun.sample(x,z).weight()<=0 && exclusionFrontier.sample(x,z).weight()<=0;
     }
-    private List<Site> makeSites(int x,int z){
-        return List.of(new Site(0,x,232,z,57,35,0),
-                new Site(1,x-780,204,z+320,39,24,0),
-                new Site(2,x+770,192,z+340,39,24,0),
-                new Site(3,x+230,211,z-770,39,24,0),
-                new Site(4,x-240,184,z+925,39,24,0),
-                new Site(5,x-805,144,z-680,75,50,0),
-                new Site(6,x+890,164,z-680,65,42,0));
+    /** A seed cell contains one sacred complex, always. No satellites on the Pantheon summit.
+     * Independent seed-owned classification makes rare temples findable without chunk tickets. */
+    public int templeKind(int cx,int cz){
+        return new LegacyRandomSource(seed^Mth.getSeed(cx,0x53414352,cz)).nextInt(7);
     }
-    private int fit(int x,int z,double rx,double rz) {
+    private Site makeSite(int kind,int x,int z){
+        return switch(kind){
+            case 0 -> new Site(0,x,SUMMIT_FLOOR,z,57,35,0);
+            case 1 -> new Site(1,x-780,204,z+320,39,24,0);
+            case 2 -> new Site(2,x+770,192,z+340,39,24,0);
+            case 3 -> new Site(3,x+230,211,z-770,39,24,0);
+            case 4 -> new Site(4,x-240,184,z+925,39,24,0);
+            case 5 -> new Site(5,x-805,144,z-680,75,50,0);
+            case 6 -> new Site(6,x+890,164,z-680,65,42,0);
+            default -> throw new IllegalArgumentException("bad Olympus temple "+kind);
+        };
+    }
+    private int fit(int kind,int x,int z,double rx,double rz) {
         if(!suitable(x,z))return -100;
         int n=1;
         // Survey core and wider mountain margins; a mass cropped by an older realm
@@ -80,7 +89,7 @@ public final class OlympusRegion {
             if(suitable(x+(int)Math.round(rx*scale*Math.cos(a)),z+(int)Math.round(rz*scale*Math.sin(a))))n++;
         }
         // Exact temple rectangles and aprons, tested separately with a conservative buffer.
-        for(var s:makeSites(x,z)){
+        {var s=makeSite(kind,x,z);
             if(!suitable(s.x,s.z))return -100;
             for(int dz:new int[]{-s.rz-32,0,s.rz+32})
                 for(int dx:new int[]{-s.rx-32,0,s.rx+32})
@@ -96,18 +105,19 @@ public final class OlympusRegion {
             int x=cx*REGION_SPACING+REGION_SPACING/2+(int)((rng.nextDouble()-.5)*420);
             int z=cz*REGION_SPACING+REGION_SPACING/2+(int)((rng.nextDouble()-.5)*420);
             double rx=1800+rng.nextDouble()*520,rz=1620+rng.nextDouble()*450,phase=rng.nextDouble()*Math.TAU;
+            int kind=templeKind(cx,cz);
             int bx=x,bz=z,best=-101; double brx=rx,brz=rz;
             // Candidate shifts remain inside the seed cell with wide separating gaps.
             int[][] offsets={{0,0},{-2600,0},{2600,0},{0,-2600},{0,2600},
                     {-2600,-2600},{2600,-2600},{-2600,2600},{2600,2600},
                     {-1350,-1350},{1350,-1350},{-1350,1350},{1350,1350}};
             outer: for(double shrink:new double[]{1,.90,.80})for(var off:offsets){
-                int xx=x+off[0],zz=z+off[1]; int score=fit(xx,zz,rx*shrink,rz*shrink);
+                int xx=x+off[0],zz=z+off[1]; int score=fit(kind,xx,zz,rx*shrink,rz*shrink);
                 if(score>best){best=score;bx=xx;bz=zz;brx=rx*shrink;brz=rz*shrink;}
                 if(score==17)break outer;
             }
             boolean enabled=best>=15;
-            Cell c=new Cell(cx,cz,bx,bz,brx,brz,phase,enabled,enabled?makeSites(bx,bz):List.of());
+            Cell c=new Cell(cx,cz,bx,bz,brx,brz,phase,enabled,enabled?List.of(makeSite(kind,bx,bz)):List.of());
             cache.put(key,c);return c;
         }
     }
@@ -161,25 +171,34 @@ public final class OlympusRegion {
         // Chaos is a primordial rift, separated from the bright summit by a
         // broken rim of rock. An irregular caldera bowl keeps this a hidden,
         // distinctive region rather than simply a recoloured temple terrace.
-        var chaos=c.sites.get(5);
+        var sacred=c.sites.getFirst();
+        double chaosD=Double.POSITIVE_INFINITY,cronusD=Double.POSITIVE_INFINITY;
+        if(sacred.kind==5){
+        var chaos=sacred;
         double chaosX=(x-chaos.x)/255.0,chaosZ=(z-chaos.z)/210.0;
         double ct=Math.atan2(chaosZ,chaosX);
-        double chaosD=Math.hypot(chaosX,chaosZ)*(1+.075*Math.sin(ct*5+c.phase)+.045*Math.cos(ct*9));
+        chaosD=Math.hypot(chaosX,chaosZ)*(1+.075*Math.sin(ct*5+c.phase)+.045*Math.cos(ct*9));
         if(chaosD<1.42){
             double rim=144+78*smooth(.35,1.0,chaosD)+9*Math.exp(-sq((chaosD-1.02)/.19))*Math.sin(ct*6+c.phase);
             rim+=noise(x,z,27,0xca05L)*5*(1-smooth(.05,.32,chaosD));
             h=Mth.lerp(1-smooth(1.02,1.42,chaosD),h,rim);
         }
+        }
         // Cronus' separate ancient fault citadel. A darker bronze-coloured
         // plateau hangs between a broken shoulder and an incised ravine.
-        var cronus=c.sites.get(6);
+        if(sacred.kind==6){
+        var cronus=sacred;
         double cronusX=(x-cronus.x)/228.0,cronusZ=(z-cronus.z)/190.0;
         double rt=Math.atan2(cronusZ,cronusX);
-        double cronusD=Math.hypot(cronusX,cronusZ)*(1+.050*Math.sin(rt*4+c.phase));
+        cronusD=Math.hypot(cronusX,cronusZ)*(1+.050*Math.sin(rt*4+c.phase));
         if(cronusD<1.38){
             double scar=164+41*smooth(.40,1.05,cronusD)+8*Math.sin(rt*4+c.phase)*smooth(.38,.8,cronusD);
             h=Mth.lerp(1-smooth(1.02,1.38,cronusD),h,scar);
         }
+        }
+        // On the Pantheon massif only, natural horns stay below the true summit terrace.
+        // Smoothly compress the tallest rock, rather than clipping it into a flat plateau.
+        if(sacred.kind==0&&h>242)h=242+17*(1-Math.exp(-(h-242)/18));
         h=Mth.clamp(h,76,282);
         double apron=0;int kind=-1;
         // Compact natural terraces with exact, broad temple cores. Smooth blends
@@ -189,7 +208,15 @@ public final class OlympusRegion {
             double outside=Math.hypot(Math.max(0,ax),Math.max(0,az));
             if(outside>62)continue;
             double p=1-smooth(0,62,outside);
-            if(p>apron){apron=p;kind=s.kind;h=Mth.lerp(p,h,s.y+1);}
+            if(p>apron){
+                apron=p;kind=s.kind;
+                // PlanetTerrainDensity applies a smooth high-altitude compression after
+                // the regional blend. Invert it at high exact terraces, so the summit
+                // platform remains exactly floor+1 while both sides blend continuously.
+                double target=s.y+1;
+                if(target>240){double compressionRatio=(target-240)/65;target=240+32.5*Math.log((1+compressionRatio)/(1-compressionRatio));}
+                h=Mth.lerp(p,h,target);
+            }
         }
         Zone zone;
         weight=Math.max(weight,apron);

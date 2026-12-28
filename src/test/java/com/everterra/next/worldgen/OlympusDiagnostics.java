@@ -16,15 +16,16 @@ public final class OlympusDiagnostics{
         for(long seed:seeds){
             var m=OlympusRegion.model(seed);var terrain=new PlanetTerrainDensity.Terrain(seed);
             var k=new KunlunRegion(seed);var f=new MythicFrontier(seed);
-            int cxChosen=999,czChosen=999;List<OlympusRegion.Site> sites=List.of();
-            outer:for(int ring=0;ring<=8;ring++)for(int cz=-ring;cz<=ring;cz++)for(int cx=-ring;cx<=ring;cx++){
-                if(Math.max(Math.abs(cx),Math.abs(cz))!=ring)continue;
-                var list=m.sites(cx,cz);
-                if(list.size()==7){cxChosen=cx;czChosen=cz;sites=list;break outer;}
+            var catalog=new TreeMap<Integer,OlympusRegion.Site>();
+            outer:for(int ring=0;ring<=10;ring++)for(int cz=-ring;cz<=ring;cz++)for(int cx=-ring;cx<=ring;cx++){
+                if(Math.max(Math.abs(cx),Math.abs(cz))!=ring||catalog.containsKey(m.templeKind(cx,cz)))continue;
+                var local=m.sites(cx,cz);check(local.size()<=1,"multiple temples in same massif");
+                for(var site:local)catalog.put(site.kind(),site);
+                if(catalog.size()==7)break outer;
             }
-            check(sites.size()==7,"No valid Olympus massif with all seven temples, seed "+seed);
+            var sites=new ArrayList<>(catalog.values());check(sites.size()==7,"Missing scattered temple types "+catalog.keySet()+" seed "+seed);
             var zones=new EnumMap<OlympusRegion.Zone,int[]>(OlympusRegion.Zone.class);
-            for(var p:m.candidates(cxChosen,czChosen)){
+            for(var temple:sites)for(var p:m.candidates(Math.floorDiv(temple.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(temple.z(),OlympusRegion.REGION_SPACING))){
                 int x=p[0],z=p[1];var s=m.sample(x,z);
                 if(s.zone()==null||zones.containsKey(s.zone()))continue;
                 double base=terrain.sample(PlanetTerrainDensity.HEIGHT,x,0,z)-63;
@@ -81,6 +82,6 @@ public final class OlympusDiagnostics{
                 }ImageIO.write(image,"png",new File("olympus-terrain-model.png"));
             }
         }
-        System.out.println("OLYMPUS MODEL PASS "+seeds.length+" seeds, seven flat giant temple sites and 6 biomes each");
+        System.out.println("OLYMPUS MODEL PASS "+seeds.length+" seeds, seven flat giant temple sites across separate massifs and six biomes");
     }
 }

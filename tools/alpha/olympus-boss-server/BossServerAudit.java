@@ -85,7 +85,7 @@ public final class BossServerAudit implements DedicatedServerModInitializer{
  void setup(MinecraftServer s){
    l=s.overworld();var ledger=BossLedger.get(l);
    if(Boolean.getBoolean("everterra.bossAudit.reopen")&&ledger.number("audit_done",ID)==84){check(ledger.number("audit_done",ID)==84&&ledger.number("won_cronus",ID)==1&&ledger.number("won_chaos",ID)==1,"reopened ledger lost rights");check(ledger.number("pending_germ",ID)==0&&ledger.number("pending_sigil",ID)==0,"delivery replay after restart");System.out.println("BOSS SERVER LEDGER REOPEN PASS");state=99;s.halt(false);return;}
-   var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(main!=null,"Olympus locator");var sites=OlympusRegion.model(l).sites(Math.floorDiv(main.x(),OlympusRegion.REGION_SPACING),Math.floorDiv(main.z(),OlympusRegion.REGION_SPACING));check(sites.size()==7,"Olympus sites");cronusSite=sites.get(6);chaosSite=sites.get(5);
+   var main=OlympusTemples.nearest(l,new BlockPos(0,100,0),0,131072);check(main!=null,"Olympus locator");var sites=OlympusTemples.catalog(l,new BlockPos(0,100,0),131072);check(sites.size()==7,"Olympus sites");cronusSite=sites.get(6);chaosSite=sites.get(5);
    if(Boolean.getBoolean("everterra.bossAudit.reopen")){
      check(ledger.number("won_cronus",ID)==1&&ledger.number("active",ID)==1&&ledger.number("escrow",ID)==1,"incomplete audit save did not retain real Cronus and open Chaos escrow");
      cronus=altar(sites.get(6));chaos=altar(sites.get(5));load(l,chaos,2);check(l.getBlockState(chaos).is(OlympusBosses.CHAOS_ALTAR),"reopened Chaos altar missing");

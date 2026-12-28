@@ -87,6 +87,15 @@ public final class OceanCurrentCommand {
             source.sendFailure(Component.literal("Ocean currents require an EverTerra Overworld preset."));
             return 0;
         }
+        if(OceanCurrentWorld.standalone(level)) {
+            var at=net.minecraft.core.BlockPos.containing(source.getPosition()).atY(level.getSeaLevel()-1);
+            if(!level.isLoaded(at)){source.sendFailure(Component.literal("Stand near loaded open sea."));return 0;}
+            var flow=OceanCurrentWorld.visibleFlow(level,at);
+            if(flow==null){source.sendFailure(Component.literal("Stand near loaded open sea."));return 0;}
+            source.sendSuccess(()->Component.literal(String.format(Locale.ROOT,
+                    "Local sea current X %+.3f Z %+.3f, %.2f blocks/s; standalone Ocean",flow.vx(),flow.vz(),flow.speed()*20)),false);
+            return 1;
+        }
         var model = OceanCurrentWorld.model(level);
         double x = source.getPosition().x();
         double z = source.getPosition().z();
@@ -123,6 +132,7 @@ public final class OceanCurrentCommand {
 
     private static int locate(CommandSourceStack source) {
         var level = source.getLevel();
+        if(OceanCurrentWorld.standalone(level)) return locateLoadedOcean(source);
         if (!OceanCurrentWorld.enabled(level)) {
             source.sendFailure(Component.literal("Ocean locating requires an EverTerra Overworld preset."));
             return 0;
@@ -169,6 +179,7 @@ public final class OceanCurrentCommand {
 
     private static int locateWhirlpool(CommandSourceStack source) {
         var level = source.getLevel();
+        if(OceanCurrentWorld.standalone(level)) return locateLoadedEddy(source);
         if (!OceanCurrentWorld.enabled(level)) {
             source.sendFailure(Component.literal("Whirlpool locating requires an EverTerra Overworld preset."));
             return 0;
@@ -210,8 +221,32 @@ public final class OceanCurrentCommand {
                 }));
         return 1;
     }
+    /** No ticket forcing for vanilla realms: only nearby, loaded, real open ocean. */
+    private static int locateLoadedOcean(CommandSourceStack source) {
+        var l=source.getLevel(); var origin=net.minecraft.core.BlockPos.containing(source.getPosition());
+        net.minecraft.core.BlockPos best=null; long bestDistance=Long.MAX_VALUE;
+        for(int dz=-144;dz<=144;dz+=16)for(int dx=-144;dx<=144;dx+=16){
+            long d=dx*dx+dz*dz;if(d>=bestDistance)continue;
+            var p=new net.minecraft.core.BlockPos(origin.getX()+dx,l.getSeaLevel()-1,origin.getZ()+dz);
+            if(!l.isLoaded(p)||!l.getWorldBorder().isWithinBounds(p)||!l.getBiome(p).is(net.minecraft.tags.BiomeTags.IS_OCEAN)
+                    ||!com.everterra.next.worldgen.geography.water.MarineCoast.open(l,p))continue;
+            best=p;bestDistance=d;
+        }
+        if(best==null){source.sendFailure(Component.literal("No loaded open ocean nearby. Explore more sea, or use /locate biome minecraft:ocean."));return 0;}
+        String coordinates=best.getX()+" "+best.getY()+" "+best.getZ();
+        source.sendSuccess(()->Component.literal("Loaded open ocean at ["+coordinates+"]"),false);return 1;
+    }
+    private static int locateLoadedEddy(CommandSourceStack source) {
+        var l=source.getLevel();var p=source.getPosition();
+        var front=OceanCurrentWorld.findLoadedWhirlpool(l,p.x,p.z,320,false);
+        if(front==null){source.sendFailure(Component.literal("No verified eddy in nearby loaded ocean. Sail farther to survey more water."));return 0;}
+        source.sendSuccess(()->Component.literal(String.format(Locale.ROOT,
+                "Local whirlpool at [%d %d %d], radius %d, column %d, power %.0f%%",front.x(),l.getSeaLevel()-1,front.z(),front.radius(),front.columnDepth(),front.strength()*100)),false);return 1;
+    }
+
     private static int export(CommandSourceStack source, int scale) {
         var level = source.getLevel();
+        if(OceanCurrentWorld.standalone(level)){source.sendFailure(Component.literal("Planetary survey maps require EverTerra World. Standalone Ocean surveys loaded seawater only."));return 0;}
         if (!OceanCurrentWorld.enabled(level)) {
             source.sendFailure(Component.literal("Ocean maps require an EverTerra Overworld preset."));
             return 0;
@@ -245,3 +280,4 @@ public final class OceanCurrentCommand {
         return 1;
     }
 }
+

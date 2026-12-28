@@ -105,8 +105,20 @@ public final class Artemis98Moonfall {
         var ceiling=clip(l,p,low,above);
         double room=ceiling.getType()==HitResult.Type.BLOCK?Math.max(.7,ceiling.getLocation().y-c.y):27;
         boolean compact=room<23;
-        double height=compact?Math.max(.32,Math.min(6.0,room*.58)):26;
+        // The lunar globe is a real point in the world, not a camera overlay.
+        // Compose the rising moon behind the aim point when possible, allowing
+        // the complete disk to enter the player's vertical FOV while the damage
+        // zone remains fixed at the selected ground position. No chunk loads.
+        Vec3 horizontal=new Vec3(c.x-eye.x,0,c.z-eye.z);
+        if(horizontal.lengthSqr()<.01)horizontal=new Vec3(p.getLookAngle().x,0,p.getLookAngle().z);
+        if(horizontal.lengthSqr()<.01)horizontal=new Vec3(0,0,1);
+        double distance=Math.hypot(c.x-eye.x,c.z-eye.z);
+        double behind=Math.clamp(32-distance,0,19);
+        Vec3 foot=c.add(horizontal.normalize().scale(behind));
+        double height=compact?Math.max(.32,Math.min(6.0,room*.58)):Math.clamp((distance+behind)*.43,12,24)-(full?1.1:0);
         Vec3 moon=c.add(0,height,0);
+        if(!compact&&behind>0&&loaded(l,foot,foot.add(0,height+7.5,0))&&clear(l,p,foot.add(0,.55,0),foot.add(0,height+7.5,0)))moon=foot.add(0,height,0);
+        if(!compact&&!clear(l,p,c.add(0,.55,0),moon))moon=c.add(0,height,0);
         if(!loaded(l,c,moon))return false;
         serial=(serial+1)&0x7fffffff;
         Cast cast=new Cast(serial,p,c,moon,full,compact);list.add(cast);
@@ -134,7 +146,9 @@ public final class Artemis98Moonfall {
                 packet(l,c,4,0,c.center,c.moon,c.center,0,24);countEvent("warning");
             }
             if(t==110){
-                Vec3 a=c.moon,b=c.center.add(.2,Math.max(.60,(c.moon.y-c.center.y)*.6),0),d=c.center;
+                Vec3 toward=c.center.subtract(c.moon).normalize();
+                Vec3 a=c.compact?c.moon:c.moon.add(toward.scale((c.full?7.5:6.5)+.25));
+                Vec3 b=a.lerp(c.center,.48).add(.2,.35,0),d=c.center;
                 addShot(l,c,t,2,19,a,b,d,true);sfx(l,c.moon,2,.80f);
             }
             for(var it=c.shots.iterator();it.hasNext();){
@@ -170,13 +184,18 @@ public final class Artemis98Moonfall {
         int volley=tick==50?0:tick==72?1:tick==94?2:3;
         for(int i=0;i<count;i++){
             double angle=i*Math.PI*2/count+volley*1.13;
-            double rr=1.2+(i%3)*.67;
+            // Emit from the visible lower crescent rather than forming arrows
+            // inside the opaque moon. Separated launch lanes preserve distinct
+            // travel even when all arrows converge on a single marked target.
+            double rr=2.7+(i%3)*.92;
             LivingEntity target=targets.isEmpty()?null:targets.get((i+volley*2)%targets.size());
             Vec3 ground=c.center.add(Math.cos(angle)*c.radius*(.35+.18*(i%3)),0,Math.sin(angle)*c.radius*(.35+.18*(i%3)));
             Vec3 end=target==null?ground(l,c.owner,ground):target.position().add(0,target.getBbHeight()*.55,0).add(target.getDeltaMovement().scale(Math.min(5,3+i%3)));
             if(end.distanceToSqr(c.center)>c.radius*c.radius)end=c.center.add(end.subtract(c.center).normalize().scale(c.radius*.9));
             double offset=c.compact?.24:rr;
-            Vec3 a=c.moon.add(Math.cos(angle)*offset,c.compact?0:-1.5-(i%2)*.6,Math.sin(angle)*offset);
+            double moonRadius=c.full?7.5:6.5;
+            double lowerRim=Math.sqrt(Math.max(.1,moonRadius*moonRadius-offset*offset))+.28;
+            Vec3 a=c.moon.add(Math.cos(angle)*offset,c.compact?0:-lowerRim,Math.sin(angle)*offset);
             Vec3 b=a.lerp(end,.55).add(Math.cos(angle+.95)*(c.compact?.55:3.3),c.compact?.15:1.3,Math.sin(angle+.95)*(c.compact?.55:3.3));
             if(c.compact){
                 // Low ceilings: launch along an available straight or shallow

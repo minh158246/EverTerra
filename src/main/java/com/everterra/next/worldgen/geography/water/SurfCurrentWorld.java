@@ -21,7 +21,7 @@ public final class SurfCurrentWorld {
     private SurfCurrentWorld() {}
 
     public static void tickStorm(ServerLevel level, long time) {
-        if (!PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator())) return;
+        if (!com.everterra.next.worldgen.geography.ocean.OceanCurrentWorld.enabled(level)) return;
         var state = LEVELS.computeIfAbsent(level, unused -> new Sites());
         double forcing = level.getRainLevel(1) * level.getThunderLevel(1);
         state.storm = CoastalStormSurge.advance(state.storm, forcing, STORM_TICK_INTERVAL);
@@ -38,7 +38,7 @@ public final class SurfCurrentWorld {
     static Surface sample(ServerLevel level, BlockPos pos, WindWaveWorld.Sample knownWaves) {
         int sea = level.getSeaLevel() - 1;
         if (pos.getY() > sea || pos.getY() < sea - 6
-                || !PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator())) {
+                || !com.everterra.next.worldgen.geography.ocean.OceanCurrentWorld.enabled(level)) {
             return Surface.STILL;
         }
         var surface = pos.atY(sea);
@@ -94,3 +94,4 @@ public final class SurfCurrentWorld {
         private CoastalStormSurge.State storm = CoastalStormSurge.CLEAR;
     }
 }
+

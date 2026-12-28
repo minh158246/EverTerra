@@ -155,7 +155,7 @@ public final class KunlunWorld {
         }
         // One sparse exposed cluster in approximately two of every five eligible chunks.
         // The buried placement count is reduced to keep total abundance near Emerald.
-        if(!candidates.isEmpty()&&hash01(seed,chunk.x(),chunk.z(),0x57a4L)<.42){
+        if(com.everterra.next.ModuleRuntime.mythology()&&!candidates.isEmpty()&&hash01(seed,chunk.x(),chunk.z(),0x57a4L)<.42){
             candidates.sort(Comparator.comparingDouble((BlockPos p)->scores.get(p)).reversed());
             var lead=candidates.getFirst();
             var ore=com.everterra.next.mining.StormveinWorld.ORE.defaultBlockState().setValue(com.everterra.next.mining.StormveinWorld.NATURAL,true);
@@ -211,6 +211,7 @@ public final class KunlunWorld {
                      }
                 }
             }
+            if(!com.everterra.next.ModuleRuntime.ocean()) continue;
             BlockPos anchor=stormAnchor(level,p,pos,now);
             if(anchor==null){NEXT_BOLT.remove(p);continue;}
             int mode=weatherMode(level);
@@ -277,7 +278,7 @@ public final class KunlunWorld {
             if(struck.stream().anyMatch(p->(p.getX()-x)*(p.getX()-x)+(p.getZ()-z)*(p.getZ()-z)<49))continue;
             var bolt=EntityTypes.LIGHTNING_BOLT.create(level,EntitySpawnReason.TRIGGERED);
             if(bolt==null)continue;
-            ((com.everterra.next.mining.LightningStyle)bolt).everterra$setStormStrength(mode==2?2:1);
+            if(bolt instanceof com.everterra.next.mining.LightningStyle style)style.everterra$setStormStrength(mode==2?2:1);
             bolt.snapTo(Vec3.atBottomCenterOf(target));
             // Preserve thunder effects, but avoid stacking ten identical extremely loud sounds at once.
             if(spawned>=2)bolt.setSilent(true);
@@ -286,5 +287,6 @@ public final class KunlunWorld {
         if(spawned>0)WorldSounds.thunder(level,center,mode==2);
         return spawned;
     }}
+
 
 

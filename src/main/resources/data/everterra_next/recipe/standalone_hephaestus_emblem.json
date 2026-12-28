@@ -1,0 +1,18 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "everterra_next:standalone_mythology"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:adamant_ingot",
+    "minecraft:diamond",
+    "minecraft:anvil"
+  ],
+  "result": {
+    "id": "everterra_next:hephaestus_emblem",
+    "count": 1
+  }
+}

@@ -59,7 +59,7 @@ public final class WindWaveWorld {
 
     public static void showSurface(ServerLevel level, long tick) {
         var players = level.players();
-        if (players.isEmpty() || !PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator())) {
+        if (players.isEmpty() || !com.everterra.next.worldgen.geography.ocean.OceanCurrentWorld.enabled(level)) {
             return;
         }
         long round = tick / TICK_INTERVAL;
@@ -190,7 +190,7 @@ public final class WindWaveWorld {
     }
 
     public static WaveDrift.Motion drift(ServerLevel level, BlockPos pos) {
-        if (!PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator())
+        if (!com.everterra.next.worldgen.geography.ocean.OceanCurrentWorld.enabled(level)
                 || WorldData.loadedChunk(level, pos) == null) return WaveDrift.Motion.STILL;
 
         int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) - 1;
@@ -241,3 +241,4 @@ public final class WindWaveWorld {
         }
     }
 }
+

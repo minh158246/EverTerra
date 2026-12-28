@@ -60,6 +60,7 @@ public final class PenglaiRelicsWorld {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(o->o.accept(PEARL));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(o->o.accept(ELIXIR));
         var eligible=BiomeSelectors.includeByKey(ResourceKey.create(Registries.BIOME,id("penglai_celestial_peaks")),ResourceKey.create(Registries.BIOME,id("penglai_fangzhang_cliffs")),ResourceKey.create(Registries.BIOME,id("penglai_cloud_terraces")));
+        if(!com.everterra.next.ModuleRuntime.world())eligible=BiomeSelectors.tag(net.minecraft.tags.TagKey.create(Registries.BIOME,Identifier.parse("minecraft:is_mountain")));
         BiomeModifications.addFeature(eligible,GenerationStep.Decoration.UNDERGROUND_ORES,ResourceKey.create(Registries.PLACED_FEATURE,id("ore_cloudjade")));
     }
     public static final class SanctuaryAltar extends Block{
@@ -131,4 +132,5 @@ public final class PenglaiRelicsWorld {
         @Override public void appendHoverText(ItemStack stack,TooltipContext c,TooltipDisplay d,Consumer<Component> out,TooltipFlag f){out.accept(Component.translatable("tooltip.everterra_next.longevity_elixir"));}
     }
 }
+
 

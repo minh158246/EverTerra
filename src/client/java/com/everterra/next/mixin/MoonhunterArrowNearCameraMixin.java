@@ -20,9 +20,21 @@ abstract class MoonhunterArrowNearCameraMixin {
         if(!(entity instanceof AbstractArrow arrow))return;
         var mc=Minecraft.getInstance();
         if(mc.player==null||mc.getCameraEntity()!=mc.player||!mc.options.getCameraType().isFirstPerson())return;
-        if(arrow.position().distanceToSqr(mc.player.getEyePosition())>=10)return;
+        // Render culling occurs between ticks. Compare the interpolated
+        // arrow position to the actual render camera, not its later game
+        // tick position (which could already be beyond the near plane).
+        double d2=arrow.getPosition(partial).distanceToSqr(x,y,z);
+        if(d2>=42.25)return;
         var weapon=arrow.getWeaponItem();
-        boolean local=Moonhunter98Visual.localArrow(arrow.getId())||(arrow.getOwner()==mc.player&&(weapon!=null&&weapon.is(Moonhunter96.BOW)||arrow.tickCount<=8&&(mc.player.getMainHandItem().is(Moonhunter96.BOW)||mc.player.getOffhandItem().is(Moonhunter96.BOW))));
-        if(local)cir.setReturnValue(false);
+        boolean owner=arrow.getOwner()==mc.player;
+        boolean confirmed=Moonhunter98Visual.localArrow(arrow.getId())||
+            (owner&&weapon!=null&&weapon.is(Moonhunter96.BOW));
+        // Preserve the pre-existing tiny-range first-packet fallback only
+        // before an identifying weapon is available, never a known vanilla
+        // bow. The wider range is exclusive to confirmed own Artemis shots.
+        boolean early=owner&&arrow.tickCount<=2&&(weapon==null||weapon.isEmpty())&&
+            (mc.player.getMainHandItem().is(Moonhunter96.BOW)||mc.player.getOffhandItem().is(Moonhunter96.BOW));
+        double radius2=confirmed&&arrow.tickCount<=8&&arrow.getDeltaMovement().lengthSqr()>.05?42.25:10;
+        if((confirmed||early)&&d2<radius2)cir.setReturnValue(false);
     }
 }

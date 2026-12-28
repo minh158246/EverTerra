@@ -66,7 +66,7 @@ public final class CoastalWorld {
     public static CoastalTides.Motion tidalMotion(ServerLevel level, BlockPos pos) {
         int surface = level.getSeaLevel() - 1;
         if (pos.getY() > surface || pos.getY() < surface - 8
-                || !PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator())) {
+                || !com.everterra.next.worldgen.geography.ocean.OceanCurrentWorld.enabled(level)) {
             return CoastalTides.Motion.STILL;
         }
         var water = pos.atY(surface);
@@ -165,3 +165,4 @@ public final class CoastalWorld {
         private int surveys;
     }
 }
+

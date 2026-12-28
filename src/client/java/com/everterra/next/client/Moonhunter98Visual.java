@@ -32,9 +32,12 @@ public final class Moonhunter98Visual {
     private static final ArrayList<Effect> effects=new ArrayList<>();
     private static final Map<Integer,Long> releases=new HashMap<>();
     private static final long[] frames=new long[5];
+    private static long zThirdPersonFrames,normalThirdPersonFrames;
+    public static long normalThirdPersonFrames(){return normalThirdPersonFrames;}
+    public static long zThirdPersonFrames(){return zThirdPersonFrames;}
     private static final class Effect {
-        final Moonhunter98Payload p;final long born;final ArrayDeque<Vec3> trail=new ArrayDeque<>();
-        Effect(Moonhunter98Payload p,long born){this.p=p;this.born=born;}
+        final Moonhunter98Payload p;final long born;final ArrayDeque<Vec3> trail=new ArrayDeque<>();long lastMotion;
+        Effect(Moonhunter98Payload p,long born){this.p=p;this.born=born;this.lastMotion=born;}
     }
     private Moonhunter98Visual(){}
     public static long frames(int mode){return frames[Math.clamp(mode,0,4)];}
@@ -56,7 +59,7 @@ public final class Moonhunter98Visual {
             effects.removeIf(e->t-e.born>e.p.duration()||(e.p.mode()==1&&t-e.born>6&&!(world.getEntity(e.p.entity()) instanceof LivingEntity le&&le.isAlive())));
             for(Effect e:effects)if(e.p.mode()==0){
                 if(world.getEntity(e.p.entity()) instanceof AbstractArrow arrow&&arrow.getDeltaMovement().lengthSqr()>.08){
-                    Vec3 pos=arrow.position();if(e.trail.isEmpty()||pos.distanceToSqr(e.trail.peekLast())>.015){e.trail.addLast(pos);while(e.trail.size()>7)e.trail.removeFirst();}
+                    e.lastMotion=t;Vec3 pos=arrow.position();if(e.trail.isEmpty()||pos.distanceToSqr(e.trail.peekLast())>.015){e.trail.addLast(pos);while(e.trail.size()>7)e.trail.removeFirst();}
                 }else if(!e.trail.isEmpty())e.trail.removeFirst();
             }
         });
@@ -65,132 +68,59 @@ public final class Moonhunter98Visual {
             var camState=context.levelState().cameraRenderState;Vec3 cam=camState.pos;
             float partial=camState.cameraEntityPartialTicks;double now=world.getGameTime()+partial;
             var active=effects.stream().filter(e->now-e.born<=e.p.duration()&&cam.distanceToSqr(e.p.center())<100*100).limit(Artemis98Quality.get()==0?12:Artemis98Quality.get()==1?18:24).toList();
-            var draw=world.players().stream().filter(p->p.isUsingItem()&&p.getUseItem().is(Moonhunter96.BOW)&&p.distanceToSqr(cam)<48*48)
-               .limit(Artemis98Quality.get()==0?3:Artemis98Quality.get()==1?5:8).toList();
-            if(active.isEmpty()&&draw.isEmpty())return;
-            context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(MATERIAL),(pose,v)->{
-                for(var e:active)drawEffect(pose,v,e,cam,now,partial);
-                for(var p:draw)drawCharge(pose,v,p,cam,partial);
+            // P103: string tension, held arrow and charge halo belong to the
+            // selected item model, not a guessed eye-relative world position.
+            // Only confirmed projectile and impact effects are world geometry.
+            if(active.isEmpty())return;
+            if(active.stream().anyMatch(e->e.p.mode()==1))context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(MATERIAL),(pose,v)->{
+                for(var e:active)if(e.p.mode()==1)drawEffect(pose,v,e,cam,now,partial);
+            });
+            if(active.stream().anyMatch(e->e.p.mode()==0||e.p.mode()==2))context.submitNodeCollector().submitCustomGeometry(context.poseStack(),RenderTypes.entityTranslucentEmissive(Artemis107FlightVisual.MATERIAL),(pose,v)->{
+                for(var e:active)if(e.p.mode()==0||e.p.mode()==2)drawFlight(pose,v,e,cam,now,partial);
             });
         });
     }
-    private static void drawCharge(PoseStack.Pose pose,VertexConsumer v,LivingEntity p,Vec3 cam,float partial){
-        double t=sat(p.getTicksUsingItem(partial)*Artemis98Client.drawFactor(p.getId())/20.0),q=ease(t);
-        if(q<.05)return;frames[3]++;
-        Vec3 forward=unit(p.getLookAngle()),side=unit(forward.cross(Y)),up=unit(side.cross(forward));
-        Vec3 c=p.getEyePosition(partial).subtract(cam).add(forward.scale(.85)).add(side.scale(.28));
-        Mesh g=new Mesh(pose,v,1);
-        if(p==Minecraft.getInstance().player&&Minecraft.getInstance().options.getCameraType().isFirstPerson()){
-            // Luminous, narrow lunar streams next to the actual hand. All vertices remain in the outer quarter of the view.
-            float hand=p.getUsedItemHand().asArm(p.getMainArm())==HumanoidArm.RIGHT?1:-1;
-            Vec3 lateral=side.scale(hand);
-            Vec3 grip=p.getEyePosition(partial).subtract(cam).add(forward.scale(1.28)).add(lateral.scale(.88)).add(up.scale(-.16));
-            double phase=world.getGameTime()*.21+partial*.21;
-            for(int sign:new int[]{-1,1}){
-                int n=Artemis98Quality.get()>=3?46:Artemis98Quality.get()>=2?32:22;Vec3[] pt=new Vec3[n+1];double[] widths=new double[n+1];
-                for(int j=0;j<pt.length;j++){
-                    double u=j/(double)n,angle=u*Math.PI;
-                    pt[j]=grip.add(lateral.scale(.035+.14*Math.sin(angle))).add(up.scale(sign*(.025+.50*u*q))).add(forward.scale(.10*Math.sin(angle+phase)));
-                    widths[j]=.009+.031*q*envelope(u);
-                }
-                g.sweep(pt,basis(forward),widths,0x75e6ec,(float)(.78*q));
-                for(int j=1;j<pt.length;j++){
-                    g.beam(pt[j-1],pt[j],.006+.008*q,0xedffff,(float)(.92*q),6);
-                    if(Artemis98Quality.get()>=2){
-                        double u=j/(double)n;
-                        Vec3 off=forward.scale(.014+.026*Math.sin(u*Math.PI*3+phase));
-                        g.beam(pt[j-1].add(off),pt[j].add(off),.004+.004*q,0x91f7ff,(float)(.65*q),4);
-                        if(j%9==0&&q>.65)g.crystal(pt[j],up,.012,.064,phase,j,0x68dce8,0xedffff,(float)(.58*q));
-                    }
-                }
-            }
-            // Two tightly wound cyan threads along the emerging held arrow, no circle or muzzle sprite.
-            for(int sideSign:new int[]{-1,1}){
-                Vec3 last=grip.add(lateral.scale(.15)).add(up.scale(sideSign*.025));
-                int strands=Artemis98Quality.get()>=3?32:14;
-                for(int j=1;j<=strands;j++){
-                    double u=j/(double)strands,a=u*Math.PI*2+phase;
-                    Vec3 next=grip.add(lateral.scale(.15-.20*u)).add(forward.scale(.66*u)).add(up.scale(sideSign*.050*Math.sin(a)*q));
-                    g.beam(last,next,.009+.016*q*envelope(u),sideSign>0?0x9ffbff:0xe7faff,(float)(q*.85),5);last=next;
-                }
-            }
+    public static void noteHeldDrawModel(float progress){if(progress>=.05f)frames[3]++;}
+    private static void drawFlight(PoseStack.Pose pose,VertexConsumer v,Effect e,Vec3 cam,double now,float partial){
+        var p=e.p;double age=Math.max(0,now-e.born);int quality=Artemis98Quality.get();
+        if(p.mode()==2){
+            frames[2]++;
+            Artemis107FlightVisual.burst(pose,v,p.center().subtract(cam),Vec3.ZERO,p.direction(),age,p.duration(),true,quality,false);
             return;
         }
-        // Two sculpted crescents unfurl above/below the nocked arrow. No full circle.
-        for(int sign:new int[]{-1,1}){
-            int n=Artemis98Quality.get()>=3?44:Artemis98Quality.get()>=2?28:18;Vec3[] path=new Vec3[n+1];double[] w=new double[n+1];
-            for(int i=0;i<=n;i++){double s=i/(double)n,a=.2+s*1.8*q;path[i]=c.add(up.scale(sign*(.09+.62*Math.sin(a))).add(side.scale(.22*Math.cos(a))).add(forward.scale(.15*Math.sin(s*Math.PI))));w[i]=.014+.065*envelope(s)*q;}
-            g.sweep(path,basis(forward),w,LILAC,(float)(.70*q));
-            for(int i=1;i<=n;i++)g.beam(path[i-1],path[i],.012+.009*q,MOON,(float)(.9*q),4);
-            if(t>.75)g.crystal(path[n],up,.045,.19,partial*.35,sign,PLUM,MOON,(float)q);
+        boolean local=mLocal(p.caster());
+        if(age<5&&!local&&Artemis107FlightVisual.release(pose,v,p.center().subtract(cam),Vec3.ZERO,p.direction(),age,p.marks()==3))frames[0]++;
+        List<Vec3> points=new ArrayList<>(e.trail);
+        Vec3 heading=p.direction();boolean moving=false;
+        if(world.getEntity(p.entity()) instanceof AbstractArrow arrow&&arrow.getDeltaMovement().lengthSqr()>.08){
+            moving=true;heading=arrow.getDeltaMovement().normalize();
+            // Last cached endpoint is this tick's position; replace it with
+            // the actually interpolated head instead of drawing a backwards
+            // segment from the later position to the current sub-tick.
+            if(!points.isEmpty()&&points.getLast().distanceToSqr(arrow.position())<.02)points.removeLast();
+            if(points.isEmpty()&&p.center().distanceToSqr(arrow.getPosition(partial))<64)points.add(p.center());
+            points.add(arrow.getPosition(partial));
         }
-        if(t>.85)g.crystal(c.add(forward.scale(.25)),forward,.075,.26,world.getGameTime()*.10,9,TEAL,MOON,1);
+        if(points.isEmpty())return;
+        List<Vec3> relative=points.stream().map(x->x.subtract(cam)).toList();
+        float fade=moving?1:(float)(1-ease((now-e.lastMotion)/5));
+        if(fade>.02f&&Artemis107FlightVisual.flight(pose,v,relative,Vec3.ZERO,heading,age,fade,p.marks()==3,quality,false))frames[4]++;
     }
     private static void drawEffect(PoseStack.Pose pose,VertexConsumer v,Effect e,Vec3 cam,double now,float partial){
         var p=e.p;double age=Math.max(0,now-e.born);Mesh g=new Mesh(pose,v,1);
-        if(p.mode()==0){
-            // Genuine release snap then track the actual projectile, not an invented trajectory.
-            boolean first=mLocal(p.caster());
-            if(age<9&&!first){frames[0]++;Vec3 forward=unit(p.direction()),side=unit(forward.cross(Y)),up=unit(side.cross(forward));Vec3 c=p.center().subtract(cam).add(forward.scale(1.25));
-                double q=ease(age/9),r=.12+.37*q;float a=(float)(1-q);
-                for(int sign:new int[]{-1,1}){
-                    int n=Artemis98Quality.get()>=3?40:20;Vec3[] pts=new Vec3[n+1];double[] w=new double[n+1];
-                    for(int j=0;j<=n;j++){double s=j/(double)n;pts[j]=c.add(forward.scale(q*.62+.11*Math.sin(Math.PI*s))).add(side.scale(sign*(.12+r*(.40+.60*Math.sin(Math.PI*s))))).add(up.scale(r*(s-.5)));w[j]=.012+.037*envelope(s);}
-                    g.sweep(pts,basis(forward),w,p.marks()==3?LILAC:TEAL,a);
-                    for(int j=1;j<=n;j++)g.beam(pts[j-1],pts[j],.012,MOON,a,6);
-                }
-            }
-            if(e.trail.size()>=2){
-                frames[4]++;
-                List<Vec3> pts=new ArrayList<>(e.trail);
-                if(world.getEntity(p.entity()) instanceof AbstractArrow arrow&&arrow.getDeltaMovement().lengthSqr()>.08)pts.add(arrow.getPosition(partial));
-                Vec3 direction=unit(pts.getLast().subtract(pts.getFirst()));var b=basis(direction);
-                for(int j=1;j<pts.size();j++){
-                    double t=j/(double)pts.size();Vec3 a=pts.get(j-1).subtract(cam),z=pts.get(j).subtract(cam);if(first&&(a.lengthSqr()<10||z.lengthSqr()<10))continue;
-                    float alpha=(float)(t*.93);g.beam(a,z,.018+.055*t,MOON,alpha,6);
-                    for(int side:new int[]{-1,1}){
-                        Vec3 off=b.u().scale(side*(.065+.12*(1-t))).add(b.v().scale(.075*Math.sin(j*.7+age*.2)));
-                        g.beam(a.add(off),z.add(off.scale(.50)),.018+.035*t,p.marks()==3?LILAC:0x8e71dc,alpha*.91f,6);
-                        if(Artemis98Quality.get()>=2){
-                            Vec3 last=a.add(off);
-                            int steps=Artemis98Quality.get()>=3?7:4;
-                            for(int k=1;k<=steps;k++){
-                                double u=k/(double)steps,turn=(j+u)*1.8+age*.32+side*Math.PI;
-                                Vec3 qv=a.lerp(z,u).add(b.u().scale(.08*Math.cos(turn))).add(b.v().scale(.08*Math.sin(turn)));
-                                g.beam(last,qv,.007+.011*t,0xc2a1ff,alpha*.76f,5);last=qv;
-                            }
-                        }
-                    }
-                }
-                Vec3 head=pts.getLast().subtract(cam);if(!first||head.lengthSqr()>10){g.crystal(head,direction,.092,.52,age*.10,p.entity(),PLUM,MOON,.93f);if(head.lengthSqr()>36){for(int sideSign:new int[]{-1,1}){Vec3 v0=head.subtract(direction.scale(.48)).add(b.u().scale(sideSign*.14));Vec3 v1=head.add(direction.scale(.10));g.beam(v0,v1,.027,0xc49bff,.84f,5);}}}
-            }
-            return;
-        }
         Vec3 center=p.center();double width=.70;
         if(world.getEntity(p.entity()) instanceof LivingEntity t&&t.isAlive()){center=t.getPosition(partial).add(0,p.mode()==1?t.getBbHeight()+.26:t.getBbHeight()*.64,0);width=p.mode()==1?.28:Math.clamp(t.getBbWidth()*.72,.42,1.5);}
         Vec3 c=center.subtract(cam);Vec3 forward=unit(p.direction()),side=unit(forward.cross(Y)),up=unit(side.cross(forward));
         if(p.mode()==1){
-            frames[1]++;float a=(float)(.78*ease(age/4)*ease((p.duration()-age)/14));double r=width+.12*p.marks();
+            frames[1]++;float a=(float)(.78*ease(age/4)*ease((p.duration()-age)/14));double r=width+.17*p.marks();
             // A suspended heraldic crescent around the marked prey, with one jewel per stack.
-            crescent(g,c,side,up,forward,r,-1.28,1.28,.055,LILAC,a,age*.06);
+            crescent(g,c,side,up,forward,r,-1.45,1.45,.075,LILAC,a,age*.06);
+            var plane=basis(forward);for(int j=0;j<4;j++)g.orbit(c,plane,r*1.36,.018,age*.035+j*TAU/4,TAU/4*.60,age,0x9ce7ff,a*.75f,10);
             for(int k=0;k<p.marks();k++){
                 double x=(k-(p.marks()-1)/2.)*.31;
                 Vec3 at=c.add(up.scale(r+.23+.05*Math.sin(age*.24+k))).add(side.scale(x));g.crystal(at,up,.065,.22,age*.04,k,PLUM,MOON,a);
             }
             return;
-        }
-        if(p.mode()==2){
-            frames[2]++;double f=sat(age/p.duration()),open=ease(age/7),implode=ease((f-.48)/.52);
-            float a=(float)(Math.min(1,age/2+0.2)*(1-implode));double r=width*(.6+2.4*open)*(1-.48*implode);
-            // Perfect shot: a restrained silver slash and swept feather forms, not an ultimate.
-            crescent(g,c,side,up,forward,r*.52,-1.35,1.35,.055,PALE,a,age*.12);
-            for(int i=0;i<5;i++){double ang=i*TAU/5+age*.04;
-                Vec3 radial=side.scale(Math.cos(ang)).add(up.scale(Math.sin(ang)));
-                Vec3 tip=c.add(radial.scale(r*.45)).add(forward.scale(.2+f*.5));
-                Vec3 tail=c.add(radial.scale(r*.13)).add(forward.scale(-.14));
-                g.beam(tail,tip,.018,MOON,a,4);
-                g.crystal(tip,unit(tip.subtract(tail)),.035,.15,age*.10,i,LILAC,MOON,a);
-            }
         }
     }
     private static void crescent(Mesh g,Vec3 c,Vec3 u,Vec3 up,Vec3 normal,double r,double start,double end,double thickness,int color,float alpha,double phase){
@@ -203,24 +133,111 @@ public final class Moonhunter98Visual {
     public static boolean localArrow(int id){var mc=Minecraft.getInstance();return mc.player!=null&&effects.stream().anyMatch(e->e.p.mode()==0&&e.p.entity()==id&&e.p.caster()==mc.player.getId());}
     private static boolean mLocal(int caster){var mc=Minecraft.getInstance();return mc.player!=null&&mc.player.getId()==caster&&mc.options.getCameraType().isFirstPerson();}
     public static boolean transforms(ItemStack stack){return stack!=null&&stack.is(Moonhunter96.BOW);}
+    public static float normalReleaseProgress(int id,float partial){return (float)recoil(id,partial);}
     private static double recoil(int id,float partial){Long tick=releases.get(id);return tick==null||world==null?0:1-ease((world.getGameTime()+partial-tick)/7);}
     public static void firstPerson(PoseStack pose,ItemStack stack,InteractionHand hand,float partial){
-        var p=Minecraft.getInstance().player;if(p==null||!transforms(stack))return;
-        double q=ease(Artemis98Client.progress(p,stack,partial));
-        double kick=Math.max(recoil(p.getId(),partial),Artemis98CrescentHuntVisual.releaseProgress(p.getId(),partial));float sign=hand.asArm(p.getMainArm())==HumanoidArm.RIGHT?1:-1;
-        pose.translate(sign*.042*q,.055*q+.025*kick,.095*q+.11*kick);
-        pose.rotateDegrees(Axis.ZP,(float)(-sign*5*q+sign*3*kick));pose.rotateDegrees(Axis.XP,(float)(-3*q+9*kick));int invocation=Artemis98MoonfallVisual.invocationTicks(p.getId());if(invocation>=0)pose.rotateDegrees(Axis.XP,-27f*(float)q);
+        var mc=Minecraft.getInstance();var p=mc.player;
+        if(p==null||mc.getCameraEntity()!=p||!transforms(stack))return;
+        // The avatar stays entirely in vanilla's normal hand path. Original
+        // draw/hold/release item transforms are authored from the real use or
+        // skill state, rather than replacing the player's hands.
+        Artemis105AimPose.applyNativeFrame(pose,p,stack,hand,partial);
     }
     public static void thirdPerson(HumanoidModel<?> model,HumanoidRenderState state,int id){
         if(state.isFallFlying||state.isVisuallySwimming)return;
+        if(!state.isUsingItem&&Artemis102MoonInvocationPose.thirdPerson(model,state,id))return;
+        if(Artemis100PursuitVisual.thirdPerson(model,state,id))return;
         HumanoidArm arm=state.useItemHand==null?state.mainArm:state.useItemHand.asArm(state.mainArm);
         ItemStack stack=arm==HumanoidArm.RIGHT?state.rightHandItemStack:state.leftHandItemStack;
         if(!transforms(stack)){arm=state.mainArm;stack=arm==HumanoidArm.RIGHT?state.rightHandItemStack:state.leftHandItemStack;if(!transforms(stack))return;}
-        double n=state.isUsingItem?ease(state.ticksUsingItem(arm)*Artemis98Client.drawFactor(id)/20.):0;int r=Artemis98MoonfallVisual.invocationTicks(id);double q=Math.max(n,Math.max(Artemis98CrescentHuntVisual.chargeProgress(id,0),r<0?0:Math.clamp(r/16.,0,1))),kick=Math.max(recoil(id,0),Artemis98CrescentHuntVisual.releaseProgress(id,0));if(q<=0&&kick<=0)return;
         float sign=arm==HumanoidArm.RIGHT?1:-1;
-        model.body.yRot+=(float)(sign*.10*q);model.body.xRot+=(float)(.06*q);
         var hand=model.getArm(arm);var support=model.getArm(arm.getOpposite());
-        hand.zRot+=(float)(sign*.07*q-sign*.09*kick);hand.xRot-=(float)(.045*q+.17*kick);
-        support.zRot-=(float)(sign*.10*q);support.yRot+=(float)(sign*.085*q);if(r>=0){hand.xRot-=(float)(.64*q);support.xRot-=(float)(.52*q);}
+        if(!state.isUsingItem){
+            var ult=Artemis112SyzygyVisual.pose(id,state.ageInTicks-(float)Math.floor(state.ageInTicks));
+            if(ult!=null&&ult.stance()>.015f){float w=ult.stance(),q=ult.draw(),kick=ult.recoil(),pitch=model.head.xRot,yaw=model.head.yRot,lift=ult.lift();
+                hand.xRot+=((float)(-Math.PI/2+pitch-.53*(1-q)*lift+.33*kick)-hand.xRot)*w;hand.yRot+=(yaw-sign*.13f-hand.yRot)*w;hand.zRot+=(sign*.10f-hand.zRot)*w;
+                ItemStack off=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;boolean free=off.isEmpty()||off.is(net.minecraft.tags.ItemTags.ARROWS);
+                if(free){support.xRot+=((float)(-Math.PI/2+pitch+.40*(1-q)-.30*kick)-support.xRot)*w;support.yRot+=(yaw+sign*(.18f+.91f*q)-support.yRot)*w;support.zRot+=(-sign*.18f-support.zRot)*w;}
+                model.body.yRot+=sign*.23f*q*w;model.body.xRot-=.10f*lift-.18f*kick;
+                if(!state.isPassenger){model.leftLeg.xRot-=.16f*lift;model.rightLeg.xRot+=.11f*lift;model.leftLeg.zRot-=.10f*lift;model.rightLeg.zRot+=.10f*lift;}
+                Artemis107BodyPose.apply(model,state,arm,Artemis106FirstPersonPose.ULT,w,q,kick,ult.follow(),free);return;
+            }
+            var lunar=Artemis110LunarVisual.pose(id,state.ageInTicks-(float)Math.floor(state.ageInTicks));
+            if(lunar!=null&&lunar.stance()>.015f){
+                float w=lunar.stance(),q=lunar.draw(),kick=lunar.recoil(),pitch=model.head.xRot,yaw=model.head.yRot;
+                hand.xRot+=((float)(-Math.PI/2+pitch-.05*q+.23*kick)-hand.xRot)*w;
+                hand.yRot+=(yaw-sign*.10f-hand.yRot)*w;hand.zRot+=(sign*.06f-hand.zRot)*w;
+                ItemStack off=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;
+                boolean free=off.isEmpty()||off.is(net.minecraft.tags.ItemTags.ARROWS);
+                if(free){support.xRot+=((float)(-Math.PI/2+pitch+.22*(1-q)-.12*kick)-support.xRot)*w;
+                support.yRot+=(yaw+sign*(.28f+.82f*q+.34f*kick)-support.yRot)*w;support.zRot+=(-sign*.15f-support.zRot)*w;}
+                model.body.yRot+=sign*.23f*q*w;model.body.xRot-=.09f*kick;Artemis107BodyPose.apply(model,state,arm,Artemis106FirstPersonPose.V,w,q,kick,lunar.follow(),free);
+                return;
+            }
+            var z=Artemis98CrescentHuntVisual.poseFrame(id,state.ageInTicks-(float)Math.floor(state.ageInTicks));
+            if(z!=null&&z.stance()>.015f){
+                float w=z.stance(),q=(float)ease(z.draw()),kick=z.release();
+                // Vertical full draw: lead shoulder extends, string hand
+                // anchors beside cheek, snaps back once at actual launch.
+                float pitch=model.head.xRot,yaw=model.head.yRot;
+                float leadPitch=(float)(-Math.PI/2+pitch-.08*q+.16*kick);
+                float leadYaw=yaw-sign*.11f;
+                hand.xRot+=(leadPitch-hand.xRot)*w;
+                hand.yRot+=(leadYaw-hand.yRot)*w;
+                hand.zRot+=(sign*(.045f+.06f*q)-hand.zRot)*w;
+                ItemStack off=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;
+                if(off.isEmpty()||off.is(net.minecraft.tags.ItemTags.ARROWS)){
+                    float supportPitch=(float)(-Math.PI/2+pitch+.12*(1-q)-.14*kick);
+                    float supportYaw=yaw+sign*(.32f+.71f*q+.36f*kick);
+                    support.xRot+=(supportPitch-support.xRot)*w;
+                    support.yRot+=(supportYaw-support.yRot)*w;
+                    support.zRot+=(-sign*(.09f+.18f*q+.12f*kick)-support.zRot)*w;
+                }
+                model.body.yRot+=sign*(.12f+.16f*q)*w;
+                model.body.xRot+=(.06f*q-.09f*kick)*w;
+                Artemis107BodyPose.apply(model,state,arm,Artemis106FirstPersonPose.Z,w,q,kick,z.follow(),off.isEmpty()||off.is(net.minecraft.tags.ItemTags.ARROWS));
+                zThirdPersonFrames++;
+                return;
+            }
+        }
+        // P105: native avatar draw cycle, inspired by a phased player
+        // animation rather than a single frozen bow pose. Use actual use
+        // ticks, head look and confirmed release. Never animate an unrelated
+        // offhand item through the string hand.
+        boolean aiming=state.isUsingItem&&state.useItemHand!=null&&state.useItemHand.asArm(state.mainArm)==arm;
+        float partial=state.ageInTicks-(float)Math.floor(state.ageInTicks);
+        double raw=aiming?sat(state.ticksUsingItem(arm)*Artemis98Client.drawFactor(id)/20.):0;
+        float q=(float)ease(raw),kick=(float)recoil(id,partial);
+        if(!aiming&&(state.isUsingItem||kick<=.005f))return;
+        ItemStack off=arm==HumanoidArm.RIGHT?state.leftHandItemStack:state.rightHandItemStack;
+        boolean free=off.isEmpty()||off.is(net.minecraft.tags.ItemTags.ARROWS);
+        float pitch=model.head.xRot,yaw=model.head.yRot;
+        if(aiming){
+            // Lift first, then draw the string toward the cheek. The lead
+            // arm remains coupled to the actual held item; body and support
+            // arm gradually settle into tension while the head tracks aim.
+            float lift=(float)ease(raw/.22),pull=(float)ease((raw-.13)/.87);
+            hand.xRot+=.30f*(1-lift)-.045f*pull;
+            hand.yRot+=sign*.13f*(1-lift);
+            hand.zRot+=sign*(.025f+.025f*pull);
+            if(free){support.xRot+=.40f*(1-lift)+.11f*(1-pull);support.yRot+=sign*(-.32f*(1-pull)+.07f*pull);support.zRot-=sign*.09f*pull;}
+            model.body.yRot+=sign*.14f*pull;
+            model.body.xRot+=.035f*pull;
+            Artemis107BodyPose.apply(model,state,arm,Artemis106FirstPersonPose.NORMAL,lift,pull,0,0,free);
+        }else if(!state.isUsingItem){
+            // One natural recovery driven by server-confirmed release, then
+            // return smoothly to the vanilla idle/walking pose. No camera
+            // transform or gameplay delay is introduced.
+            float weight=kick*.86f;
+            float lead=(float)(-Math.PI/2+pitch+.12f*kick);
+            hand.xRot+=(lead-hand.xRot)*weight;
+            hand.yRot+=(yaw-sign*.10f-hand.yRot)*weight;
+            hand.zRot+=(sign*.04f-hand.zRot)*weight;
+            if(free){float back=(float)(-Math.PI/2+pitch-.16f*kick);support.xRot+=(back-support.xRot)*weight;support.yRot+=(yaw+sign*(.55f+.35f*kick)-support.yRot)*weight;support.zRot+=(-sign*.13f-support.zRot)*weight;}
+            model.body.yRot+=sign*.12f*weight;
+            model.body.xRot-=.05f*weight;
+            Artemis107BodyPose.apply(model,state,arm,Artemis106FirstPersonPose.NORMAL_RELEASE,weight,0,kick,kick,free);
+        }
+        normalThirdPersonFrames++;
     }
 }

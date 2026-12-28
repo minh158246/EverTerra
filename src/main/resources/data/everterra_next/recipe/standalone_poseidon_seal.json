@@ -1,0 +1,18 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "everterra_next:standalone_mythology"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:adamant_ingot",
+    "minecraft:netherite_scrap",
+    "minecraft:prismarine_crystals"
+  ],
+  "result": {
+    "id": "everterra_next:poseidon_seal",
+    "count": 1
+  }
+}

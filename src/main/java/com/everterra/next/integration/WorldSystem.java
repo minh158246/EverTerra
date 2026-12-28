@@ -22,8 +22,8 @@ public final class WorldSystem {
                             var pos = BlockPos.containing(source.getPosition());
                             var environment = WorldData.observe(level, pos);
                             var address = environment.address();
-                            var aquatic = AquaticSimulation.observe(level, pos);
-                            var census = SettlementWorld.census(level);
+                            var aquatic = com.everterra.next.ModuleRuntime.ocean() ? AquaticSimulation.observe(level, pos) : null;
+                            int census = com.everterra.next.ModuleRuntime.world() ? SettlementWorld.census(level).size() : 0;
                             boolean scheduled = MinecraftIntegration.scheduledSimulationEnabled(level);
                             source.sendSuccess(() -> Component.literal("EverTerra overview, " + address.dimension().identifier()
                                     + " at tick " + environment.gameTick() + ", region (" + address.regionX()
@@ -31,13 +31,14 @@ public final class WorldSystem {
                                     + ", " + address.chunk().z() + "), local chunk "
                                     + (environment.block() == null ? "unloaded" : "loaded")
                                     + ", sea level " + environment.seaLevel()), false);
-                            source.sendSuccess(() -> Component.literal("Aquatic marine=" + aquatic.marine()
+                            source.sendSuccess(() -> Component.literal((aquatic == null ? "Aquatic module off" : "Aquatic marine=" + aquatic.marine()
                                     + ", freshwater=" + aquatic.freshwater() + ", coastal salinity=" + aquatic.salinityLabel()
-                                    + ", sediment gate=" + (aquatic.sedimentAllows() ? "open" : "closed")
-                                    + ", registered settlements=" + census.size()
+                                    + ", sediment gate=" + (aquatic.sedimentAllows() ? "open" : "closed"))
+                                    + ", registered settlements=" + census
                                     + ", scheduled simulation=" + (scheduled ? "enabled" : "paused")
                                     + ", active optional packs=" + MinecraftIntegration.activePacks(level).size()), false);
                             return 1;
                         }))));
     }
 }
+

@@ -1,0 +1,18 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "everterra_next:standalone_mythology"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:adamant_ingot",
+    "minecraft:netherite_scrap",
+    "minecraft:daylight_detector"
+  ],
+  "result": {
+    "id": "everterra_next:dawn_seal",
+    "count": 1
+  }
+}

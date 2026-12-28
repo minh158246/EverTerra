@@ -78,6 +78,7 @@ public final class Moonhunter96{
                 Draw draw=DRAW.get();if(draw==null)draw=new Draw(power>=2.99f,false,Artemis98Passive.velocityFactor(p,false));
                 a.addTag(ARROW_TAG);Artemis98Passive.track(a,p,draw.full,draw.perfect);
                 super.shootProjectile(shooter,projectile,i,(float)(power*draw.speed),spread*.78f,yaw,target);
+                Artemis100ArrowHoming.begin(a,p,draw.perfect);
                 if(i==0){
                     Moonhunter96Sounds.play(level,p.position(),draw.perfect?4:0,.72f);COUNTS[0]++;
                     Vec3 direction=a.getDeltaMovement().lengthSqr()>.01?a.getDeltaMovement().normalize():p.getLookAngle();

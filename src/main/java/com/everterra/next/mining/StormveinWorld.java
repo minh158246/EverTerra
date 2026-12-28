@@ -59,7 +59,7 @@ public final class StormveinWorld {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(o->o.accept(ORE));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(o->o.accept(SHARD));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(o->o.accept(DECREE));
-        ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickHazards); ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickCast); net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((target,source,base,taken,blocked)->{if(!blocked&&taken>0&&source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)&&source.getEntity() instanceof ServerPlayer caster&&caster.getMainHandItem().is(DECREE)){MARKS.put(target,caster.level().getGameTime()+100);LegendarySounds.mark(caster,target.position());KunlunRelicVisualPayload.send(caster.level(),KunlunRelicVisualPayload.STORM_MARK,target.getId(),target.position(),target.position().subtract(caster.position()),1.0f,0,KunlunRelicVisualPayload.ARCANE,100);}}); BiomeModifications.addFeature(BiomeSelectors.includeByKey(ResourceKey.create(Registries.BIOME,id("kunlun_thunder_valley"))),GenerationStep.Decoration.UNDERGROUND_ORES,
+        ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickHazards); ServerTickEvents.END_LEVEL_TICK.register(StormveinWorld::tickCast); net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((target,source,base,taken,blocked)->{if(!blocked&&taken>0&&source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)&&source.getEntity() instanceof ServerPlayer caster&&caster.getMainHandItem().is(DECREE)){MARKS.put(target,caster.level().getGameTime()+100);LegendarySounds.mark(caster,target.position());KunlunRelicVisualPayload.send(caster.level(),KunlunRelicVisualPayload.STORM_MARK,target.getId(),target.position(),target.position().subtract(caster.position()),1.0f,0,KunlunRelicVisualPayload.ARCANE,100);}}); BiomeModifications.addFeature(com.everterra.next.ModuleRuntime.world()?BiomeSelectors.includeByKey(ResourceKey.create(Registries.BIOME,id("kunlun_thunder_valley"))):BiomeSelectors.tag(net.minecraft.tags.TagKey.create(Registries.BIOME,Identifier.parse("minecraft:is_mountain"))),GenerationStep.Decoration.UNDERGROUND_ORES,
             ResourceKey.create(Registries.PLACED_FEATURE,id("ore_stormvein_mountain")));
     }
     public static final class StormveinOre extends DropExperienceBlock {
@@ -235,3 +235,4 @@ public final class StormveinWorld {
         return created;
     }
 }
+

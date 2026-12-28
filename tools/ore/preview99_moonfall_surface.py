@@ -40,8 +40,10 @@ for y in range(h):
         maria=max(0,min(1,(-broad-.12)*1.95));maria=maria*maria*(3-2*maria)
         fine=.035*math.sin(71*a+109*b-48*c)+.025*math.cos(248*c-110*a+175*b)+.018*math.sin(369*a-191*b+211*c)
         i=y*w+x;shade=1.1*relief[i]+.5*(relief[i]-relief[y*w+(x-1)%w])
-        level=.89-.36*maria+fine+shade+rng.uniform(-.028,.028)
-        out[i*4:i*4+4]=bytes((*[max(0,min(255,int(level*v))) for v in (220,234,248)],255))
+        # Pearl-silver highlands should remain visibly white at full-bright
+        # even over the night sky; retain distinct grey-blue basalt maria.
+        level=1.02-.26*maria+fine*.66+shade*.78+rng.uniform(-.017,.017)
+        out[i*4:i*4+4]=bytes((*[max(0,min(255,int(level*v))) for v in (243,249,255)],255))
 png(dest/'artemis99_moon_surface.png',w,h,out)
 
 n=1024; tile=n//4; atlas=bytearray(n*n*4)

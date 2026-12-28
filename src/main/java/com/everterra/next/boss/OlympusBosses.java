@@ -82,6 +82,11 @@ public final class OlympusBosses {
         return null;
     }
     private static OlympusRegion.Site exactSite(ServerLevel l,BlockPos pos,boolean chaos){
+        if(!com.everterra.next.ModuleRuntime.world()) {
+            // Standalone Mythology: a manually crafted altar in a loaded Overworld arena.
+            if(!l.dimension().equals(Level.OVERWORLD)||!l.hasChunkAt(pos)||!l.getBlockState(pos).is(chaos?CHAOS_ALTAR:CRONUS_ALTAR))return null;
+            int kind=chaos?5:6;return new OlympusRegion.Site(kind,pos.getX(),pos.getY()-1,pos.getZ(),OlympusTemples.bossArenaHalfWidth(kind),OlympusTemples.bossArenaHalfDepth(kind),0);
+        }
         if(!PlanetTerrainDensity.usesOlympus(l.getChunkSource().getGenerator()))return null;
         int kind=chaos?5:6;for(var s:OlympusRegion.model(l).nearbySites(pos.getX(),pos.getZ(),64)){
             if(s.kind()!=kind||pos.getY()!=s.y()+1)continue;
@@ -150,7 +155,7 @@ public final class OlympusBosses {
                     boolean canGerm=ledger.number("germ",uid)>0&&!has(p,VOID_GERM);
                     if(canRematch||canGerm)return invoke(l,p,pos,null,canRematch,true);
                 }
-                say(p,chaos?"Altar of the First Gap: offer Void Germ or Origin Sigil. Lost a bound token? Sneak-use with empty main hand.":"Altar of Eternity: offer a Chronal Writ forged from the Athena, Poseidon and Apollo temple seals.");
+                say(p,chaos?"Altar of the First Gap: offer Void Germ or Origin Sigil. Lost a bound token? Sneak-use with empty main hand.":"Altar of Eternity: offer a Chronal Writ forged from the Athena, Poseidon and Apollo seals.");
             }return InteractionResult.SUCCESS;
         }
         @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
@@ -241,4 +246,5 @@ public final class OlympusBosses {
         });
     }
 }
+
 

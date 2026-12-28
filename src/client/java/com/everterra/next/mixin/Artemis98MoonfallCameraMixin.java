@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 abstract class Artemis98MoonfallCameraMixin {
     @Inject(method="extractRenderState(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/DeltaTracker;)V",at=@At("TAIL"))
-    private void everterra$moonfall(CameraRenderState camera,DeltaTracker delta,CallbackInfo ci){Artemis98MoonfallVisual.camera(camera);}
+    private void everterra$moonfall(CameraRenderState camera,DeltaTracker delta,CallbackInfo ci){Artemis98MoonfallVisual.camera(camera);com.everterra.next.client.Artemis110LunarVisual.camera(camera);com.everterra.next.client.Artemis112SyzygyVisual.camera(camera);}
 }

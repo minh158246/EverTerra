@@ -1,5 +1,6 @@
 package com.everterra.next.client;
 
+import com.everterra.next.ModuleRuntime;
 import com.everterra.next.worldgen.PlanetTerrainDensity;
 import com.everterra.next.worldgen.geography.GeographySeed;
 import com.everterra.next.worldgen.geography.ocean.TectonicPlateGenerator;
@@ -46,42 +47,47 @@ public final class EverTerraNextClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        OlympusBossRenderer.register();
-        ChaosOriginScore.register();
-        RelicVisuals.register();
-        KunlunRelicVisuals.register();
-        OlympianRangedInput.register();
-        OlympianChronoInput.register(); ApeironSpatialGateClient.register();
-        OlympianWaterLiftClient.register();
-        OlympianPalCastBridge.register();
-        OlympianCastPoseClient.register();
-        OlympianPoseidonRebornVisual.register();
-        OlympianEarthquakeVisual.register();
-        OlympianSpellVisuals.register();
-        OlympianActive96Visual.register();
-        Moonhunter98Visual.register();
-        Artemis98Quality.register();
-        Artemis98Client.register();
-        Artemis98CrescentHuntVisual.setQuality(Artemis98Quality::get);
-        Artemis98CrescentHuntVisual.register();
-        Artemis98PhantomRenderer.register();
-        Artemis98MoonfallVisual.bindQuality(Artemis98Quality::get);
-        Artemis98MoonfallVisual.register();
-        OlympianArmor98Status.register();
-        OlympianArmor96Client.register();
-        OlympianSeaControlClient.register();
-        PenglaiAuraVisuals.register();
-        AquaticCurrentClient.register();
-        RiverSurfaceParticle.register();
-        RiverCascadeAnimation.register();
-        RiverRapidsAnimation.register();
-        RiverSceneAnimation.register();
-        WaterFlowAnimation.register();
-        OceanWhirlpoolAnimation.register();
-        WindWaveAnimation.register();
-        OceanSwellAnimation.register();
-        BoatWakeAnimation.register();
-        RainRippleAnimation.register();
+        if (ModuleRuntime.mythology()) {
+            OlympusBossRenderer.register();
+            ChaosOriginScore.register();
+            RelicVisuals.register();
+            KunlunRelicVisuals.register();
+            OlympianRangedInput.register();
+            OlympianChronoInput.register(); ApeironSpatialGateClient.register();
+            OlympianWaterLiftClient.register();
+            OlympianPalCastBridge.register();
+            OlympianCastPoseClient.register();
+            OlympianPoseidonRebornVisual.register();
+            OlympianEarthquakeVisual.register();
+            OlympianSpellVisuals.register();
+            OlympianActive96Visual.register();
+            Moonhunter98Visual.register();
+            Artemis98Quality.register();
+            Artemis98Client.register();
+            Artemis98CrescentHuntVisual.setQuality(Artemis98Quality::get);
+            Artemis98CrescentHuntVisual.register();
+            Artemis98PhantomRenderer.register();
+            Artemis98MoonfallVisual.bindQuality(Artemis98Quality::get);
+            Artemis98MoonfallVisual.register();
+            OlympianArmor98Status.register();
+            OlympianArmor96Client.register();
+            OlympianSeaControlClient.register();
+            PenglaiAuraVisuals.register();
+        }
+        if (ModuleRuntime.ocean()) {
+            AquaticCurrentClient.register();
+            RiverSurfaceParticle.register();
+            RiverCascadeAnimation.register();
+            RiverRapidsAnimation.register();
+            RiverSceneAnimation.register();
+            WaterFlowAnimation.register();
+            OceanWhirlpoolAnimation.register();
+            WindWaveAnimation.register();
+            OceanSwellAnimation.register();
+            BoatWakeAnimation.register();
+            RainRippleAnimation.register();
+        }
+        if (!ModuleRuntime.world()) return;
         toggleKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key.everterra_next.toggle_tectonic_map",

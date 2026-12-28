@@ -36,6 +36,7 @@ import java.util.concurrent.CompletableFuture;
 /** Adapts circulation to loaded seawater and keeps terrain sampling off the server thread. */
 public final class OceanCurrentWorld {
     public static final int SURFACE_TICK_INTERVAL = 6;
+    private static final int STANDALONE_CELL = 160;
     private static final int PATCH_SPACING = 3;
     private static final int PATCH_COLUMNS = 7;
     private static final int PATCHES_PER_TICK = 8;
@@ -67,6 +68,7 @@ public final class OceanCurrentWorld {
     // Select only a verified, nearby loaded front, never change every eddy in the world.
     static Whirlpool nearbyWhirlpool(ServerLevel level, double x, double z) {
         var state = state(level);
+        if (standalone(level)) return findLoadedWhirlpool(level,x,z,24,true);
         int px = (int) Math.floor(x), pz = (int) Math.floor(z), cellSize = OceanWhirlpools.CELL_SIZE;
         Whirlpool nearest = null;
         double best = Double.POSITIVE_INFINITY;
@@ -112,7 +114,64 @@ public final class OceanCurrentWorld {
 
     public static boolean enabled(ServerLevel level) {
         return level.dimension().equals(Level.OVERWORLD)
-                && PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator());
+                && com.everterra.next.ModuleRuntime.ocean()
+                && (PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator()) || standalone(level));
+    }
+
+    /** The modular Ocean can be installed on any ordinary Overworld without inventing a planet map. */
+    public static boolean standalone(ServerLevel level) {
+        return com.everterra.next.ModuleRuntime.modular() && com.everterra.next.ModuleRuntime.ocean()
+                && level.dimension().equals(Level.OVERWORLD)
+                && !PlanetTerrainDensity.usesPlanetTerrain(level.getChunkSource().getGenerator());
+    }
+
+    /** Small deterministic local eddies. Each candidate is activated only after the same
+     * loaded-water, open-disk and depth fit used for planetary currents. Never generates chunks. */
+    private static Whirlpool standaloneCandidate(ServerLevel level,int x,int z) {
+        int cx=Math.floorDiv(x,STANDALONE_CELL),cz=Math.floorDiv(z,STANDALONE_CELL);
+        long key=((long)cx<<32)^(cz&0xffffffffL);
+        var random=new java.util.SplittableRandom(level.getSeed() ^ key ^ 0x5c5dc1ae84999c25L);
+        if (random.nextInt(4)!=0) return null;
+        int ox=cx*STANDALONE_CELL+STANDALONE_CELL/2+random.nextInt(-30,31);
+        int oz=cz*STANDALONE_CELL+STANDALONE_CELL/2+random.nextInt(-30,31);
+        return new Whirlpool(ox,oz,random.nextInt(8,15),random.nextBoolean()?1:-1,random.nextDouble(.24,.75));
+    }
+
+    /** Loaded water only; no hidden voxel scans or off-thread world access. */
+    public static Whirlpool findLoadedWhirlpool(ServerLevel level,double x,double z,int reach,boolean baseOnly) {
+        if (!standalone(level)) return null;
+        var state=state(level); Whirlpool result=null; double best=Double.POSITIVE_INFINITY;
+        int px=(int)Math.floor(x),pz=(int)Math.floor(z),cells=Math.min(3,1+(reach+31)/STANDALONE_CELL);
+        for(int dz=-cells;dz<=cells;dz++)for(int dx=-cells;dx<=cells;dx++){
+            var front=standaloneCandidate(level,px+dx*STANDALONE_CELL,pz+dz*STANDALONE_CELL);
+            if(front==null)continue;
+            double dist=front.distanceSquared(x,z); double limit=reach+(baseOnly?front.radius():0);
+            if(dist>=best||dist>limit*limit)continue;
+            var active=activeWhirlpool(level,state,front);
+            if(active!=null){best=dist;result=baseOnly?front:active;}
+        }
+        return result;
+    }
+
+    private static Flow standaloneFlow(ServerLevel level,int x,int z) {
+        var p=new BlockPos(x,level.getSeaLevel()-1,z);
+        if(!water(level,p)||!oceanBiome(level,p)||!level.getFluidState(p).isSource()||!level.getBlockState(p.above()).isAir())return null;
+        // Wind-driven circulation plus gradually varying local gyre; constant in space/time across clients
+        // via the existing authoritative packet. Project out any direction blocked by real shoreline.
+        long seed=level.getSeed(); double phase=((seed>>>11)&0xffff)*(.0001);
+        double angle=phase+Math.sin(x/154.0+phase)*.66+Math.cos(z/177.0-phase)*.69;
+        var wind=com.everterra.next.worldgen.geography.water.MarineWorld.wind(level,x,z,level.getGameTime(),true);
+        double vx=.033*Math.cos(angle)+wind.dx()*.035*wind.strength(),vz=.033*Math.sin(angle)+wind.dz()*.035*wind.strength();
+        if(!water(level,p.offset(vx<0?-1:1,0,0)))vx=0;
+        if(!water(level,p.offset(0,0,vz<0?-1:1)))vz=0;
+        double thermal=.23*Math.sin(z/220.0+phase)*Math.cos(x/340.0-phase);
+        var flow=new Flow(vx,vz,thermal);
+        var front=standaloneCandidate(level,x,z);
+        if(front!=null&&front.distanceSquared(x+.5,z+.5)<front.radius()*front.radius()) {
+            var active=activeWhirlpool(level,state(level),front);
+            if(active!=null)return active.apply(flow,x+.5,z+.5,WaterClockWorld.sample(level).energy());
+        }
+        return flow;
     }
 
     public static OceanCirculation model(ServerLevel level) {
@@ -201,6 +260,7 @@ public final class OceanCurrentWorld {
     // Only the geographic model runs off-thread. No chunk tickets or block access here.
     static void prepareFront(ServerLevel level, int x, int z) {
         var state = state(level);
+        if (standalone(level)) return;
         int size = OceanWhirlpools.CELL_SIZE;
         long key = ChunkPos.pack(Math.floorDiv(x, size), Math.floorDiv(z, size));
         if (state.surveys.size() >= 2 || state.whirlpools.prepared(x, z) != null || !state.surveys.add(key)) return;
@@ -215,10 +275,10 @@ public final class OceanCurrentWorld {
     private static void approach(ServerLevel level, ServerPlayer player, long tick) {
         int px = player.getBlockX(), pz = player.getBlockZ();
         var state = state(level);
-        int size = OceanWhirlpools.CELL_SIZE;
+        int size = standalone(level) ? STANDALONE_CELL : OceanWhirlpools.CELL_SIZE;
         for (int x = px - size / 2; x <= px + size / 2; x += size) {
             for (int z = pz - size / 2; z <= pz + size / 2; z += size) {
-                var cell = state.whirlpools.prepared(x, z);
+                var cell = standalone(level) ? java.util.Optional.ofNullable(standaloneCandidate(level,x,z)) : state.whirlpools.prepared(x, z);
                 if (cell == null) {
                     prepareFront(level, x, z);
                     continue;
@@ -243,7 +303,7 @@ public final class OceanCurrentWorld {
 
     public static OceanWhirlpoolPayload whirlpoolSurface(ServerLevel level, ChunkPos chunk) {
         var state = state(level);
-        var cached = state.whirlpools.prepared(chunk.getMinBlockX(), chunk.getMinBlockZ());
+        var cached = standalone(level) ? java.util.Optional.ofNullable(standaloneCandidate(level,chunk.getMinBlockX(),chunk.getMinBlockZ())) : state.whirlpools.prepared(chunk.getMinBlockX(), chunk.getMinBlockZ());
         if (cached == null || cached.isEmpty()) return null;
 
         var front = cached.get();
@@ -272,6 +332,7 @@ public final class OceanCurrentWorld {
     }
 
     private static Flow localFlow(ServerLevel level, int x, int z) {
+        if(standalone(level)) return standaloneFlow(level,x,z);
         var state = state(level);
         var flow = state.model.samplePrepared(x + 0.5, z + 0.5);
         var cached = state.whirlpools.prepared(x, z);
@@ -303,6 +364,13 @@ public final class OceanCurrentWorld {
         return activeWhirlpool(level, state(level), front);
     }
     static Whirlpool at(ServerLevel level, double x, double z) {
+        if(!enabled(level))return null;
+        if(standalone(level)) {
+            var base=standaloneCandidate(level,(int)Math.floor(x),(int)Math.floor(z));
+            if(base==null||base.distanceSquared(x,z)>=base.radius()*base.radius())return null;
+            var active=activeWhirlpool(level,state(level),base);
+            return active!=null&&active.distanceSquared(x,z)<active.radius()*active.radius()?active:null;
+        }
         var state = WORLDS.get(level);
         if (state == null) return null;
         var cell = state.whirlpools.prepared((int) Math.floor(x), (int) Math.floor(z));
@@ -410,7 +478,7 @@ public final class OceanCurrentWorld {
 
     private static State state(ServerLevel level) {
         return WORLDS.computeIfAbsent(level, world -> new State(
-                createModel(world.getSeed(), PlanetTerrainDensity.surfaceField(world.getChunkSource().getGenerator()))));
+                standalone(world)?null:createModel(world.getSeed(), PlanetTerrainDensity.surfaceField(world.getChunkSource().getGenerator()))));
     }
 
     private static boolean oceanBiome(ServerLevel level, BlockPos pos) {
@@ -449,7 +517,8 @@ public final class OceanCurrentWorld {
 
         private State(OceanCirculation model) {
             this.model = model;
-            this.whirlpools = new OceanWhirlpools(model);
+            this.whirlpools = model==null?null:new OceanWhirlpools(model);
         }
     }
 }
+

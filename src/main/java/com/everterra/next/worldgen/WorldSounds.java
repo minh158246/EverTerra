@@ -28,7 +28,7 @@ public final class WorldSounds {
             var id=Identifier.fromNamespaceAndPath("everterra_next","world."+name);
             EVENTS.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,id,SoundEvent.createFixedRangeEvent(id,RANGES[i])));
         }
-        ServerTickEvents.END_LEVEL_TICK.register(WorldSounds::ambient);
+        if(com.everterra.next.ModuleRuntime.world())ServerTickEvents.END_LEVEL_TICK.register(WorldSounds::ambient);
     }
     // Spatial cooldown groups coalesce multiple observers and overlapping patches.
     public static void cue(ServerLevel level,String name,BlockPos at,SoundSource category,float volume,int cooldown,int cell){
@@ -109,3 +109,4 @@ public final class WorldSounds {
         }
     }
 }
+

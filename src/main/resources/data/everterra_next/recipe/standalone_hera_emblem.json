@@ -1,0 +1,18 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "everterra_next:standalone_mythology"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "everterra_next:adamant_ingot",
+    "minecraft:diamond",
+    "minecraft:gold_block"
+  ],
+  "result": {
+    "id": "everterra_next:hera_emblem",
+    "count": 1
+  }
+}

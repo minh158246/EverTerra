@@ -29,7 +29,7 @@ import java.util.function.BiPredicate;
  * No mob, summon, animal geometry, forced chunks, terrain editing or allied damage. */
 public final class Artemis98PhantomHunt {
     public static EntityType<Artemis99Comet> COMET;
-    public static final int DURATION=160, MAX_RANGE=32;
+    public static final int DURATION=160, MAX_RANGE=32, WINDUP=8;
     static final DustParticleOptions SILVER=new DustParticleOptions(0xeaf5ff,.38f), BLUE=new DustParticleOptions(0x88c9fc,.43f);
     private static final Identifier MOBILITY=id("artemis_phantom_mobility"),DRAW=id("artemis_phantom_draw");
     private static final Map<UUID,Cast> CASTS=new HashMap<>();
@@ -40,7 +40,7 @@ public final class Artemis98PhantomHunt {
     private static final class Cast{
         final ServerLevel level; final long start; final boolean full;
         final List<Artemis99Comet> comets=new ArrayList<>(); UUID preferred;
-        int launched;
+        int launched,attempted; boolean winding;
         Cast(ServerLevel l,long t,boolean f){level=l;start=t;full=f;}
     }
     private Artemis98PhantomHunt(){}
@@ -50,6 +50,7 @@ public final class Artemis98PhantomHunt {
     public static void setMarkedPredicate(BiPredicate<ServerPlayer,LivingEntity> predicate){marked=Objects.requireNonNull(predicate);}
     public static boolean marked(ServerPlayer p,LivingEntity t){return marked.test(p,t);}
     public static void register(){
+        Artemis100PursuitPayload.register();
         var key=ResourceKey.create(Registries.ENTITY_TYPE,id("artemis_lunar_comet"));
         COMET=Registry.register(BuiltInRegistries.ENTITY_TYPE,key,EntityType.Builder.of(Artemis99Comet::new,MobCategory.MISC)
             .sized(.30f,.30f).noSave().noSummon().noLootTable().clientTrackingRange(8).updateInterval(1).build(key));
@@ -79,28 +80,46 @@ public final class Artemis98PhantomHunt {
         }).stream().min(Comparator.comparingDouble(t->t.getBoundingBox().getCenter().distanceToSqr(at)+(marked(p,t)?-600:0)+(t.getUUID().equals(pref)?-900:0))).orElse(null);
     }
     public static boolean cast(ServerPlayer p,boolean full){
-        if(COMET==null||!p.isAlive()||p.isSpectator())return false;
+        if(COMET==null||!usable(p)||!clearMuzzle(p))return false;
         ServerLevel l=p.level();Cast old=CASTS.get(p.getUUID());
         if(old!=null&&old.level==l&&l.getGameTime()<old.start+DURATION)return false;
         if(old!=null)for(var a:old.comets)if(!a.isRemoved())a.discard();
         Cast c=new Cast(l,l.getGameTime(),full);CASTS.put(p.getUUID(),c);
-        if(!launch(p,c)){CASTS.remove(p.getUUID());return false;}
+        beginDraw(p,c);
         sound(l,p.position(),"seal",.85f,full?.92f:1.08f);note(0);return true;
+    }
+    private static boolean usable(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&p.getMainHandItem().is(Moonhunter96.BOW);}
+    /** Same bow-side geometry used by the client charge effect. No alternating point inside the torso. */
+    public static Vec3 muzzle(LivingEntity p,float partial){
+        Vec3 f=p.getLookAngle().normalize(),side=f.cross(new Vec3(0,1,0)).normalize();
+        if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
+        Vec3 up=side.cross(f).normalize();double sign=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
+        return p.getEyePosition(partial).add(f.scale(1.10)).add(side.scale(sign*.39)).add(up.scale(-.23));
+    }
+    private static boolean clearMuzzle(ServerPlayer p){
+        Vec3 v=muzzle(p,1);BlockPos b=BlockPos.containing(v);ServerLevel l=p.level();
+        return l.isInWorldBounds(b)&&l.hasChunkAt(b)&&l.getWorldBorder().isWithinBounds(b)
+            &&l.clip(new ClipContext(p.getEyePosition(),v,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+    }
+    private static void beginDraw(ServerPlayer p,Cast c){
+        c.winding=true;
+        Artemis100PursuitPayload.send(c.level,p,0,c.attempted,WINDUP,c.full,muzzle(p,1),p.getLookAngle());
+        if(c.attempted>0)sound(c.level,muzzle(p,1),"seal",.28f,1.23f);
     }
     private static boolean launch(ServerPlayer p,Cast c){
         ServerLevel l=c.level;Vec3 f=p.getLookAngle().normalize(),side=f.cross(new Vec3(0,1,0)).normalize();
         if(side.lengthSqr()<.1)side=new Vec3(1,0,0);
-        int index=c.launched;double lane=index%2==0?.48:-.48;
-        Vec3 eye=p.getEyePosition(),dir=f.add(side.scale(lane*.32)).add(0,.07,0).normalize();
-        Vec3 pos=eye.add(f.scale(.75)).add(side.scale(lane)).add(0,-.19,0);
-        if(l.clip(new ClipContext(eye,pos,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)pos=eye;
+        int index=c.attempted;double lane=index%2==0?.075:-.075;
+        Vec3 dir=f.add(side.scale(lane)).add(0,.025,0).normalize(),pos=muzzle(p,1);
+        if(!clearMuzzle(p))return false;
         BlockPos b=BlockPos.containing(pos);
         if(!l.isInWorldBounds(b)||!l.hasChunkAt(b)||!l.getWorldBorder().isWithinBounds(b))return false;
         Artemis99Comet a=COMET.create(l,EntitySpawnReason.TRIGGERED);if(a==null)return false;
         a.configure(p,c.full,index);a.setPos(pos);a.setDeltaMovement(dir.scale(1.22));
         if(!l.addFreshEntity(a))return false;
         c.comets.add(a);c.launched++;
-        sound(l,pos,"release",.46f,1.14f+index%3*.08f);note(1);return true;
+        Artemis100PursuitPayload.send(l,p,1,index,7,c.full,pos,dir);
+        sound(l,pos,"release",.64f,1.14f+index%3*.08f);note(1);return true;
     }
     public static int activeComets(ServerPlayer p){Cast c=CASTS.get(p.getUUID());if(c==null||c.level!=p.level())return 0;return (int)c.comets.stream().filter(e->!e.isRemoved()).count();}
     /** Legacy diagnostics alias, NOT a summon counter. */
@@ -114,12 +133,16 @@ public final class Artemis98PhantomHunt {
         long t=l.getGameTime();
         for(var it=CASTS.entrySet().iterator();it.hasNext();){var e=it.next();Cast c=e.getValue();if(c.level!=l)continue;
             ServerPlayer p=l.getServer().getPlayerList().getPlayer(e.getKey());long age=t-c.start;
-            if(p==null||!p.isAlive()||p.isSpectator()||p.level()!=l||age>=DURATION){
+            if(p==null||!usable(p)||p.level()!=l||age>=DURATION){
+                if(c.winding&&p!=null&&p.level()==l)Artemis100PursuitPayload.send(l,p,2,Math.min(c.attempted,6),1,c.full,muzzle(p,1),p.getLookAngle());
                 for(var a:c.comets)if(!a.isRemoved())a.discard();it.remove();continue;
             }
             c.comets.removeIf(a->a.isRemoved());
             int interval=c.full?20:26,total=c.full?7:5;
-            if(age>0&&age%interval==0&&c.launched<total)launch(p,c);
+            if(age>0&&age%interval==0&&c.attempted<total)beginDraw(p,c);
+            if(age%interval==WINDUP&&c.winding&&c.attempted<total){
+                c.winding=false;if(!launch(p,c))Artemis100PursuitPayload.send(l,p,2,c.attempted,1,c.full,muzzle(p,1),p.getLookAngle());c.attempted++;
+            }
         }
         for(ServerPlayer p:l.players()){
             Cast c=CASTS.get(p.getUUID());boolean active=c!=null&&c.level==l&&p.isAlive()&&!p.isSpectator();

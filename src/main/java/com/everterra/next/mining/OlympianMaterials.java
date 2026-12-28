@@ -59,6 +59,7 @@ public final class OlympianMaterials {
                 ResourceKey.create(Registries.BIOME,id("olympus_stefani_throne")),
                 ResourceKey.create(Registries.BIOME,id("olympus_chronos_citadel")),
                 ResourceKey.create(Registries.BIOME,id("olympus_chaos_sanctum")));
+        if(!com.everterra.next.ModuleRuntime.world())eligible=BiomeSelectors.tag(net.minecraft.tags.TagKey.create(Registries.BIOME,Identifier.parse("minecraft:is_mountain")));
         BiomeModifications.addFeature(eligible,GenerationStep.Decoration.UNDERGROUND_ORES,
                 ResourceKey.create(Registries.PLACED_FEATURE,id("ore_aether_crystal")));
     }

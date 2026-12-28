@@ -1,0 +1,9 @@
+Artemis Moonfall lunar albedo and baked terrain relief (Preview101)
+Derived from NASA's Scientific Visualization Studio, CGI Moon Kit (SVS ID 4720).
+Visualizer: Ernie Wright (STC). Scientist: Noah Petro (NASA/GSFC).
+Data: LROC WAC Color Mosaic and LRO LOLA Digital Elevation Model teams.
+Source: https://svs.gsfc.nasa.gov/4720
+Original files: lroc_color_poles_4k.tif, ldem_16_uint.tif
+NASA SVS public domain usage: https://science.nasa.gov/svs/svs-faq/
+Game adaptation: luminance/contrast grade, relief bake, filtered 1K fallback.
+No NASA endorsement is implied.

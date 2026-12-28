@@ -1,6 +1,7 @@
 package com.everterra.next.mixin;
 
 import com.everterra.next.worldgen.PlanetTerrainDensity;
+import com.everterra.next.ModuleRuntime;
 import com.everterra.next.worldgen.geography.hydrology.FreshwaterWorldFeature;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.level.GenerationChunkHolder;
@@ -34,8 +35,9 @@ abstract class ChunkTerrainMixin {
                 || !(chunk instanceof ProtoChunk proto) || proto.getBelowZeroRetrogen() != null) {
             return;
         }
+        if (!ModuleRuntime.freshwater()) return;
         var freshwater = FreshwaterWorldFeature.enabledFeature(context.level());
-        if (freshwater == null) {
+        if (freshwater == null && !ModuleRuntime.world()) {
             return;
         }
         // Complete the writes before neighboring decoration steps can touch this chunk.
@@ -43,11 +45,15 @@ abstract class ChunkTerrainMixin {
             var world = new WorldGenRegion(context.level(), neighbors, step, built);
             var pos = built.getPos();
             long seed = world.getSeed() ^ Mth.getSeed(pos.x(), 35, pos.z());
-            boolean carved = freshwater.place(world, context.generator(), RandomSource.create(seed), pos.getWorldPosition());
+            boolean carved = freshwater != null && freshwater.place(world, context.generator(), RandomSource.create(seed), pos.getWorldPosition());
+            if (ModuleRuntime.world()) {
             carved |= com.everterra.next.worldgen.KunlunWorld.fillPools(world);
             carved |= com.everterra.next.worldgen.KunlunWorld.detailSurface(world); carved |= com.everterra.next.worldgen.PenglaiWorld.fill(world);
-            carved |= com.everterra.next.worldgen.MythicFrontierWorld.place(world);
-            carved |= com.everterra.next.worldgen.OlympusTemples.place(world);
+            if (ModuleRuntime.mythology()) {
+                carved |= com.everterra.next.worldgen.MythicFrontierWorld.place(world);
+                carved |= com.everterra.next.worldgen.OlympusTemples.place(world);
+            }
+            }
             if (carved && (PlanetTerrainDensity.usesTerrainSurvey(context.generator())
                     || PlanetTerrainDensity.usesScatteredRanges(context.generator()))) {
                 var maps = EnumSet.copyOf(ChunkStatus.FINAL_HEIGHTMAPS);
@@ -59,3 +65,4 @@ abstract class ChunkTerrainMixin {
         }));
     }
 }
+

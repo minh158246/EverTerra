@@ -26,6 +26,7 @@ public final class Artemis98Client {
     public static int focus(int id){var s=states.get(id);return s==null?0:s.msg.focus();}
     public static double drawFactor(int id){var s=states.get(id);return s==null?1:s.msg.draw();}
     public static void register(){
+        Artemis100PursuitVisual.register();Artemis110LunarVisual.register();Artemis112SyzygyVisual.register();
         RangeSelectItemModelProperties.ID_MAPPER.put(Identifier.fromNamespaceAndPath("everterra_next","artemis_draw"),DrawProperty.CODEC);
         RangeSelectItemModelProperties.ID_MAPPER.put(Identifier.fromNamespaceAndPath("everterra_next","artemis_focus"),FocusProperty.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(Artemis98Skills.Meter.TYPE,(p,ctx)->{
@@ -38,13 +39,18 @@ public final class Artemis98Client {
     public static double progress(LivingEntity p,ItemStack stack,float partial){
         double normal=p.isUsingItem()&&p.getUseItem().is(Moonhunter96.BOW)?Math.clamp(p.getTicksUsingItem(partial)*drawFactor(p.getId())/20.,0,1):0;
         double z=Artemis98CrescentHuntVisual.chargeProgress(p.getId(),partial);
-        int r=Artemis98MoonfallVisual.invocationTicks(p.getId());
-        return Math.max(normal,Math.max(z,r<0?0:Math.min(Math.clamp(r/16.,0,1),Math.clamp((24-r)/4.,0,1))));
+        double r=Artemis102MoonInvocationPose.drawProgress(p.getId(),partial);
+        return Math.max(Artemis112SyzygyVisual.draw(p.getId(),partial),Math.max(Artemis110LunarVisual.draw(p.getId(),partial),Math.max(Artemis100PursuitVisual.chargeProgress(p.getId(),partial),Math.max(normal,Math.max(z,r)))));
     }
     public record DrawProperty() implements RangeSelectItemModelProperty{
         public static final MapCodec<DrawProperty> CODEC=MapCodec.unit(new DrawProperty());
         public float get(ItemStack stack,ClientLevel l,ItemOwner owner,int seed){
-            LivingEntity p=owner==null?null:owner.asLivingEntity();return p==null?0:(float)progress(p,stack,0);
+            LivingEntity p=owner==null?null:owner.asLivingEntity();
+            if(p==null)return 0;
+            float partial=Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            float q=(float)progress(p,stack,partial);
+            Moonhunter98Visual.noteHeldDrawModel(q);
+            return q;
         }
         public MapCodec<DrawProperty> type(){return CODEC;}
     }

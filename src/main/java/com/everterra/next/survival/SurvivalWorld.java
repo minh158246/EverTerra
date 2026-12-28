@@ -72,7 +72,7 @@ public final class SurvivalWorld {
         if (biome.is(HOT)) {
             ambient = Math.max(ambient, 0.78);
         }
-        if (player.isInWater()) {
+        if (com.everterra.next.ModuleRuntime.ocean() && player.isInWater()) {
             var lake = LakeWaterWorld.sample(player.level(), player.blockPosition(), false);
             if (lake != null) {
                 double waterTemperature = lake.atY(player.blockPosition().getY()).temperatureCelsius();
@@ -104,3 +104,4 @@ public final class SurvivalWorld {
                 state.water() * 100, state.heat() * 100, state.fatigue() * 100));
     }
 }
+

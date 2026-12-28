@@ -24,7 +24,7 @@ public final class Artemis98Skills {
         long[] a=READY.get(p);return a==null?0:(int)Math.clamp(a[mode]-p.level().getGameTime(),0,3600);
     }
     public static boolean cast(ServerPlayer p,int mode){
-        if(mode<0||mode>2||!p.isAlive()||p.isSpectator()||p.isUsingItem()||!p.getMainHandItem().is(Moonhunter96.BOW)||SKILLS[mode]==null||cooldown(p,mode)>0)return false;
+        if(Artemis112Syzygy.active(p)||Artemis110LunarSkill.active(p)||mode<0||mode>2||!p.isAlive()||p.isSpectator()||p.isUsingItem()||!p.getMainHandItem().is(Moonhunter96.BOW)||SKILLS[mode]==null||cooldown(p,mode)>0)return false;
         boolean full=Artemis98Passive.full(p);
         if(!SKILLS[mode].test(p,full))return false;
         if(full)Artemis98Passive.consume(p);
@@ -35,7 +35,8 @@ public final class Artemis98Skills {
     public static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Input.TYPE,Input.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Meter.TYPE,Meter.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Input.TYPE,(m,ctx)->cast(ctx.player(),m.mode()));
+        Artemis110LunarSkill.register();Artemis112Syzygy.register();
+        ServerPlayNetworking.registerGlobalReceiver(Input.TYPE,(m,ctx)->{switch(m.mode()){case 3 -> Artemis110LunarSkill.press(ctx.player());case 4 -> Artemis110LunarSkill.release(ctx.player());case 5 -> Artemis110LunarSkill.cancel(ctx.player());case 6 -> Artemis112Syzygy.cast(ctx.player());default -> cast(ctx.player(),m.mode());}});
         ServerTickEvents.END_LEVEL_TICK.register(l->{
             if(l.getGameTime()%5!=0)return;
             for(var p:l.players()){

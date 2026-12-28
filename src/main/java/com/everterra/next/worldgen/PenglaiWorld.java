@@ -106,7 +106,7 @@ public final class PenglaiWorld {
         }
         if(TRACE&&stream>0)com.everterra.next.EverTerraNext.LOGGER.info("PENGLAI CASCADE seed={} chunk={} columns={}",level.getSeed(),c,stream);
         // A small natural crystalline outcrop, separate from the buried Cloudjade feature.
-        var oreModel=com.everterra.next.mining.PenglaiRelicsWorld.ORE;
+        var oreModel=com.everterra.next.ModuleRuntime.mythology()?com.everterra.next.mining.PenglaiRelicsWorld.ORE:null;
         if(oreModel!=null&&model.sample(mx,mz).uplift()>.3){
             var random=net.minecraft.util.RandomSource.create(level.getSeed()^net.minecraft.util.Mth.getSeed(c.x(),0x434c4f55,c.z()));
             if(random.nextDouble()<.33){
@@ -123,14 +123,14 @@ public final class PenglaiWorld {
                 if(best!=null){changed|=world.setBlock(best,oreModel.defaultBlockState(),2,0);if(world.getBlockState(best.below()).is(Blocks.STONE))changed|=world.setBlock(best.below(),oreModel.defaultBlockState(),2,0);}
             }
         }
-        changed|=PenglaiStructureWorld.place(world);changed|=PenglaiDiscoveryWorld.place(world,model);
+        if(com.everterra.next.ModuleRuntime.mythology()){changed|=PenglaiStructureWorld.place(world);changed|=PenglaiDiscoveryWorld.place(world,model);}
         return changed;
     }
         public static PenglaiRegion.Wind drift(ServerLevel l,BlockPos pos){
         if(!PlanetTerrainDensity.usesMythic(l.getChunkSource().getGenerator())||!l.hasChunkAt(pos)||!l.getBiome(pos).is(SEA)||!l.getFluidState(pos).is(FluidTags.WATER))return new PenglaiRegion.Wind(0,0,0);
         return model(l).wind(pos.getX(),pos.getZ());
     }
-    public static void register(){PenglaiAoWorld.register();PenglaiDiscoveryWorld.register();ServerTickEvents.END_LEVEL_TICK.register(PenglaiWorld::tick);}
+    public static void register(){PenglaiAoWorld.register();if(com.everterra.next.ModuleRuntime.mythology())PenglaiDiscoveryWorld.register();ServerTickEvents.END_LEVEL_TICK.register(PenglaiWorld::tick);}
     private static void tick(ServerLevel l){
         if(!PlanetTerrainDensity.usesMythic(l.getChunkSource().getGenerator())||l.getGameTime()%20!=0)return;
         for(var p:l.players()){
@@ -156,6 +156,8 @@ public final class PenglaiWorld {
         }
     }
 }
+
+
 
 
 

@@ -4176,5 +4176,149 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "artemis_selene.charge_open": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/charge_open",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_selene.charge_ready": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/charge_ready",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_selene.quick_release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/quick_release",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_selene.charged_release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/charged_release",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_selene.quick_impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/quick_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_selene.charged_impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_selene/charged_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "artemis_syzygy.awaken": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/awaken",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.moon": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/moon",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.sun": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/sun",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.ascension": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/ascension",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.converge": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/converge",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.eclipse": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/eclipse",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.release": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/release",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.impact": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/impact",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.fade": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/fade",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.compression": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/compression",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.detonation": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/detonation",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "artemis_syzygy.shockfront": {
+    "sounds": [
+      {
+        "name": "everterra_next:artemis_syzygy/shockfront",
+        "attenuation_distance": 140
+      }
+    ]
   }
 }

@@ -1,6 +1,7 @@
 package com.everterra.next.integration;
 
 import com.everterra.next.EverTerraNext;
+import com.everterra.next.ModuleRuntime;
 import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.WorldDataConfiguration;
 
@@ -11,10 +12,21 @@ import java.util.List;
 public final class NewWorldPacks {
     private static final List<String> PACKS = List.of("freshwater", "marine", "survival", "agriculture", "husbandry",
             "forestry", "mining", "construction", "settlements", "human_impact").stream()
+            .filter(NewWorldPacks::available)
             .map(name -> EverTerraNext.MOD_ID + ":" + name)
             .toList();
 
     private NewWorldPacks() {}
+
+    public static boolean available(String name) {
+        return switch (name) {
+            case "freshwater" -> ModuleRuntime.freshwater();
+            case "marine" -> ModuleRuntime.ocean();
+            case "mining" -> ModuleRuntime.mythology();
+            case "human_impact" -> ModuleRuntime.world() || ModuleRuntime.ocean();
+            default -> ModuleRuntime.world();
+        };
+    }
 
     public static WorldDataConfiguration withDefaults(WorldDataConfiguration initial) {
         return new WorldDataConfiguration(new DataPackConfig(withDefaults(initial.dataPacks().getEnabled()),
@@ -31,3 +43,4 @@ public final class NewWorldPacks {
         return List.copyOf(enabled);
     }
 }
+

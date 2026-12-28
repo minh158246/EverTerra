@@ -2,16 +2,24 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
+## Latest playable preview: 114 - Lunar Lotus
+
+Download the version-matched JARs from [Preview114 Releases](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.114). Install Core and the optional World, Ocean & Weather, and Mythology modules (all four for the complete experience). Do not combine with old EverTerra versions or the monolithic JAR. Back up existing saves before migrating.
+
+Artemis Eternal Moonhunt includes guided normal arrows, five active skills, and the Final Eclipse: three-moon charge, a detailed translucent lunar lotus at actual impact, real attraction, and layered radial shockwaves. The installed modular build has been tested in the native Minecraft client with Sodium; LowSpec 0.4.0 is optional.
+
+Rebuild the source with `.gradlew.bat -Pmod_version=1.0.0-preview.114 build`, then package it with `python tools/modules/package_modules.py build/libs/everterra-next-1.0.0-preview.114.jar playable/Preview114-modular`. See [modular distribution](tools/modules/README.md) for details. The release contains the exact tested binaries and SHA-256 manifest.
+
 ## Development workflow
 - Keep changes in the local project; commit each meaningful, verified build/test milestone.
-- Push only to the owner's verified **private** GitHub repository after the remote is configured.
+- Push verified checkpoints to the owner's public GitHub repository.
 - Keep game saves, test worlds, cache, build binaries, downloaded reference material, local logs and credential files out of source control.
 - See HANDOFF.md for the latest tested checkpoint, test commands, boss progression and rollback.
-- Do not purport this repo to be licensed for public distribution; review third-party asset and dependency rights before any public release.
+- Respect third-party asset and dependency rights. See bundled credits; public visibility does not grant a blanket redistribution license.
 
 ## Work on another computer
 
-Sign in to the private repository with Git Credential Manager (or another approved Git authentication method) and clone it once:
+Clone the public repository once:
 
 ```powershell
 git clone https://github.com/minh158246/EverTerra.git

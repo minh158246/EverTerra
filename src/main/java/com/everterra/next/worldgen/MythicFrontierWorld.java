@@ -203,7 +203,7 @@ public final class MythicFrontierWorld{
   }return changed;
  }
  public static void register(){
-  CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{
+  if(com.everterra.next.ModuleRuntime.mythology())CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{
    var root=Commands.literal("everterra");var frontier=Commands.literal("myths");var locate=Commands.literal("locate");
    for(var zone:MythicFrontier.Zone.values())locate.then(Commands.literal(structureId(zone)).executes(c->{var source=c.getSource();var site=nearest(source.getLevel(),BlockPos.containing(source.getPosition()),zone);
     if(site==null){source.sendFailure(Component.literal("No accessible "+structureId(zone)+" in the search area."));return 0;}
@@ -223,5 +223,6 @@ public final class MythicFrontierWorld{
   });
  }
 }
+
 
 

@@ -41,9 +41,9 @@ public final class OceanSwellWorld {
         long salt=MarineWorld.salt(level);
         return MarineDynamics.tide(salt,x,z,tick).height()
                 +SwellField.height((a,b)->node(level,a,b,(long)tick),x,z,tick,w.rain(),w.thunder())
-                +com.everterra.next.mining.OlympianOceanDominion.seaHeightOffset(level,x,z,tick)
+                +(com.everterra.next.ModuleRuntime.mythology() ? com.everterra.next.mining.OlympianOceanDominion.seaHeightOffset(level,x,z,tick)
                 +com.everterra.next.mining.OlympianWaterLift.drawdown(level,x,z,tick)
-                +com.everterra.next.mining.OlympianPoseidonReborn.seaHeightOffset(level,x,z,tick);
+                +com.everterra.next.mining.OlympianPoseidonReborn.seaHeightOffset(level,x,z,tick) : 0);
 
     }
 

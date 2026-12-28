@@ -189,7 +189,7 @@ public final class FreshwaterCurrent {
             vx += riverHeading.dx() * riverSpeed * riverWeight;
             vz += riverHeading.dz() * riverSpeed * riverWeight;
         }
-        if(level.getBiome(pos).is(com.everterra.next.worldgen.PenglaiWorld.SEA)){var rider=entity instanceof ServerPlayer p1?p1:entity instanceof AbstractBoat boat&&boat.getControllingPassenger() instanceof ServerPlayer p2?p2:null;if(rider!=null&&com.everterra.next.mining.PenglaiRelicsWorld.warded(rider)){vx*=.45;vz*=.45;}} double speed = Math.hypot(vx, vz);
+        if(com.everterra.next.ModuleRuntime.mythology()&&level.getBiome(pos).is(com.everterra.next.worldgen.PenglaiWorld.SEA)){var rider=entity instanceof ServerPlayer p1?p1:entity instanceof AbstractBoat boat&&boat.getControllingPassenger() instanceof ServerPlayer p2?p2:null;if(rider!=null&&com.everterra.next.mining.PenglaiRelicsWorld.warded(rider)){vx*=.45;vz*=.45;}} double speed = Math.hypot(vx, vz);
         return speed < 0.005 ? null : new Motion(vx / speed, vz / speed, Math.min(0.18, speed));
     }
 
@@ -602,3 +602,4 @@ public final class FreshwaterCurrent {
         private boolean pending;
     }
 }
+

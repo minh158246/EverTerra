@@ -43,67 +43,95 @@ public class EverTerraNext implements ModInitializer {
     @Override
     public void onInitialize() {
         com.everterra.next.worldgen.WorldSounds.register();
-        com.everterra.next.mining.LegendarySounds.register();
+        if (ModuleRuntime.mythology()) com.everterra.next.mining.LegendarySounds.register();
         MinecraftIntegration.register();
-        PlanetTerrainDensity.register();
-        com.everterra.next.worldgen.KunlunBiomeSource.register();
-        com.everterra.next.worldgen.KunlunWorld.register(); com.everterra.next.worldgen.PenglaiWorld.register(); com.everterra.next.worldgen.MythicFrontierWorld.register(); com.everterra.next.worldgen.OlympusTemples.register(); com.everterra.next.worldgen.MythicStructureLocate.register(); com.everterra.next.mining.OlympianStatues.register(); com.everterra.next.mining.OlympianMaterials.register(); com.everterra.next.mining.OlympianWeapons.register();
-        com.everterra.next.worldgen.KunlunNephriteFilter.register();
-        com.everterra.next.boss.OlympusBosses.register();
-        com.everterra.next.mining.OlympianAuxiliaryMaterials96.register();
-        com.everterra.next.mining.Moonhunter96.register();
-        com.everterra.next.mining.Artemis98Skills.register();
-        com.everterra.next.mining.Artemis98CrescentHunt.register();
-        com.everterra.next.mining.Artemis98CrescentHunt.setMarked(com.everterra.next.mining.Artemis98Passive::marked);
-        com.everterra.next.mining.Artemis98PhantomHunt.register();
-        com.everterra.next.mining.Artemis98PhantomHunt.setMarkedPredicate(com.everterra.next.mining.Artemis98Passive::marked);
-        com.everterra.next.mining.Artemis98Moonfall.register();
-        com.everterra.next.mining.Artemis98Moonfall.bindMarks(com.everterra.next.mining.Artemis98Passive::marked,com.everterra.next.mining.Artemis98Passive::mark);
-        com.everterra.next.mining.Artemis98Skills.bind(0,com.everterra.next.mining.Artemis98CrescentHunt::cast);
-        com.everterra.next.mining.Artemis98Skills.bind(1,com.everterra.next.mining.Artemis98PhantomHunt::cast);
-        com.everterra.next.mining.Artemis98Skills.bind(2,com.everterra.next.mining.Artemis98Moonfall::cast);
-        com.everterra.next.mining.OlympianArmor96.register();
-        com.everterra.next.mining.OlympianAccessories96.register();
-        com.everterra.next.mining.OlympianActive96.register();
-        FreshwaterSurveyCommand.register();
-        FreshwaterWorldFeature.register();
-        AquaticCurrentPayload.register();
-        RiverSurfacePayload.register();
-        RiverWeatherWorld.register();
-        RiverCascadePayload.register();
-        RiverRapidPayload.register();
-        RiverScenePayload.register();
-        OceanSurfacePayload.register();
-        OceanWhirlpoolPayload.register();
-        OceanCurrentCommand.register();
-        WindWaveWorld.register();
-        WaterSurfacePayload.register();
-        com.everterra.next.worldgen.geography.water.MarineWorld.register();
-        LakeWaterWorld.register();
-        MarineWorld.register();
-        CoastalWorld.register();
-        AquaticSimulation.register();
-        SurvivalWorld.register();
-        AgricultureWorld.register();
-        HusbandryWorld.register();
-        ForestWorld.register();
-        com.everterra.next.mining.NephriteOreWorld.register();
-        com.everterra.next.mining.NephriteCraftingWorld.register();
-        com.everterra.next.mining.KunlunRelicVisualPayload.register();
-        com.everterra.next.mining.PenglaiSpiritPayload.register();
-        com.everterra.next.mining.StormveinWorld.register(); com.everterra.next.mining.PenglaiRelicsWorld.register(); com.everterra.next.worldgen.PenglaiStructureWorld.register();
-        com.everterra.next.mining.HeavenstormWorld.register();
-        com.everterra.next.mining.FrostRelicWorld.register();
-        com.everterra.next.mining.JadeAccessoryWorld.register();
-        MiningWorld.register();
-        ConstructionWorld.register();
-        SettlementWorld.register();
-        SedimentWorld.register();
+        if (ModuleRuntime.world() || ModuleRuntime.ocean()) PlanetTerrainDensity.register();
+        if (ModuleRuntime.world()) {
+            com.everterra.next.worldgen.KunlunBiomeSource.register();
+            com.everterra.next.worldgen.KunlunWorld.register();
+            com.everterra.next.worldgen.PenglaiWorld.register();
+            com.everterra.next.worldgen.MythicFrontierWorld.register();
+        }
+        if (ModuleRuntime.mythology()) {
+            StandaloneMythology.register();
+            if (ModuleRuntime.world()) {
+                com.everterra.next.worldgen.OlympusTemples.register();
+                com.everterra.next.worldgen.MythicStructureLocate.register();
+            }
+            com.everterra.next.mining.OlympianStatues.register();
+            com.everterra.next.mining.OlympianMaterials.register();
+            com.everterra.next.mining.OlympianWeapons.register();
+            com.everterra.next.worldgen.KunlunNephriteFilter.register();
+            com.everterra.next.boss.OlympusBosses.register();
+            com.everterra.next.mining.OlympianAuxiliaryMaterials96.register();
+            com.everterra.next.mining.Moonhunter96.register();
+            com.everterra.next.mining.Artemis98Skills.register();
+            com.everterra.next.mining.Artemis98CrescentHunt.register();
+            com.everterra.next.mining.Artemis98CrescentHunt.setMarked(com.everterra.next.mining.Artemis98Passive::marked);
+            com.everterra.next.mining.Artemis98PhantomHunt.register();
+            com.everterra.next.mining.Artemis98PhantomHunt.setMarkedPredicate(com.everterra.next.mining.Artemis98Passive::marked);
+            com.everterra.next.mining.Artemis98Moonfall.register();
+            com.everterra.next.mining.Artemis98Moonfall.bindMarks(com.everterra.next.mining.Artemis98Passive::marked,com.everterra.next.mining.Artemis98Passive::mark);
+            com.everterra.next.mining.Artemis98Skills.bind(0,com.everterra.next.mining.Artemis98CrescentHunt::cast);
+            com.everterra.next.mining.Artemis98Skills.bind(1,com.everterra.next.mining.Artemis98PhantomHunt::cast);
+            com.everterra.next.mining.Artemis98Skills.bind(2,com.everterra.next.mining.Artemis98Moonfall::cast);
+            com.everterra.next.mining.OlympianArmor96.register();
+            com.everterra.next.mining.OlympianAccessories96.register();
+            com.everterra.next.mining.OlympianActive96.register();
+        }
+        // The freshwater data pack describes terrain carving; dynamic water runs only with Ocean & Weather.
+        if (ModuleRuntime.freshwater()) FreshwaterWorldFeature.register();
+        if (ModuleRuntime.ocean()) {
+            FreshwaterSurveyCommand.register();
+            AquaticCurrentPayload.register();
+            RiverSurfacePayload.register();
+            RiverWeatherWorld.register();
+            RiverCascadePayload.register();
+            RiverRapidPayload.register();
+            RiverScenePayload.register();
+            OceanSurfacePayload.register();
+            OceanWhirlpoolPayload.register();
+            OceanCurrentCommand.register();
+            WindWaveWorld.register();
+            WaterSurfacePayload.register();
+            com.everterra.next.worldgen.geography.water.MarineWorld.register();
+            LakeWaterWorld.register();
+            MarineWorld.register();
+            CoastalWorld.register();
+            AquaticSimulation.register();
+        }
+        if (ModuleRuntime.world()) {
+            SurvivalWorld.register();
+            AgricultureWorld.register();
+            HusbandryWorld.register();
+            ForestWorld.register();
+        }
+        if (ModuleRuntime.mythology()) {
+            com.everterra.next.mining.NephriteOreWorld.register();
+            com.everterra.next.mining.NephriteCraftingWorld.register();
+            com.everterra.next.mining.KunlunRelicVisualPayload.register();
+            com.everterra.next.mining.PenglaiSpiritPayload.register();
+            com.everterra.next.mining.StormveinWorld.register();
+            com.everterra.next.mining.PenglaiRelicsWorld.register();
+            if (ModuleRuntime.world()) com.everterra.next.worldgen.PenglaiStructureWorld.register();
+            com.everterra.next.mining.HeavenstormWorld.register();
+            com.everterra.next.mining.FrostRelicWorld.register();
+            com.everterra.next.mining.JadeAccessoryWorld.register();
+            MiningWorld.register();
+        }
+        if (ModuleRuntime.world()) {
+            ConstructionWorld.register();
+            SettlementWorld.register();
+            WorldHistory.register();
+        }
+        if (ModuleRuntime.world() || ModuleRuntime.ocean()) SedimentWorld.register();
         WorldDataCommand.register();
-        WorldHistory.register();
         PopulationScale.register();
         SimulationScheduler.register();
         WorldSystem.register();
+        LOGGER.info("Modules: world={}, ocean_weather={}, mythology={}", ModuleRuntime.world(), ModuleRuntime.ocean(), ModuleRuntime.mythology());
         LOGGER.info("EverTerra Next initialized.");
     }
 }
+
+

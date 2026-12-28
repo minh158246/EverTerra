@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 
 /** Five rebindable skill slots. Existing mouse controls remain available. */
 public final class OlympianChronoInput {
-    private static KeyMapping primaryKey,alternateKey,paradoxKey,secondaryKey,ultimateKey,pageKey;private static int page,lastKind=-1,charge,activeMode=-1,activeRemaining;private static int[] cds=new int[0];private static long received;
+    private static KeyMapping primaryKey,alternateKey,paradoxKey,secondaryKey,ultimateKey,pageKey;private static boolean artemisHeld;private static int page,lastKind=-1,charge,activeMode=-1,activeRemaining;private static int[] cds=new int[0];private static long received;
     private OlympianChronoInput(){}
     private static KeyMapping bind(String id,int key,KeyMapping.Category category){
         return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.everterra_next."+id,InputConstants.Type.KEYBOARD,key,category));
@@ -28,8 +28,14 @@ public final class OlympianChronoInput {
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("everterra_next","ascendant_weapon_hud"),(g,dt)->hud(g));
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             boolean nextPage=consume(pageKey);boolean primary=consume(primaryKey),alt=consume(alternateKey),third=consume(paradoxKey),fourth=consume(secondaryKey),fifth=consume(ultimateKey);
-            if(mc.player==null||mc.level==null||mc.gui.screen()!=null||mc.player.isSpectator())return;
-            if(mc.player.getMainHandItem().is(com.everterra.next.mining.Moonhunter96.BOW)){Artemis98Client.input(fourth?0:fifth?1:third?2:-1);return;}
+            if(mc.player==null||mc.level==null||mc.gui.screen()!=null||mc.player.isSpectator()){if(artemisHeld){Artemis98Client.input(5);artemisHeld=false;}return;}
+            if(mc.player.getMainHandItem().is(com.everterra.next.mining.Moonhunter96.BOW)){
+                if(primary&&!artemisHeld){Artemis98Client.input(3);artemisHeld=true;}
+                if(artemisHeld&&!primaryKey.isDown()){Artemis98Client.input(4);artemisHeld=false;}
+                if(alt){if(artemisHeld){Artemis98Client.input(5);artemisHeld=false;}else Artemis98Client.input(6);return;}
+                if(fourth||fifth||third){if(artemisHeld){Artemis98Client.input(5);artemisHeld=false;}else Artemis98Client.input(fourth?0:fifth?1:2);}return;
+            }
+            if(artemisHeld){Artemis98Client.input(5);artemisHeld=false;}
             int kind=OlympianWeapons.kind(mc.player.getMainHandItem());
             if(kind!=lastKind){page=0;charge=0;cds=new int[0];activeMode=-1;activeRemaining=0;lastKind=kind;}if(kind<0)return;
             if(kind<2&&ClientPlayNetworking.canSend(com.everterra.next.mining.DivineAscendantSystem.Input.TYPE)){var names=com.everterra.next.mining.DivineAscendantSystem.NAMES[kind];if(nextPage){page=(page+1)%((names.length+4)/5);}int slot=primary?0:alt?1:third?2:fourth?3:fifth?4:-1;int mode=page*5+slot;if(slot>=0&&mode<names.length)ClientPlayNetworking.send(new com.everterra.next.mining.DivineAscendantSystem.Input(mode));return;}
@@ -50,7 +56,7 @@ public final class OlympianChronoInput {
         if (mc.level == null || mc.player == null || mc.player.isSpectator()
                 || mc.gui.screen() != null || mc.gui.hud.isHidden()) return;
         var stack = mc.player.getMainHandItem();
-        if(stack.is(com.everterra.next.mining.Moonhunter96.BOW)){Artemis98Client.hud(g,mc,secondaryKey.getTranslatedKeyMessage().getString(),ultimateKey.getTranslatedKeyMessage().getString(),paradoxKey.getTranslatedKeyMessage().getString());return;}
+        if(stack.is(com.everterra.next.mining.Moonhunter96.BOW)){Artemis98Client.hud(g,mc,secondaryKey.getTranslatedKeyMessage().getString(),ultimateKey.getTranslatedKeyMessage().getString(),paradoxKey.getTranslatedKeyMessage().getString());Artemis110LunarVisual.hud(g,mc,primaryKey.getTranslatedKeyMessage().getString());Artemis112SyzygyVisual.hud(g,mc,alternateKey.getTranslatedKeyMessage().getString());return;}
         int kind = OlympianWeapons.kind(stack);
         if (com.everterra.next.mining.LegendaryReforged94.handles(kind)) {
             drawReforgedHud(g,mc,kind);return;

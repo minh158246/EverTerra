@@ -49,6 +49,7 @@ public final class EverTerraNextClient implements ClientModInitializer {
     public void onInitializeClient() {
         if (ModuleRuntime.mythology()) {
             OlympusBossRenderer.register();
+            OlympianMiniBossQuality.register();
             OlympianMiniBossRenderer.register();
             ChaosOriginScore.register();
             RelicVisuals.register();

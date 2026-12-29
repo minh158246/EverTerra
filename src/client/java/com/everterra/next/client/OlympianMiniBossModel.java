@@ -16,16 +16,17 @@ import static com.everterra.next.client.OlympianMiniBossRenderer.Frame;
  * Materials are shaded textured geometry, not billboard sprites. */
 final class OlympianMiniBossModel {
     static final double PI=Math.PI,TAU=2*PI;
-    static final int BRONZE=0,GOLD=1,IRON=2,SILVER=3,SKIN=4,HAIR=5,CLOTH=6,LEATHER=7,STAR=8,PURPLE=10,VOID=11,EMBER=12,WHITE=14,NAVY=15;
+    static final int BRONZE=0,GOLD=1,IRON=2,SILVER=3,SKIN=4,HAIR=5,CLOTH=6,LEATHER=7,STAR=8,FACE=9,PURPLE=10,VOID=11,EMBER=12,SILK=13,WHITE=14,NAVY=15;
     record Paint(int tile,int color,int alpha,boolean glow){
         Paint(int tile,int color){this(tile,color,255,false);}
         Paint alpha(double f){return new Paint(tile,color,(int)Math.clamp(alpha*f,0,255),glow);}
+        Paint tile(int t){return new Paint(t,color,alpha,glow);}
     }
     record Palette(Paint skin,Paint armor,Paint gold,Paint trim,Paint dark,Paint cloth,Paint hair,Paint light,Paint mid){
         static Palette of(Kind k){return switch(k){
-            case ZEUS -> new Palette(new Paint(SKIN,0xf4d4ae),new Paint(WHITE,0xfff5db),new Paint(GOLD,0xffd36b),new Paint(BRONZE,0xbda267),new Paint(LEATHER,0x685548),new Paint(WHITE,0xcdd6d9),new Paint(WHITE,0xf8f7ef),new Paint(WHITE,0xffdc45,255,true),new Paint(EMBER,0xffb627,180,true));
-            case POSEIDON -> new Palette(new Paint(SKIN,0xc8ad8d),new Paint(WHITE,0x297e86),new Paint(GOLD,0xd4af68),new Paint(SILVER,0x8bcec6),new Paint(NAVY,0x294b52),new Paint(WHITE,0x125660),new Paint(HAIR,0x2c6164),new Paint(WHITE,0x63f7dc,255,true),new Paint(WHITE,0x32aaba,180,true));
-            case HADES -> new Palette(new Paint(SKIN,0xc8b1a5),new Paint(IRON,0x514852),new Paint(BRONZE,0xa38a77),new Paint(IRON,0x777683),new Paint(VOID,0x1e1d2a),new Paint(WHITE,0x514150),new Paint(HAIR,0x3c303a),new Paint(WHITE,0x82dfbe,255,true),new Paint(WHITE,0xa94472,170,true));
+            case ZEUS -> new Palette(new Paint(SKIN,0xe5b294),new Paint(WHITE,0xfff5db),new Paint(GOLD,0xffd36b),new Paint(BRONZE,0xbda267),new Paint(LEATHER,0x685548),new Paint(WHITE,0xa5b7ce),new Paint(HAIR,0xf8f7ef),new Paint(WHITE,0xffdc45,255,true),new Paint(EMBER,0xffb627,180,true));
+            case POSEIDON -> new Palette(new Paint(SKIN,0xc89776),new Paint(WHITE,0x327e85),new Paint(GOLD,0xd4af68),new Paint(SILVER,0x8bcec6),new Paint(NAVY,0x294b52),new Paint(WHITE,0x103f54),new Paint(HAIR,0x48565e),new Paint(WHITE,0x63f7dc,255,true),new Paint(WHITE,0x32aaba,180,true));
+            case HADES -> new Palette(new Paint(SKIN,0xb4a4a2),new Paint(IRON,0x302d45),new Paint(BRONZE,0xc4ac88),new Paint(IRON,0x777683),new Paint(VOID,0x1e1d2a),new Paint(WHITE,0x493354),new Paint(HAIR,0x858189),new Paint(WHITE,0x82dfbe,255,true),new Paint(WHITE,0xa94472,170,true));
         };}
     }
     /** radians; shoulder pitch/yaw/spread, elbow, wrist and finger curl per
@@ -41,227 +42,569 @@ final class OlympianMiniBossModel {
         double[] values(){return new double[]{rx,ry,rz,dy,neck,head,rShoulder,rSpread,rTwist,rElbow,rWrist,rGrip,lShoulder,lSpread,lTwist,lElbow,lWrist,lGrip,rHip,rKnee,rAnkle,lHip,lKnee,lAnkle,cloth};}
     }
     record Leg(double hip,double knee,double ankle) {}
-    // Two-bone inverse kinematics. During stance the foot moves backward by
-    // the same world distance as the root travels; on swing it clears the
-    // ground with an eased trajectory. This works at variable tick rates.
-    static Leg strideLeg(double cycle,double amount,double pelvis,double weight){
-        double p=cycle-Math.floor(cycle),stance=.62,travel=.84*amount;
-        double z,lift,toe;
-        if(p<stance){double u=p/stance;z=travel*(.5-u);lift=0;
-            toe=(u<.13?-.12*(1-Frame.ease(u/.13)):u>.82?.17*Frame.ease((u-.82)/.18):0)*amount;}
-        else{double u=(p-stance)/(1-stance);z=travel*(Frame.ease(u)-.5);lift=.28*amount*Math.sin(Math.PI*u);toe=.14*Math.sin(Math.PI*u)*amount;}
-        double l=.54,r=.51,down=Math.clamp(.998+pelvis-lift,.55,1.045);
-        double length=Math.clamp(Math.sqrt(down*down+z*z),.15,l+r-.003);
+    record Choreography(Pose anticipation,Pose loaded,Pose impact,Pose follow,double[] beats,double lead,double trail) {}
+    /** Distance-driven two-bone IK. A slower guardian spends more of the
+     * cycle in stance; a running god lifts and plants feet more decisively.
+     * Backpedal phase comes from signed displacement in Frame. */
+    static Leg strideLeg(double cycle,double amount,double pelvis,double gaitKind,double turn){
+        double p=cycle-Math.floor(cycle),stance=gaitKind>.9?.57:gaitKind>.7?.65:.71;
+        double travel=(.68+.20*gaitKind)*amount,z,lift,toe;
+        if(p<stance){
+            double u=p/stance;z=travel*(.5-u);lift=0;
+            toe=(u<.14?-.115*(1-Frame.ease(u/.14)):u>.81?.16*Frame.ease((u-.81)/.19):0)*amount;
+        }else{
+            double u=(p-stance)/(1-stance);z=travel*(Frame.ease(u)-.5);
+            lift=(.16+.102*gaitKind)*amount*Math.sin(PI*u);toe=.12*Math.sin(PI*u)*amount;
+        }
+        double l=.54,r=.51;
+        double down=Math.clamp(1.002+pelvis-lift,.52,1.047);
+        double length=Math.clamp(Math.sqrt(down*down+z*z),.16,l+r-.002);
         double knee=Math.acos(Math.clamp((length*length-l*l-r*r)/(2*l*r),-1,1));
         double hip=Math.atan2(-z,down)+Math.atan2(r*Math.sin(knee),l+r*Math.cos(knee));
-        return new Leg(hip,knee,-hip+knee+toe);
+        return new Leg(hip,knee,-hip+knee+toe+turn*.035);
     }
-    static double impulse(double now,double when,double before,double after){
-        if(now<when-before||now>when+after)return 0;
-        return now<when?Frame.ease((now-when+before)/before):1-Frame.ease((now-when)/after);
+    static Pose p(double bx,double by,double bz,double y,double neck,double head,
+                  double rs,double rr,double rt,double re,double rw,double rg,
+                  double ls,double lr,double lt,double le,double lw,double lg,
+                  double rh,double rk,double ra,double lh,double lk,double la,double cloth){
+        return new Pose(bx,by,bz,y,neck,head,rs,rr,rt,re,rw,rg,ls,lr,lt,le,lw,lg,rh,rk,ra,lh,lk,la,cloth);
     }
-    static double beats(Frame f){
-        double[] hits=switch(f.kind()){
-            case ZEUS -> switch(f.attack()){case 0->new double[]{12,28,44};case 1->new double[]{4};case 2->new double[]{8,28,48,68,88};case 3->new double[]{10,22,34,46,58,70,82};default->new double[]{18,32,48,64};};
-            case POSEIDON -> switch(f.attack()){case 0->new double[]{8,20};case 1->new double[]{20,45,70,95};case 2->new double[]{4,16,28};case 3->new double[]{8,26,44,62};default->new double[]{12,38,64,90,116};};
-            case HADES -> switch(f.attack()){case 0->new double[]{6,22};case 1->new double[]{18,42,60};case 2->new double[]{10,22,48};case 3->new double[]{8,23,38,53,68};default->new double[]{40,82,100};};
+    static Pose key(Pose a,Pose b,double t){return a.mix(b,Frame.ease(t));}
+    static double[] times(double... t){return t;}
+    /** Authored full-body elemental key tracks. No pose shared across
+     * attacks: load / exact strike / follow-through each affects neck,
+     * torso, hips, both arms, wrists, both legs and secondary cloth. */
+    static Choreography track(Frame f){
+        return switch(f.kind()){
+            case ZEUS -> switch(f.attack()){
+                // SKY VERDICT: a one-handed lightning execution. Draw the
+                // bolt visibly behind the right shoulder, step into a direct
+                // pointing thrust, left hand low and balancing the weight.
+                case 0 -> new Choreography(
+                    p(.12,.53,-.13,-.10,-.10,.06,-.72,.36,-.74,-1.35,.05,.97,-.08,.34,.11,-.54,.12,.35,-.54,.57,-.17,.38,.50,-.21,.53),
+                    p(-.20,.93,.18,-.18,-.12,.06,-.18,.80,-1.14,-1.64,-.26,.99,-1.78,.25,.27,-.09,.07,.35,-.70,.77,-.26,.50,.54,-.19,.88),
+                    p(.67,-.79,-.23,-.24,.15,-.21,-2.08,.18,.50,-.06,.24,.99,-.18,.81,-.29,-.85,-.13,.48,.64,.73,-.29,-.73,.42,.09,1.30),
+                    p(.17,-.32,.10,-.13,.03,-.06,-1.32,.38,.40,-.66,.18,.95,.13,.49,-.12,-.49,.03,.35,.30,.58,-.25,-.34,.47,-.05,.90),times(12,28,44),4.6,6.7);
+                // THUNDERSTEP: spring-loaded crouch, weapon across the side,
+                // compressed hips followed by a full-body low landing sweep.
+                case 1 -> new Choreography(
+                    p(.31,.48,-.18,-.19,-.20,.13,-.38,.22,.57,-1.10,.22,.97,.55,.32,-.18,-.70,.13,.43,-.56,.67,-.25,.61,.67,-.34,.54),
+                    p(.55,.40,-.16,-.24,-.23,.15,-.74,.23,.68,-.94,.24,.99,.60,.36,-.28,-.60,.20,.32,-.72,.80,-.33,.69,.79,-.36,.77),
+                    p(.58,-.54,.10,-.15,-.12,-.02,-1.31,.70,.58,-.16,-.08,.99,.55,.69,-.31,-.24,.18,.52,-.49,.5,.05,.65,.64,-.27,1.31),
+                    p(.32,.20,-.12,-.20,.12,-.15,-.62,.69,.29,-.75,.11,.94,-.20,.55,-.18,-.68,-.12,.30,.48,.66,-.31,-.38,.54,-.18,.95),times(2,11),2.0,4.0);
+                // STORM CROWN: sustained conductor field, arms spread WIDE
+                // at shoulder/waist height rather than a repeated overhead
+                // summon. Left palm commands each current from the flank.
+                case 2 -> new Choreography(
+                    p(-.04,.27,.07,-.035,-.06,.03,-.32,.46,.13,-.88,-.06,.94,-.64,.65,-.35,-.64,.18,.14,-.18,.32,-.13,.17,.31,-.13,.45),
+                    p(-.12,.06,-.08,.035,-.10,.04,.10,1.51,-.21,-.28,-.28,.95,-.17,1.66,.30,-.22,.22,.15,-.18,.29,-.14,.19,.32,-.12,.80),
+                    p(.16,-.56,.26,-.10,.12,-.10,-.26,1.44,.43,-.24,-.13,.98,-.85,1.56,-.28,-.19,.33,.50,.36,.53,-.23,-.33,.46,-.11,1.18),
+                    p(-.07,-.23,.12,-.045,-.08,.05,-.42,.93,.19,-.48,-.31,.94,-.83,1.20,.41,-.53,.24,.20,.05,.32,-.15,-.08,.34,-.16,.87),times(8,28,48,68,88),4.5,8.1);
+                // HEAVENFALL: the airborne caster holds the weapon low in
+                // one arm and commands the actual sky strikes by repeatedly
+                // raising and stabbing down the FREE hand. Asymmetric legs
+                // trail on the ascent instead of a second grounded stance.
+                case 3 -> new Choreography(
+                    p(-.16,.18,.10,-.06,-.20,.11,-.19,.53,.10,-.77,.17,.95,-1.12,.58,-.32,-1.15,.08,.19,-.21,.36,-.12,.39,.49,-.25,.49),
+                    p(-.30,.20,.15,.05,-.28,.18,.27,.69,-.18,-.29,.17,.98,-2.82,.23,.07,-.30,-.13,.20,-.49,.38,.04,.67,.64,-.22,1.12),
+                    p(.27,-.31,-.12,.035,.14,-.16,.39,.75,.22,-.20,.09,.98,-1.18,.43,-.24,-.08,.31,.45,-.20,.48,-.06,.48,.55,-.15,1.29),
+                    p(-.04,.12,.09,.02,-.15,.09,.26,.72,.15,-.38,.16,.97,-1.96,.43,-.03,-.64,.20,.23,-.39,.45,.04,.58,.54,-.20,1.10),times(10,22,34,46,58,70,82),3.1,4.7);
+                // OLYMPIAN JUDGMENT: both arms above the crown for the
+                // deliberate ascent, then a deep heavy downward body and
+                // weapon strike. Each radial pulse has a full torso rebound.
+                default -> new Choreography(
+                    p(.17,.05,-.05,-.16,-.18,.05,-.74,.34,.24,-1.36,.16,.97,-.90,.39,-.16,-1.28,-.20,.20,-.26,.58,-.23,.28,.62,-.29,.50),
+                    p(-.29,.04,0,.10,-.30,.16,-2.68,.48,.09,-.59,-.18,.98,-2.42,.54,-.15,-.61,.15,.16,-.16,.25,-.08,.28,.34,-.16,1.16),
+                    p(.62,-.19,.045,-.24,.19,-.28,-.94,.41,.23,-.26,.28,.99,-.71,.53,-.16,-.31,-.30,.60,-.42,.72,-.31,.38,.72,-.34,1.45),
+                    p(.24,.09,-.04,-.14,-.06,-.05,-1.39,.40,.18,-.77,-.16,.98,-1.32,.54,-.12,-.75,.14,.28,-.23,.58,-.22,.28,.59,-.23,1.29),times(18,32,48,64),6,8.2);
+            };
+            case POSEIDON -> switch(f.attack()){
+                // Tidal spear: cross-body draw, driving grounded thrust,
+                // planted forward foot, trident carried through the crest.
+                case 0 -> new Choreography(
+                    p(.13,.44,-.12,-.10,-.11,-.05,-.74,.31,-.44,-1.28,.04,.97,-.67,.35,.22,-.95,.09,.32,-.35,.46,-.10,.33,.53,-.24,.43),
+                    p(.07,.62,-.13,-.15,-.12,.05,-1.23,.42,-.69,-1.30,-.13,.99,-.96,.36,.30,-.92,.14,.27,-.52,.60,-.12,.48,.72,-.29,.63),
+                    p(.43,-.36,.06,-.17,.19,-.22,-1.75,.23,.36,-.12,.24,.99,-.62,.54,-.28,-.42,.11,.55,.39,.70,-.34,-.60,.37,.16,1.10),
+                    p(.22,-.15,.07,-.10,.08,-.08,-1.44,.35,.08,-.62,.18,.97,-.48,.42,-.23,-.74,.09,.34,.24,.52,-.24,-.39,.4,.01,.82),times(2),2.0,7.0);
+                // Whirlpool: pulls in both arms, slowly revolves the trident
+                // and guides the other hand down toward the source.
+                case 1 -> new Choreography(
+                    p(.08,.28,.05,-.09,-.12,.02,-1.04,.32,.38,-1.10,-.10,.96,-1.02,.48,-.31,-1.15,.09,.13,-.16,.43,-.19,.27,.44,-.20,.39),
+                    p(-.10,.46,.12,.03,-.26,.09,-1.83,.57,.40,-.86,-.36,.95,-1.58,.69,-.47,-.82,.34,.10,-.27,.39,-.15,.34,.42,-.26,.82),
+                    p(.24,-.43,-.11,-.13,.08,-.13,-1.20,.63,-.44,-.48,.32,.99,-1.38,.47,.51,-.28,-.19,.52,.29,.56,-.24,-.25,.51,-.13,1.04),
+                    p(-.13,.16,.12,-.03,-.17,.08,-1.63,.57,.18,-.93,.20,.93,-1.37,.72,-.12,-.67,-.20,.30,-.13,.37,-.18,.21,.39,-.17,.89),times(20,45,70,95),5.8,8.5);
+                // Earth-Shaker: high vertical trident, powerful downward
+                // stamp from hips and both knees, not stiff arm rotation.
+                case 2 -> new Choreography(
+                    p(.16,.07,.07,-.18,-.09,.09,-1.13,.28,.11,-1.45,-.11,.96,-1.01,.34,-.13,-1.18,.11,.35,-.37,.68,-.28,.29,.65,-.28,.43),
+                    p(-.28,-.04,0,.05,-.26,.13,-2.72,.19,.09,-.50,-.13,.99,-1.46,.31,-.05,-.80,.15,.39,-.18,.26,-.11,.23,.28,-.13,.79),
+                    p(.61,-.04,.05,-.22,.15,-.26,-.85,.16,.16,-.19,.07,.99,-.70,.31,-.06,-.37,.10,.60,-.26,.84,-.32,.35,.82,-.37,1.17),
+                    p(.24,.05,-.03,-.15,.06,-.08,-1.46,.20,.14,-.68,-.04,.96,-.82,.39,-.11,-.81,.06,.42,-.20,.64,-.28,.27,.65,-.31,.90),times(4,16,28),3.1,5.3);
+                // Abyssal Wall: turn across source, body pushes forward with
+                // both limbs, repeated controlled wave pushes only.
+                case 3 -> new Choreography(
+                    p(.07,.39,.08,-.12,-.12,.07,-1.04,.45,.49,-1.26,-.08,.94,-1.18,.57,-.48,-1.05,.22,.14,-.26,.49,-.15,.38,.52,-.25,.53),
+                    p(-.15,.51,.09,-.07,-.21,.02,-1.87,.58,.31,-.81,-.23,.96,-1.69,.73,-.40,-.89,.30,.09,-.32,.45,-.12,.42,.49,-.22,.77),
+                    p(.37,-.24,-.07,-.17,.11,-.16,-1.24,.47,.13,-.26,.19,.98,-1.12,.49,-.10,-.24,.16,.53,.38,.62,-.32,-.42,.45,-.05,1.22),
+                    p(.14,.03,.03,-.11,-.04,-.02,-1.50,.58,.25,-.64,.12,.97,-1.37,.53,-.24,-.63,.12,.35,.17,.44,-.23,-.27,.43,-.08,.99),times(8,20,32,44,56,62),3.7,5.3);
+                default -> new Choreography(
+                    p(.11,-.21,.06,-.15,-.12,.03,-1.09,.52,.27,-1.32,.15,.96,-1.08,.55,-.27,-1.29,-.19,.21,-.34,.56,-.19,.28,.61,-.27,.53),
+                    p(-.27,0,0,.04,-.28,.13,-2.56,.68,.26,-.70,-.25,.98,-2.49,.68,-.26,-.73,.27,.12,-.15,.27,-.12,.22,.29,-.12,.98),
+                    p(.53,.13,-.04,-.21,.17,-.24,-1.06,.59,.06,-.18,.12,.99,-1.13,.73,-.11,-.27,-.15,.55,-.28,.78,-.34,.37,.78,-.36,1.38),
+                    p(.14,-.15,.04,-.12,-.06,-.05,-1.62,.58,.22,-.64,-.16,.96,-1.62,.65,-.25,-.66,.18,.27,-.21,.5,-.21,.26,.55,-.24,1.16),times(12,38,64,90,116),7.2,9.4);
+            };
+            case HADES -> switch(f.attack()){
+                // Two deliberate reaping sweeps: winding cross-body stance
+                // with weight planted; torso and weapon travel through arc.
+                case 0 -> new Choreography(
+                    p(.07,.56,-.10,-.11,-.06,.03,-.58,.39,-.66,-1.24,.16,.97,-.27,.37,.18,-.82,.06,.28,-.42,.47,-.12,.36,.54,-.24,.47),
+                    p(.05,.86,-.14,-.15,-.10,.05,-1.14,.58,-.83,-1.09,.19,.99,-.42,.43,.24,-.84,.15,.25,-.53,.57,-.14,.45,.60,-.23,.69),
+                    p(.18,-.71,.16,-.13,.06,-.14,-1.48,.68,.69,-.19,-.17,.99,-.54,.49,-.31,-.62,.28,.43,.35,.58,-.28,-.48,.48,-.03,1.07),
+                    p(.09,-.37,.11,-.09,.02,-.07,-.95,.51,.30,-.69,-.12,.97,-.40,.43,-.12,-.85,.14,.33,.17,.45,-.22,-.34,.41,-.02,.86),times(8,24),4.0,6.5);
+                // Soul chain: one hand casts and draws back, staff plants;
+                // whole body visibly pulls as each soul pulse consumes.
+                case 1 -> new Choreography(
+                    p(.08,.19,-.07,-.1,-.09,.03,-.40,.27,.20,-.75,.03,.95,-.94,.35,-.19,-1.14,.10,.20,-.25,.47,-.20,.24,.48,-.2,.40),
+                    p(-.09,-.14,.06,-.05,-.13,.10,-.67,.35,.29,-.95,.04,.97,-1.58,.62,-.27,-.87,-.21,.09,-.12,.37,-.18,.24,.38,-.20,.58),
+                    p(-.17,.29,-.08,-.15,-.07,.07,-.52,.34,.22,-1.14,.08,.99,-.70,.51,.30,-1.45,.21,.91,-.36,.58,-.19,.34,.55,-.21,.85),
+                    p(.02,.13,-.02,-.11,-.04,.02,-.69,.31,.16,-.96,.05,.97,-.98,.45,.08,-1.16,.19,.68,-.27,.47,-.18,.21,.48,-.2,.72),times(18,42,60),6.8,9.4);
+                // Shadow gate: controlled compression into real shadow
+                // step, regal emergence and paired outward gate gestures.
+                case 2 -> new Choreography(
+                    p(.07,-.24,.05,-.12,-.15,.09,-.58,.31,-.21,-.88,-.10,.94,-1.03,.43,.18,-.99,.14,.13,-.32,.49,-.17,.25,.51,-.20,.41),
+                    p(-.13,.08,0,-.05,-.18,.08,-1.40,.53,-.20,-.98,-.17,.97,-1.47,.62,.20,-1.07,.17,.12,-.19,.34,-.16,.18,.37,-.19,.72),
+                    p(-.23,-.27,-.05,.015,-.18,.03,-1.17,.76,.20,-.30,-.18,.98,-1.51,.84,-.24,-.37,.18,.48,-.27,.36,-.10,.29,.31,-.16,1.06),
+                    p(-.10,.22,.03,-.07,-.11,.03,-1.18,.48,.10,-.71,-.08,.96,-1.12,.65,-.09,-.79,.10,.35,-.17,.46,-.19,.18,.41,-.16,.90),times(5,22,48),4.8,7.5);
+                // Styx: strikes staff down in repeated slow commands.
+                case 3 -> new Choreography(
+                    p(.11,-.45,.08,-.13,-.09,.04,-.86,.33,.26,-1.02,-.08,.98,-.74,.43,-.16,-1.12,.15,.23,-.29,.54,-.21,.28,.5,-.21,.47),
+                    p(-.18,-.30,.13,.03,-.21,.11,-2.38,.27,.13,-.66,-.19,.99,-1.48,.62,-.18,-.91,.19,.16,-.18,.27,-.12,.21,.30,-.13,.80),
+                    p(.39,.38,-.08,-.19,.14,-.22,-.91,.25,.07,-.21,.12,.99,-.82,.61,.14,-.37,-.13,.60,-.23,.70,-.27,.36,.67,-.29,1.13),
+                    p(.13,.12,.03,-.12,-.08,-.07,-1.51,.30,.14,-.62,.11,.98,-1.17,.52,-.10,-.81,.15,.35,-.27,.51,-.24,.31,.52,-.2,.90),times(8,23,38,53,68),5.3,7.1);
+                // King's Sentence: two broad ceremonial verdict gestures,
+                // then last two-sided pulse. Controlled stillness in between.
+                default -> new Choreography(
+                    p(.08,.14,-.04,-.12,-.11,.05,-.77,.40,.19,-1.19,-.01,.98,-1.03,.40,-.30,-1.18,.13,.18,-.28,.49,-.22,.26,.52,-.20,.44),
+                    p(-.21,-.09,.02,.01,-.25,.12,-2.04,.62,.17,-.76,-.21,.98,-1.96,.73,-.21,-.89,.21,.12,-.16,.31,-.13,.21,.35,-.17,.90),
+                    p(.21,.17,-.035,-.15,.10,-.16,-1.23,.77,.20,-.21,.16,.99,-1.22,.88,-.24,-.26,-.16,.53,-.29,.64,-.26,.34,.66,-.27,1.24),
+                    p(-.03,-.09,.03,-.08,-.14,.04,-1.66,.52,.15,-.76,.09,.98,-1.51,.79,-.16,-.73,.12,.34,-.19,.48,-.20,.23,.5,-.22,1.04),times(40,82,100),7.5,10.8);
+            };
         };
-        double q=0;for(double hit:hits)q=Math.max(q,impulse(f.activeAge(),hit,4.6,8.4));return q;
+    }
+    static Pose alternate(Pose q,double sign){
+        // Weapon stays in its real right hand; only direction of the weight
+        // transfer and turn changes in the second/next sweep.
+        return p(q.rx,q.ry*sign,q.rz*sign,q.dy,q.neck,q.head,q.rShoulder,q.rSpread,q.rTwist*sign,q.rElbow,q.rWrist,q.rGrip,
+            q.lShoulder,q.lSpread,q.lTwist*sign,q.lElbow,q.lWrist,q.lGrip,
+            sign>0?q.rHip:q.lHip,sign>0?q.rKnee:q.lKnee,sign>0?q.rAnkle:q.lAnkle,
+            sign>0?q.lHip:q.rHip,sign>0?q.lKnee:q.rKnee,sign>0?q.lAnkle:q.rAnkle,q.cloth);
+    }
+    static double beatSign(Frame f,int i){
+        boolean alternating=(f.kind()==Kind.HADES&&f.attack()==0)||(f.kind()==Kind.ZEUS&&(f.attack()==2||f.attack()==3))||(f.kind()==Kind.POSEIDON&&f.attack()==4);
+        return alternating&&i%2==1?-1:1;
+    }
+    static double lead(Choreography t,int i){
+        return i==0?Math.min(t.lead,t.beats[i]):Math.min(t.lead,(t.beats[i]-t.beats[i-1])*.46);
+    }
+    static double trail(Choreography t,int i){
+        return i==t.beats.length-1?t.trail:Math.min(t.trail,(t.beats[i+1]-t.beats[i])*.46);
+    }
+    static Pose activeStage(Choreography t,Frame f,double A){
+        // Gap interpolation carries the actual final ready pose into the next
+        // alternate stance. No nearest-hit selection jump at mid-interval.
+        // Tidal Spear is one physical swept crest from tick 2 through 28,
+        // not disconnected hits. Hold the committed whole-body thrust then
+        // guide the travelling crest with controlled follow-through.
+        if(f.kind()==Kind.POSEIDON&&f.attack()==0){
+            if(A<2)return key(t.loaded,t.impact,A/2);
+            if(A<8)return key(t.impact,t.follow,(A-2)/6);
+            if(A<26)return t.follow.mix(t.impact,.08*Math.sin(PI*(A-8)/18));
+            return key(t.follow,t.loaded,(A-26)/4);
+        }
+        // Soul Chain attaches on tick 5, an open free-hand cast before
+        // the first pull pulse at 18. It visibly slackens if LOS breaks.
+        if(f.kind()==Kind.HADES&&f.attack()==1&&A<13){
+            Pose launch=p(t.loaded.rx,t.loaded.ry,t.loaded.rz,t.loaded.dy,t.loaded.neck,t.loaded.head,
+                t.loaded.rShoulder,t.loaded.rSpread,t.loaded.rTwist,t.loaded.rElbow,t.loaded.rWrist,t.loaded.rGrip,
+                -1.49,.49,-.21,-.25,-.22,.08,t.loaded.rHip,t.loaded.rKnee,t.loaded.rAnkle,t.loaded.lHip,t.loaded.lKnee,t.loaded.lAnkle,.73);
+            return A<5?key(t.loaded,launch,A/5):key(launch,t.loaded,(A-5)/8);
+        }
+        Pose prev=t.loaded;double prevEnd=0;
+        for(int i=0;i<t.beats.length;i++){
+            double beat=t.beats[i],l=lead(t,i),r=trail(t,i),start=beat-l,end=beat+r;
+            double sign=beatSign(f,i);
+            Pose ready=alternate(t.loaded,sign),impact=alternate(t.impact,sign),follow=alternate(t.follow,sign);
+            if(A<start)return key(prev,ready,(A-prevEnd)/Math.max(.01,start-prevEnd));
+            if(A<beat)return key(ready,impact,(A-start)/Math.max(.01,l));
+            if(A<beat+r*.43)return key(impact,follow,(A-beat)/Math.max(.01,r*.43));
+            if(A<=end)return key(follow,ready,(A-beat-r*.43)/Math.max(.01,r*.57));
+            prev=ready;prevEnd=end;
+        }
+        return prev;
+    }
+    static Pose stage(Choreography t,Frame f,Pose idle){
+        double wind=Math.max(1,f.windup()),A=f.activeAge();
+        if(A<0){
+            double u=f.tick()/wind;
+            if(u<.29)return key(idle,t.anticipation,u/.29);
+            if(u<.76)return key(t.anticipation,t.loaded,(u-.29)/.47);
+            return t.loaded.mix(t.anticipation,.06*Math.sin(PI*Frame.clamp((u-.76)/.24)));
+        }
+        if(A>=f.active()){
+            double u=(A-f.active())/Math.max(1,f.duration()-f.windup()-f.active());
+            Pose settled=activeStage(t,f,f.active());
+            return u<.36?key(settled,t.anticipation,u/.36):key(t.anticipation,idle,(u-.36)/.64);
+        }
+        return activeStage(t,f,A);
+    }
+    static Pose locomotion(Frame f){
+        boolean zeus=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
+        double gaitKind=zeus?1:sea?.82:.65,turn=f.turn();
+        double speed=Math.min(1,f.speed()*(zeus?3.3:sea?3.8:4.2));
+        double gait=Math.max(speed,Math.abs(turn)*.24),walk=f.stride(),sn=Math.sin(walk),cs=Math.cos(walk);
+        double breath=Math.sin(f.age()*(zeus?.093:sea?.071:.052)),alert=f.alert();
+        double hover=zeus?Math.max(f.lift(),f.moveMode()==3?.78:0):0;
+        double dy=-.050*gait-.025*Math.abs(sn)*gait+.010*breath*(1-gait)+.04*hover;
+        double stride=gait*(1-hover*.98),slide=sea?Math.abs(f.moveSide())*.13:0;
+        Leg right=strideLeg(walk/TAU,stride,dy,gaitKind,turn),left=strideLeg(walk/TAU+.5,stride,dy,gaitKind,-turn);
+        double sideStep=zeus?Math.clamp(f.moveSide()*2.7,-1,1):0;
+        double torsoPitch=(f.moveForward()>=0?.11:-.075)*gait-.12*hover;
+        double sway=(zeus?.13:sea?.13:.075)*sn*stride;
+        double armSwing=(zeus?.54:sea?.42:.30)*stride;
+        return p(torsoPitch,-sway+.10*turn,-.10*f.bank()-.12*f.moveSide()+.025*cs*stride-.18*sideStep,dy-.05*Math.abs(sideStep),-.019*breath-.07*turn,.024*breath-.05*speed,
+            -.12-.23*alert-armSwing*sn-.38*hover,.16+.19*hover+.07*alert,.12,-.43-.13*cs*stride-.12*alert,-.05,.91,
+            -.08-.13*alert+armSwing*sn-.35*hover,.18+.23*hover+.09*alert,-.05,-.30+.20*cs*stride-.08*alert,.04,.30,
+            right.hip()+.29*hover+.13*sideStep*sn,right.knee()+.15*hover+.10*Math.abs(sideStep)*Math.max(0,sn),right.ankle()-.18*hover,
+            left.hip()-.24*hover-.13*sideStep*sn,left.knee()+.20*hover+.10*Math.abs(sideStep)*Math.max(0,-sn),left.ankle()+.18*hover,
+            .15+.59*stride+.6*hover+.17*Math.abs(turn)+slide);
     }
     static Pose sample(Frame f){
-        double gait=Math.clamp(f.speed()*5.0,0,1)*(1-f.effort()*.83),walk=f.stride(),sn=Math.sin(walk),cs=Math.cos(walk),breath=Math.sin(f.age()*.075);
-        double zeus=f.kind()==Kind.ZEUS?1:0,heavy=f.kind()==Kind.HADES?.94:1.0;
-        // Airborne motion is independent of HP phase. Walking preserves foot
-        // contact; the aerial pose opens arms and mantle if boss genuinely lifts.
-        double hover=zeus*f.lift()*.94;gait*=1-hover;
-        double dy=-.043*gait-.036*Math.abs(sn)*gait+.016*breath*(1-gait)+.042*hover;
-        Leg right=strideLeg(walk/TAU,gait,dy,heavy),left=strideLeg(walk/TAU+.5,gait,dy,heavy);
-        Pose idle=new Pose(.12*gait-.10*hover,-.14*sn*gait,-.073*f.bank()+.036*cs*gait,dy,-.035*breath,.035*breath-.06*gait,
-            -.14-.75*sn*gait-.42*hover,.13+.16*hover,.09,-.36-.21*cs*gait-.14*hover,.04,.88,
-            -.06+.75*sn*gait-.24*hover,.16+.20*hover,-.04,-.26+.22*cs*gait-.15*hover,.05,.38,
-            right.hip()+.33*hover,right.knee()+.16*hover,right.ankle()-.20*hover,
-            left.hip()-.34*hover,left.knee()+.22*hover,left.ankle()+.20*hover,
-            .13+.62*gait+.50*hover);
-        if(f.intro()>0||f.transition()>0){
-            double p=f.intro()>0?1-f.intro()/(double)Math.max(1,f.introDuration()):1-f.transition()/36.;
-            double bloom=Math.sin(PI*Math.clamp(p,0,1));
-            Pose chosen=new Pose(-.12*bloom,0,0,.06*bloom,-.25*bloom,.02,-1.25,.68,.1,-.8,-.2,.8,-1.25,.68,-.1,-.8,.2,.1,
-                -.12,.27,-.13,.12,.27,-.12,.55+bloom*.25);
-            return idle.mix(chosen,bloom*.93);
+        Pose idle=locomotion(f),result=idle;
+        boolean zeus=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
+        if(f.death()>0){
+            // Loss of balance, knees give way, weapon arm and head lower.
+            double u=Frame.clamp(f.death()/20.);
+            Pose fall=p(.44,.25,-.20,-.27,.25,.20,-.40,.45,.10,-.10,.20,.45,
+                .19,.46,-.25,-.25,.13,.08,-.42,.83,-.36,.34,.73,-.30,.22);
+            return key(idle,fall,u);
         }
-        if(!f.casting()||f.attack()>4)return idle;
-        double q=f.charge(),a=f.impact(),pulse=beats(f),charge=f.tick()<f.windup()?q:1;
-        // Strike pose is a brief keyframe at each server pulse, not a
-        // binary snap at windup completion. Recovery returns via effort.
-        double hit=pulse,flow=Math.sin(f.activeAge()*.23)*Frame.ease(f.activeAge()/8.);
-        double counter=Math.cos(f.activeAge()*.21)*Frame.ease(f.activeAge()/8.);
-        int skill=f.attack();
-        Pose chosen=switch(f.kind()){
-            case ZEUS -> switch(skill){
-                case 0 -> new Pose(-.10-.23*charge+.34*pulse,-.22,.06,.04,-.21,.0,-2.66+1.22*hit,.43,.18,-.72-.35*pulse,-.23,.83,-.76-.25*pulse,.55,-.20,-1.20+.45*hit,.25+.24*hit,.13+.21*pulse,-.27,.40,-.18,.34,.20,-.12,.54);
-                case 1 -> new Pose(.42,.42,-.12,-.12,-.25,.10,-1.12,.42,.62,-.9,.18,.98,.44,.75,-.18,-.63,.2,.33,-.62,.40,.04,.92,.48,-.52,.88);
-                case 2 -> new Pose(-.18,0,.06,.08,-.2,0,-1.45-.52*flow,.34+.22*pulse,-.1+.17*counter,-1.46+.42*pulse,.1+.32*flow,.83,-1.45+.45*flow,.57+.14*pulse,.22,-1.46+.40*hit,-.40-.35*flow,.15+.30*pulse,.23,.16,-.12,-.23,.31,-.21,.80);
-                case 3 -> new Pose(-.18+.22*pulse,-.29,.14,-.06,-.26,.02,-2.60+1.24*hit,.21+.17*pulse,.35-.26*hit,-.30-.55*hit,-.10+.25*hit,.88,-.36,.78,-.32,-.65,.40,.08,.17,.35,-.09,-.2,.22,.02,.72);
-                default -> new Pose(-.23+.40*hit,0,.02,.12,-.36,0,-2.80+1.05*pulse,.35+.20*pulse,.11,-.60-.45*hit,-.22+.30*pulse,.9,-2.50+1.20*pulse,.48+.22*pulse,-.11,-.68-.45*hit,.22-.30*pulse,.28+.25*pulse,.30,.22,-.12,-.28,.44,-.23,.95);
-            };
-            case POSEIDON -> switch(skill){
-                case 0 -> new Pose(.28,.55-1.05*hit,-.10,-.09,-.18,0,-1.48-.67*hit,.52+.18*hit,-.6+.83*hit,-.74+.43*hit,.14-.32*hit,.96,-.70,.50,.5,-.9,.1,.28,-.35,.25,-.14,.44,.62,-.28,.56);
-                case 1 -> new Pose(-.13,.36,.12,.03,-.26,0,-1.58-.42*flow,.48+.19*counter,.3+.40*counter,-.64-.48*pulse,-.34+.39*flow,.91,-1.90+.52*flow,.62+.22*pulse,-.32-.36*counter,-.89+.54*hit,.40-.32*flow,.12+.28*pulse,-.16,.31,-.16,.30,.34,-.18,.83);
-                case 2 -> new Pose(-.22+.62*hit,.14,.06,-.23*hit,-.10,.08,-2.65+1.98*hit,.12,.14,-.86+.59*hit,-.2,.96,-1.25+.87*hit,.31,-.08,-1.05,.22,.35,-.26,.64,-.30,.28,.71,-.23,.72);
-                case 3 -> new Pose(.15,.23-.46*hit,-.03,-.10,-.20,0,-1.26-.54*flow,.44+.22*hit,.47-.34*pulse,-.69+.48*hit,.28-.31*flow,.9,-1.86+.51*flow,.59+.11*pulse,-.6+.31*hit,-.58-.35*pulse,-.19+.27*flow,.1+.22*hit,.45,.52,-.18,-.36,.40,-.15,.91);
-                default -> new Pose(-.26+.62*pulse,0,0,.05-.12*pulse,-.30,.05,-2.49+1.58*hit,.53+.19*pulse,.34-.14*pulse,-.56-.37*pulse,-.30+.31*hit,.91,-2.40+1.25*hit,.60+.20*pulse,-.34+.12*pulse,-.58-.51*pulse,.30-.32*hit,.08+.32*pulse,-.30,.56,-.18,.27,.53,-.21,.98);
-            };
-            case HADES -> switch(skill){
-                case 0 -> new Pose(.11,.65-1.26*hit,-.19,-.08,-.13,-.12,-1.24-.54*pulse,.50+.32*hit,-.68+1.12*hit,-.95+.68*pulse,.27-.42*pulse,.97,-.24,.50,.25,-.65,.16,.40,-.39,.43,-.19,.41,.46,-.24,.64);
-                case 1 -> new Pose(.03,-.18,.07,-.09,-.08,.07,-1.00-.42*flow,.24+.19*pulse,.25,-1.40+.38*pulse,.09+.25*flow,.92,-1.74+.65*pulse,.29+.26*pulse,.22,-.60-.66*pulse,-.34+.34*pulse,.02+.62*pulse,.17,.31,-.11,-.24,.36,-.17,.40);
-                case 2 -> new Pose(-.16,0,.03,.02,-.15,0,-1.44+.49*pulse,.77+.14*flow,-.19,-1.02+.24*pulse,-.18-.22*flow,.87,-1.64+.71*pulse,.91+.17*flow,.13,-1.1+.37*pulse,.14+.22*flow,.07+.40*pulse,-.12,.35,-.19,.24,.27,-.14,.75);
-                case 3 -> new Pose(.21,-.42,.06,-.13,-.18,.12,-2.45+1.5*hit,.23,.12,-.72,-.23,.94,-1.46+.55*pulse,.61,.09,-.95+.40*pulse,.28-.22*pulse,.21+.28*pulse,-.25,.55,-.20,.42,.49,-.26,.62);
-                default -> new Pose(-.23+.42*hit,.12,0,.03-.17*pulse,-.28,.03,-2.18+1.10*pulse,.50+.27*pulse,.16,-.82+.24*pulse,.24-.30*pulse,.93,-1.86+.46*flow,.86+.21*pulse,-.3,-1.05+.46*pulse,-.2+.31*flow,.05+.35*pulse,-.28,.50,-.19,.31,.6,-.24,1.04);
-            };
-        };
-        Pose cast=idle.mix(chosen,f.effort()*heavy);
-        if(f.hurt()>0){double recoil=Math.sin(Math.PI*Math.clamp(f.hurt()/10.,0,1));Pose hurt=new Pose(-.30,-.15,.17,-.08,.17,.14,-.28,.35,.14,-.48,.12,.96,.21,.42,-.18,-.81,.14,.63,.34,.45,-.16,-.20,.42,-.14,.68);cast=cast.mix(hurt,recoil*.24);}
-        return cast;
+        if(f.intro()>0||f.transition()>0){
+            double u=f.intro()>0?1-f.intro()/(double)Math.max(1,f.introDuration()):1-f.transition()/36.;
+            Pose bow=p(.22,-.05,0,-.18,.22,.20,-.42,.28,.13,-1.10,.05,.94,-.60,.32,-.10,-1.07,.08,.30,-.37,.64,-.28,.28,.59,-.25,.28);
+            Pose reveal=p(-.22,0,0,.05,-.23,.10,-1.94,.69,.21,-.80,-.18,.97,-1.58,.76,-.21,-.75,.15,.14,-.12,.26,-.12,.17,.29,-.13,.84);
+            return u<.25?key(idle,bow,u/.25):u<.72?key(bow,reveal,(u-.25)/.47):key(reveal,idle,(u-.72)/.28);
+        }
+        if(f.kind()==Kind.HADES&&f.moveMode()==6&&!f.casting()){
+            double t=f.moveTick();
+            Pose crouch=p(.35,.20,-.12,-.24,-.17,.09,-.51,.27,.14,-.98,.12,.98,-.84,.43,-.26,-.92,.05,.40,
+                    -.46,.76,-.29,.31,.69,-.21,.82);
+            Pose drift=p(.40,-.06,-.17,-.16,-.08,.08,-.76,.30,.15,-.63,.10,.98,-1.02,.47,-.25,-.52,-.08,.31,
+                    -.64,.56,-.13,.49,.50,-.16,1.42);
+            Pose land=p(.31,.10,.08,-.24,.08,-.05,-.58,.28,.17,-.91,.10,.98,-.74,.48,-.18,-.88,.08,.39,
+                    -.36,.78,-.30,.25,.72,-.25,.92);
+            if(t<3)return key(idle,crouch,t/3.);
+            if(t<6)return key(crouch,drift,(t-3)/3.);
+            if(t<9)return key(drift,land,(t-6)/3.);
+            return key(land,idle,(t-9)/4.);
+        }
+        if(f.casting()&&f.attack()<5){
+            Choreography t=track(f);result=stage(t,f,idle);
+            if(f.kind()==Kind.HADES&&f.attack()==0){
+                double a=f.activeAge(),sweep=0,weight=0;
+                if(a>=0&&a<=16){
+                    sweep=-Math.toRadians(-82+Math.clamp((a-4)/8.,0,1)*138);
+                    weight=Frame.ease(a/4.)*(1-Frame.ease((a-12)/4.));
+                }else if(a>=16&&a<=32){
+                    sweep=-Math.toRadians(82-Math.clamp((a-20)/8.,0,1)*138);
+                    weight=Frame.ease((a-16)/4.)*(1-Frame.ease((a-28)/4.));
+                }
+                double yaw=result.ry+(sweep-result.ry)*weight;
+                result=p(result.rx,yaw,result.rz,result.dy,result.neck,result.head,
+                    result.rShoulder,result.rSpread,result.rTwist,result.rElbow,result.rWrist,result.rGrip,
+                    result.lShoulder,result.lSpread,result.lTwist,result.lElbow,result.lWrist,result.lGrip,
+                    result.rHip,result.rKnee,result.rAnkle,result.lHip,result.lKnee,result.lAnkle,result.cloth);
+            }
+            if(f.kind()==Kind.HADES&&f.attack()==4){
+                // Specific final brace at pull clock 88 then full recoil
+                // into the a100 verdict. Earlier strikes remain identical.
+                double a=f.activeAge(),env=Frame.ease((a-88)/5.)*(1-Frame.ease((a-101)/7.));
+                if(env>.001){
+                    Pose brace=p(-.23,-.07,.02,-.19,-.16,.08,-1.78,.40,.12,-1.02,-.17,.99,-1.56,.45,-.17,-1.24,.19,.81,
+                        -.37,.71,-.26,.43,.73,-.25,.86);
+                    Pose verdict=p(.43,.15,-.035,-.26,.08,-.13,-.97,.84,.28,-.22,.19,.99,-1.12,.90,-.30,-.26,-.22,.65,
+                        -.43,.82,-.34,.40,.76,-.28,1.42);
+                    result=result.mix(key(brace,verdict,(a-96)/4.),env);
+                }
+            }
+            // While physical server movement is present, lower body blends
+            // to real distance-driven gait instead of freezing cast feet.
+            double movement=Frame.clamp(f.speed()*3.2);
+            if(zeus){
+                // Read actual motion when driving across the arena, but
+                // allow the authored impact weight shift to win exactly
+                // around the server's synchronized impact keyframe.
+                double nearest=100.;for(double beat:t.beats)nearest=Math.min(nearest,Math.abs(f.activeAge()-beat));
+                double grounded=(f.moveMode()!=3&&f.moveMode()!=4&&f.lift()<.32)?1:0;
+                // Wider planted envelope for Sky Verdict, not an animation freeze:
+                // hips rotate through the draw, knee load then release into stride.
+                double poseWindow=f.attack()==0?5.8:3.8;
+                movement*=1-.84*grounded*(1-Frame.ease(nearest/poseWindow));
+                if(f.attack()==0&&f.activeAge()<0)movement*=.52+.48*(1-f.charge());
+                double bank=Math.clamp(f.moveSide()*2.1,-.75,.75),pitch=Math.clamp(f.moveForward()*.42,-.19,.19);
+                double since=100;for(double beat:t.beats)if(f.activeAge()>=beat)since=Math.min(since,f.activeAge()-beat);
+                double impulse=since<6.4?Frame.ease(since/1.0)*(1-Frame.ease((since-1.0)/5.4)):0;
+                double recoil=impulse*(f.attack()==4?.50:f.attack()==0?.46:f.attack()==1?.44:f.attack()==3?.35:.31);
+                result=p(result.rx+pitch-recoil*.92,result.ry+.11*f.turn(),result.rz-.31*bank,result.dy-.07*Math.abs(bank)-.22*recoil,result.neck-.30*pitch+.27*recoil,result.head,
+                    result.rShoulder+recoil*.60,result.rSpread,result.rTwist,result.rElbow-recoil*.40,result.rWrist+recoil*.25,result.rGrip,result.lShoulder-recoil*.32,result.lSpread,result.lTwist,result.lElbow-recoil*.31,result.lWrist,result.lGrip,
+                    result.rHip+recoil*.45,result.rKnee+recoil*.82,result.rAnkle-recoil*.35,result.lHip-recoil*.33,result.lKnee+recoil*.58,result.lAnkle-recoil*.24,Math.max(result.cloth,.32+.9*Math.abs(bank)));
+                if(f.moveMode()==3||f.lift()>.48&&f.attack()==3){
+                    double rising=Frame.ease(Math.max(0,f.vertical()*8)),descending=Frame.ease(Math.max(0,-f.vertical()*7));
+                    double blend=.34+.29*Math.max(rising,descending);
+                    result=p(result.rx-.25*rising+.38*descending,result.ry,result.rz-.16*bank,result.dy,result.neck+.12*descending,result.head,
+                        result.rShoulder,result.rSpread,result.rTwist,result.rElbow,result.rWrist,result.rGrip,result.lShoulder,result.lSpread,result.lTwist,result.lElbow,result.lWrist,result.lGrip,
+                        result.rHip*(1-blend)+(-.55*rising+.22*descending-.26)*blend,result.rKnee*(1-blend)+(.40+.43*descending)*blend,result.rAnkle*(1-blend)+(.08-.23*descending)*blend,
+                        result.lHip*(1-blend)+(.52+.18*rising-.29*descending)*blend,result.lKnee*(1-blend)+(.35+.38*descending)*blend,result.lAnkle*(1-blend)+(-.12-.10*descending)*blend,Math.max(result.cloth,1.15+.30*rising));
+                }
+            }
+            if(movement>0.02){
+                result=p(result.rx,result.ry,result.rz,result.dy*(1-movement)+idle.dy*movement,result.neck,result.head,
+                    result.rShoulder,result.rSpread,result.rTwist,result.rElbow,result.rWrist,result.rGrip,
+                    result.lShoulder,result.lSpread,result.lTwist,result.lElbow,result.lWrist,result.lGrip,
+                    result.rHip*(1-movement)+idle.rHip*movement,result.rKnee*(1-movement)+idle.rKnee*movement,result.rAnkle*(1-movement)+idle.rAnkle*movement,
+                    result.lHip*(1-movement)+idle.lHip*movement,result.lKnee*(1-movement)+idle.lKnee*movement,result.lAnkle*(1-movement)+idle.lAnkle*movement,
+                    Math.max(result.cloth,idle.cloth));
+            }
+        }else if(f.swing()>.01||f.moveMode()==8){
+            // Normal melee also gets a real weapon-ready, strike, recovery.
+            double u=f.moveMode()==8?Frame.clamp(f.moveTick()/Math.max(1,f.moveDuration())):Frame.clamp(f.swing());
+            Pose load=p(.08,.45,-.1,-.1,-.06,.01,-1.0,.38,-.56,-1.15,.12,.97,-.45,.40,.25,-.75,.12,.23,-.28,.45,-.15,.23,.48,-.2,.55);
+            Pose hit=p(.25,-.47,.08,-.15,.12,-.16,-1.52,.44,.35,-.20,-.11,.99,-.30,.48,-.21,-.43,.11,.35,.32,.60,-.27,-.35,.47,-.01,.94);
+            result=u<.30?key(idle,load,u/.30):u<.60?key(load,hit,(u-.30)/.30):key(hit,idle,(u-.60)/.40);
+        }
+        // Real synchronized traversal modes. These are not cosmetic
+        // teleport guesses: each animation follows the server's actual path.
+        if(f.moveMode()==4||f.moveMode()==5||f.moveMode()==6){
+            double u=Frame.clamp(f.moveTick()/Math.max(1,f.moveDuration())),swing=Math.sin(PI*u);
+            Pose travel;
+            if(f.moveMode()==4){
+                double bank=zeus?Math.clamp(f.moveSide()*2.4,-1,1):0;
+                Pose load=p(.48,-.16+.26*bank,-.11-.23*bank,-.23,-.18,.13,-.59,.36,.49,-1.03,.16,.99,.63,.54,-.18,-.63,.13,.35,-.51,.71,-.28,.54,.68,-.28,.77);
+                Pose launch=p(.61,-.24+.31*bank,-.21-.31*bank,-.10,-.20,.07,-.88,.40,.55,-.60,.15,.99,.84,.50,-.23,-.37,.15,.36,-.71,.39,.04,.66,.54,-.14,1.42);
+                Pose flight=p(.38,-.14+.36*bank,-.26-.37*bank,.02,-.19,.09,-.90,.43,.48,-.74,.13,.99,.82,.54,-.24,-.41,.12,.35,-.64,.56,-.08,.62,.65,-.21,1.52);
+                Pose land=p(.45,.17-.19*bank,.12-.28*bank,-.26,.05,-.15,-.54,.49,.36,-1.02,.16,.98,-.37,.56,-.18,-.66,.12,.43,.54,.73,-.32,-.29,.63,-.13,1.10);
+                travel=u<.20?key(load,launch,u/.20):u<.48?key(launch,flight,(u-.20)/.28):u<.78?flight:key(flight,land,(u-.78)/.22);
+            }else if(f.moveMode()==5){
+                travel=p(.34,-.33,.11,-.15,.12,-.17,-1.40,.39,.21,-.24,.15,.99,-.65,.60,-.26,-.48,.18,.54,
+                    .42,.6,-.26,-.56,.43,.11,1.12);
+            }else{
+                travel=p(.24,.29,-.10,-.19,-.19,.10,-.61,.29,.25,-1.04,.13,.98,-.68,.40,-.21,-.89,.13,.21,
+                    -.34,.55,-.23,.34,.56,-.24,.96);
+            }
+            double w=Frame.ease(Math.min(u*(zeus&&f.moveMode()==4?6:4),(1-u)*4));
+            result=result.mix(travel,w*(zeus&&f.moveMode()==4?.82+.15*swing:.52+.34*swing));
+        }
+        if(zeus&&!f.casting()&&f.moveMode()==7&&f.moveDuration()>0){
+            double u=Frame.ease(f.moveTick()/Math.max(1,f.moveDuration()));
+            Pose land=p(.36,.12,-.09,-.23,.14,-.15,-.49,.35,.20,-.85,.14,.98,-.26,.49,-.18,-.58,.11,.35,.43,.72,-.28,-.36,.68,-.23,.96);
+            result=land.mix(result,u);
+        }
+        if(f.hurt()>0){
+            double recoil=Math.sin(PI*Frame.clamp(f.hurt()/10.));
+            Pose hit=p(-.24,-.14,.15,-.10,.15,.12,-.28,.36,.14,-.56,.12,.95,.23,.41,-.18,-.74,.14,.62,.29,.47,-.16,-.24,.49,-.15,.72);
+            result=result.mix(hit,recoil*(zeus?(f.casting()?.24:.48):(f.casting()?.14:.35)));
+        }
+        if(f.casting()&&f.lift()<.20&&f.moveMode()!=3&&f.moveMode()!=4&&f.moveMode()!=6&&f.speed()<.035){
+            double r=.54*Math.cos(result.rHip)+.51*Math.cos(result.rHip-result.rKnee);
+            double l=.54*Math.cos(result.lHip)+.51*Math.cos(result.lHip-result.lKnee);
+            double planted=Math.clamp(Math.max(r,l)+.13-1.18,-.235,.035);
+            result=p(result.rx,result.ry,result.rz,planted,result.neck,result.head,result.rShoulder,result.rSpread,
+                result.rTwist,result.rElbow,result.rWrist,result.rGrip,result.lShoulder,result.lSpread,result.lTwist,
+                result.lElbow,result.lWrist,result.lGrip,result.rHip,result.rKnee,result.rAnkle,result.lHip,result.lKnee,result.lAnkle,result.cloth);
+        }
+        return result;
     }
     static Vec3 v(double x,double y,double z){return new Vec3(x,y,z);}
     static Matrix4f t(Matrix4f p,double x,double y,double z){return new Matrix4f(p).translate((float)x,(float)y,(float)z);}
     static Matrix4f rt(Matrix4f p,double x,double y,double z,double rx,double ry,double rz){return t(p,x,y,z).rotateY((float)ry).rotateZ((float)rz).rotateX((float)rx);}
     static Matrix4f eye(){return new Matrix4f();}
-    static void draw(PoseStack.Pose stack,VertexConsumer out,Frame f,Vec3 eye,boolean detail,boolean glow){
-        Mesh m=new Mesh(stack,out,f.light(),eye,detail,glow,f.hurt()>0);
-        Palette p=Palette.of(f.kind()); Pose q=f.pose();if(q==null)q=sample(f);
+    static Pose exactPose(Frame f){return f.pose()==null?sample(f):f.pose();}
+    static Matrix4f rootTransform(Frame f){
         double intro=f.intro()==0?1:Frame.ease(1-f.intro()/(double)Math.max(1,f.introDuration()));
         double fall=Frame.ease(f.death()/20.);
         double scale=f.kind()==Kind.POSEIDON?1.11:f.kind()==Kind.HADES?1.10:1.07;scale*=.60+.40*intro;
-        Matrix4f root=eye().rotateY((float)Math.toRadians(-f.yaw())).translate(0,(float)(-.48*(1-intro)-fall*.18),0).rotateZ((float)(fall*1.32)).scale((float)scale);
-        Matrix4f pelvis=rt(root,.031*Math.sin(f.stride())*Math.min(1,f.speed()*5),1.18+q.dy(),0,0,q.ry()*.22,-q.rz()*.4);
+        return eye().rotateY((float)Math.toRadians(-f.yaw())).translate(0,(float)(-.48*(1-intro)-fall*.18),0).rotateZ((float)(fall*1.32)).scale((float)scale);
+    }
+    static Matrix4f pelvisTransform(Frame f,Pose q){
+        double step=Math.sin(f.stride())*Math.min(1,f.speed()*5),lateral=Math.clamp(f.moveSide()*1.6,-.32,.32);
+        boolean king=f.kind()==Kind.ZEUS;double transfer=king?Frame.ease(f.effort())*(1-Frame.ease((f.speed()-.06)/.34)):0;
+        double bias=Math.clamp((q.rKnee()-q.lKnee())*.33-q.rz()*.20,-.18,.18)*transfer*.76;
+        double push=Math.clamp(-q.rx()*.20,-.13,.13)*transfer*.76;
+        return rt(rootTransform(f),.022*step+.051*lateral-bias,1.18+q.dy(),-push,0,q.ry()*(king?.42:.22),-q.rz()*.4);
+    }
+    static Matrix4f spineTransform(Matrix4f pelvis,Pose q){
+        return rt(pelvis,0,.14,0,q.rx()*.42,q.ry()*.40,q.rz()*.35);
+    }
+    static Matrix4f chestTransform(Matrix4f spine,Frame f,Pose q){
+        Matrix4f chest=rt(spine,0,.20,0,q.rx()*.58,q.ry()*.38,q.rz()*.65);
+        if(f.kind()==Kind.POSEIDON)chest.scale(.87f,1f,.91f);
+        if(f.kind()==Kind.HADES)chest.scale(.82f,1f,.87f);
+        if(f.kind()==Kind.ZEUS)chest.scale(.85f,1f,.89f);
+        return chest;
+    }
+    static Matrix4f handTransform(Frame f,boolean weaponHand){
+        Pose q=exactPose(f);int side=weaponHand?-1:1;
+        Matrix4f chest=chestTransform(spineTransform(pelvisTransform(f,q),q),f,q);
+        Matrix4f shoulder=rt(chest,side*.458,.565,0,weaponHand?q.rShoulder():q.lShoulder(),side*(weaponHand?q.rTwist():q.lTwist()),side*(weaponHand?q.rSpread():q.lSpread()));
+        Matrix4f elbow=rt(shoulder,0,-.365,0,weaponHand?q.rElbow():q.lElbow(),0,0);
+        return rt(elbow,0,-.325,0,weaponHand?q.rWrist():q.lWrist(),side*.12,0);
+    }
+    static Matrix4f weaponTransform(Matrix4f hand,Frame f){
+        // Same grip and animated wrist as drawing, with per-skill orientation.
+        double ready=f.kind()==Kind.ZEUS?.72:.18,cast=Frame.ease(f.effort());
+        double pole=f.kind()==Kind.POSEIDON&&(f.attack()==2||f.attack()==4)? .72:
+            f.kind()==Kind.HADES&&(f.attack()==1||f.attack()==3||f.attack()==4)? .78:PI*.5;
+        return rt(hand,0,-.124,.074,ready+(pole-ready)*cast,0,.12);
+    }
+    static Vec3 xform(Matrix4f m,Vec3 v){
+        Vector3f r=m.transformPosition(new Vector3f((float)v.x,(float)v.y,(float)v.z));return OlympianMiniBossModel.v(r.x,r.y,r.z);
+    }
+    /** Exact world-oriented points relative to the boss, derived from the
+     * very same rendered pose. Effects must use these instead of guessed
+     * fixed head-height anchors. */
+    static Vec3 palm(Frame f,boolean weaponHand){return ImportedOlympianModel.palm(f,weaponHand);}
+    static Vec3 weaponTip(Frame f){return ImportedOlympianModel.tip(f);}
+    static Vec3 weaponBase(Frame f){return ImportedOlympianModel.base(f);}
+    static void draw(PoseStack.Pose stack,VertexConsumer out,Frame f,Vec3 eye,boolean detail,boolean glow){
+        Mesh m=new Mesh(stack,out,f.light(),eye,detail,glow,f.hurt()>0);m.royal=true;m.royalKind=f.kind().ordinal();
+        Palette p=Palette.of(f.kind()); Pose q=exactPose(f);
+        Matrix4f pelvis=pelvisTransform(f,q);
         // Sculpted garments, belts and anatomy are different for each king.
         waist(m,pelvis,p,f);
         for(int side:new int[]{-1,1})leg(m,pelvis,p,side,side<0?q.rHip():q.lHip(),side<0?q.rKnee():q.lKnee(),side<0?q.rAnkle():q.lAnkle(),f);
         fullRobe(m,pelvis,p,q,f);
-        Matrix4f spine=rt(pelvis,0,.14,0,q.rx()*.42,q.ry()*.40,q.rz()*.35);
-        m.loft(spine,f.kind()==Kind.HADES?p.cloth:p.skin,16,new double[][]{{-.06,.29,.20,0},{.17,.34,.225,0},{.45,.43,.26,0}});
-        Matrix4f chest=rt(spine,0,.20,0,q.rx()*.58,q.ry()*.38,q.rz()*.65);
-        if(f.kind()==Kind.POSEIDON)chest.scale(.97f,1f,.96f);
-        if(f.kind()==Kind.HADES)chest.scale(.88f,1f,.90f);
-        if(f.kind()==Kind.ZEUS)chest.scale(.94f,1f,.92f);
+        Matrix4f spine=spineTransform(pelvis,q);
+        m.loft(spine,p.skin,16,new double[][]{{-.06,.29,.20,0},{.17,.34,.225,0},{.45,.315,.207,0}});
+        Matrix4f chest=chestTransform(spine,f,q);
         torso(m,chest,p,f);
         for(int side:new int[]{-1,1}){
             arm(m,chest,p,side,side<0?q.rShoulder():q.lShoulder(),side<0?q.rSpread():q.lSpread(),side<0?q.rTwist():q.lTwist(),side<0?q.rElbow():q.lElbow(),side<0?q.rWrist():q.lWrist(),side<0?q.rGrip():q.lGrip(),f);
         }
-        insignia(m,chest,p,f);
         mantle(m,chest,p,q,f);
-        // Neck anchored into gorget; actual jaw, brow, cheek and nose relief.
-        if(f.kind()==Kind.HADES)m.loft(chest,p.armor,16,new double[][]{{.65,.28,.198,0},{.76,.215,.17,0},{.83,.16,.145,0}});
-        else m.loft(chest,p.skin,16,new double[][]{{.64,.25,.19,0},{.74,.20,.16,0},{.79,.14,.12,0}});
+        m.loft(chest,p.skin,16,new double[][]{{.652,.242,.178,0},{.748,.163,.134,0},{.819,.131,.118,0}});
         Matrix4f neck=rt(chest,0,.73,0,q.neck(),0,0);
-        m.loft(neck,p.skin,10,new double[][]{{-.055,.13,.11,0},{.17,.13,.105,0}});
-        Matrix4f head=rt(neck,0,.21,.018,q.head(),q.ry()*.16,-q.rz()*.25);
-        face(m,head,p,f);
+        m.loft(neck,p.skin,16,new double[][]{{-.055,.13,.11,0},{.17,.13,.105,0}});
+        Matrix4f head=rt(neck,0,.257,.025,q.head(),q.ry()*.16+f.turn()*.17-f.moveSide()*.07,-q.rz()*.25);
+        voxelFace(m,head,p,f);
         sovereignAura(m,head,p,q,f);
     }
     static void waist(Mesh m,Matrix4f pelvis,Palette p,Frame f){
         // Closed fluid waist. Clothing in all poses, with a single thick
         // continuous tailored belt joining leg robes to the upper coat.
         m.loft(pelvis,p.cloth,20,new double[][]{{-.22,.37,.23,0},{-.08,.405,.247,0},{.12,.36,.227,0},{.23,.30,.20,0}});
-        m.loft(pelvis,p.armor,20,new double[][]{{-.23,.405,.25,0},{-.08,.425,.261,0},{.14,.38,.238,0},{.22,.32,.21,0}});
+        m.loft(pelvis,p.armor,20,new double[][]{{-.15,.36,.225,0},{-.08,.37,.235,0},{.14,.38,.238,0},{.22,.32,.21,0}});
         Paint rim=f.kind()==Kind.HADES?p.trim:p.gold;
         m.loft(pelvis,rim,18,new double[][]{{.072,.389,.244,0},{.12,.400,.25,0},{.15,.365,.233,0}});
         m.gem(pelvis,v(0,.115,.276),.085,.082,.036,rim);
         m.gem(pelvis,v(0,.115,.310),.036,.046,.019,f.kind()==Kind.HADES?p.mid:f.kind()==Kind.POSEIDON?p.trim:p.light);
-        // Frontal hanging cloth tabs are attached to pelvis so top seam
-        // stays sealed while thighs articulate separately.
-        for(int side:new int[]{-1,1}){
-            Matrix4f tab=rt(pelvis,side*.145,-.13,.205,.08,side*.10,side*.06);
-            m.loft(tab,p.armor,12,new double[][]{{-.31,.078,.035,.06},{-.16,.158,.07,.03},{.135,.175,.071,0}});
-            m.line(tab,new Vec3[]{v(side*.11,.11,.076),v(side*.097,-.08,.08),v(side*.05,-.28,.082)},.010,rim);
-        }
     }
-    static void torso(Mesh m,Matrix4f chest,Palette p,Frame f){
-        // Elongated, fully covered religious/royal garments (not armor or abs).
-        // Base undercoat is a continuous smooth mesh and never exposes skin.
-        m.loft(chest,f.kind()==Kind.HADES?p.cloth:p.skin,24,new double[][]{{-.055,.29,.215,0},{.10,.335,.230,0},{.29,.395,.241,0},{.51,.45,.252,0},{.68,.375,.216,0},{.77,.20,.152,0}});
-        boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
-        if(king){
-            // Ivory himation envelops the chest, folds arc across torso like
-            // woven silk. Gold-trimmed sweeping flaps; no exposed anatomy.
-            m.loft(chest,p.armor,24,new double[][]{{-.025,.309,.235,0},{.09,.352,.255,0},{.16,.365,.254,0}});
-            for(int n=0;n<8;n++){
-                double u=n/8.,U=(n+1.)/8.;
-                for(int k=0;k<8;k++){double t=k/8.,T=(k+1.)/8.;
-                    Vec3 A=classicalDrape(u,t,true),B=classicalDrape(U,t,true),C=classicalDrape(U,T,true),D=classicalDrape(u,T,true);
-                    m.quad(chest,A,B,C,D,n%4==1?p.cloth:p.armor,true);
-                }
-            }
-            m.line(chest,new Vec3[]{classicalDrape(0,0,true),classicalDrape(0,.25,true),classicalDrape(0,.5,true),classicalDrape(0,.75,true),classicalDrape(0,1,true)},.013,p.gold);
-
-            // Royal collar and central medallion, elegant rather than knight.
-
-            m.gem(chest,v(-.36,.62,.30),.085,.085,.035,p.gold);
-            m.gem(chest,v(-.36,.62,.34),.037,.052,.013,p.trim);
-        }else if(sea){
-            // Classical sea king: smooth open torso, a single knotted
-            // shoulder garment, sea-green cloth encircling waist below.
-            m.loft(chest,p.armor,24,new double[][]{{-.025,.306,.239,0},{.10,.352,.254,0},{.19,.36,.253,0}});
-            for(int n=0;n<6;n++){double u=n/6.,U=(n+1.)/6.;
-                for(int k=0;k<7;k++){double t=k/7.,T=(k+1.)/7.;
-                    Vec3 A=classicalDrape(u,t,false),B=classicalDrape(U,t,false),C=classicalDrape(U,T,false),D=classicalDrape(u,T,false);
-                    m.quad(chest,A,B,C,D,n%3==0?p.cloth:p.armor,true);
-                }
-            }
-            Matrix4f knot=rt(chest,.365,.618,.23,0,.11,.3);
-            m.loft(knot,p.armor,14,new double[][]{{-.085,.029,.036,0},{-.033,.076,.065,0},{.05,.063,.051,0},{.09,.022,.024,0}});
-            m.gem(knot,v(0,.012,.061),.028,.033,.016,p.gold);
-        }else{
-            // Tall black chthonic coat with a high sculpted collar and
-            // rich violet/red silk underlap, not a breastplate.
-            m.loft(chest,p.armor,24,new double[][]{{-.025,.303,.237,0},{.18,.355,.254,0},{.41,.435,.265,0},{.58,.44,.256,0},{.73,.24,.17,0},{.78,.17,.136,0}});
-            for(int side:new int[]{-1,1}){
-                Matrix4f lapel=rt(chest,side*.14,.41,.245,-.02,side*.12,side*.13);
-                m.loft(lapel,p.cloth,16,new double[][]{{-.38,.038,.035,.008},{-.19,.081,.063,0},{.09,.127,.074,0},{.29,.101,.035,0}});
-                m.line(lapel,new Vec3[]{v(-side*.028,-.36,.039),v(-side*.058,.02,.068),v(-side*.05,.27,.048)},.012,p.trim);
-            }
-            for(int side:new int[]{-1,1})m.loft(rt(chest,side*.21,.692,-.064,-.10,side*.20,side*.19),p.dark,14,new double[][]{{-.115,.09,.068,0},{.07,.115,.088,0},{.25,.08,.055,0}});
-        }
-    }
-    static Vec3 classicalDrape(double u,double t,boolean king){
-        double side=king?-1:1;
-        double width=(king?.22:.15)+(king?.37:.21)*t;
-        double x=side*(.36-(king?.48:.36)*t)-side*width*u;
-        double y=.705-.655*t-.053*u;
-        double z=.228+.071*Math.sin(t*PI)+.033*Math.sin(u*PI*6+t*3)+.03*(1-Math.abs(x)/.46);
+    static Vec3 mantleFold(double u,double t,Kind kind){
+        boolean sea=kind==Kind.POSEIDON,king=kind==Kind.ZEUS;
+        double x=(king?.437:.391)-(king?.427:sea?.12:.045)*t-((king?.266:.205)+(king?.185:sea?.18:.10)*t)*u;
+        double y=.736-.804*t-.077*Math.sin(PI*u)-.052*u;
+        double z=.273+.085*Math.sin(PI*t)+.018*Math.cos(PI*6*u+2*t)-.31*x*x;
         return v(x,y,z);
     }
-    static Vec3 robeFront(double u,double t,double z,double fold){
-        double x=-.45+.90*u,y=.71-.68*t;
-        double w=.83+.17*Math.sin(t*PI),curv=.065*(1-Math.pow(Math.abs(2*u-1),2));
-        return v(x*w+.065*Math.sin(t*PI)*(.5-u),y,z+curv+fold*Math.sin(u*TAU*3+t*4)-.09*Math.abs(2*u-1));
-    }
-    static void insignia(Mesh m,Matrix4f chest,Palette p,Frame f){
-        if(f.kind()==Kind.ZEUS){
-            // Eagle clasp on left mantle, not a breastplate print.
-            Matrix4f t=rt(chest,-.335,.54,.337,0,-.20,-.17);
-            for(int side:new int[]{-1,1})for(int i=0;i<3;i++){double x=side*(.052+i*.037);m.shaft(t,v(0,.015,0),v(x,.06-i*.018,.014),.018,.004,p.gold,7);}
-            m.gem(t,v(0,0,.015),.031,.045,.024,p.gold);
-        }else if(f.kind()==Kind.POSEIDON){
-            Matrix4f crest=rt(chest,.26,.37,.375,0,.17,-.17);
-            for(int i=0;i<5;i++){double a=(i-2)*.29;m.shaft(crest,v(0,-.09,0),v(Math.sin(a)*.128,Math.cos(a)*.12,-.012),.024,.003,p.trim,7);}
-            m.gem(crest,v(0,-.052,.03),.037,.06,.026,p.light);
-        }else{
-            // Underworld key-shaped obsidian/bronze seal.
-            m.gem(chest,v(0,.45,.319),.067,.086,.031,p.trim);
-            m.gem(chest,v(0,.45,.345),.039,.048,.014,p.dark);
-            m.shaft(chest,v(0,.387,.348),v(0,.273,.348),.014,.012,p.trim,7);
-            m.shaft(chest,v(0,.303,.348),v(.04,.303,.348),.012,.011,p.mid,6);
+    static void torso(Mesh m,Matrix4f chest,Palette p,Frame f){
+        // A real clothed royal torso with thick overlapping front folds.
+        // Bare shoulders and neckline only; no horizontal abdominal bands.
+        Kind kind=f.kind();boolean sea=kind==Kind.POSEIDON,king=kind==Kind.ZEUS;
+        Paint linen=new Paint(CLOTH,king?0xe1d8bb:sea?0x276d74:0x30243f),seam=new Paint(CLOTH,king?0xb4a987:sea?0x194c58:0x211a32);
+        m.sculpt(chest,-.318,-.12,-.208,.318,.205,.219,linen);
+        m.sculpt(chest,-.353,.153,-.230,.353,.505,.240,linen);
+        m.sculpt(chest,-.363,.475,-.215,.363,.660,.218,p.skin);
+        m.sculpt(chest,-.408,.422,-.204,.408,.570,.211,p.skin);
+        m.sculpt(chest,-.22,.61,-.160,.22,.765,.173,p.skin);
+        // Raised neckline bands arc over the actual chest; continuous folds
+        // below them, not painted lines on a board.
+        for(int side:new int[]{-1,1}){
+            Vec3 A=v(side*.321,.523,.205),B=v(side*.206,.443,.241),C=v(side*.075,.421,.252);
+            m.line(chest,new Vec3[]{A,B,C},.024,seam);
+            m.line(chest,new Vec3[]{A.add(0,.021,.010),B.add(0,.018,.011),C.add(0,.012,.011)},.012,king?p.gold:sea?p.trim:p.gold);
         }
+        if(m.detail)for(int i=-5;i<=5;i++){
+            double x=i*.052,tilt=(king?-.07:sea?.06:-.035)*(i/5.);
+            double top=.424+.031*Math.cos(i*.7),bot=-.082+Math.abs(i)*.007;
+            Vec3 a=v(x,bot,.229),b=v(x+tilt*.4,.17,.248+.008*Math.cos(i)),c=v(x+tilt,top,.242);
+            m.line(chest,new Vec3[]{a,b,c},.013+(i%2==0?.004:0),i%3==0?seam:linen);
+        }
+
+        Paint fabric=king?p.armor:sea?p.cloth:p.dark,edge=sea?p.trim:p.gold;
+        int rows=m.detail?16:10, cols=m.detail?18:12;
+        for(int i=0;i<cols;i++)for(int j=0;j<rows;j++){
+            double u=i/(double)cols,U=(i+1)/(double)cols,t=j/(double)rows,T=(j+1)/(double)rows;
+            Vec3 a=mantleFold(u,t,kind),b=mantleFold(U,t,kind),c=mantleFold(U,T,kind),d=mantleFold(u,T,kind);
+            m.quadUV(chest,a,b,c,d,i==cols-2?edge:(i%4==2?(king?p.cloth:p.armor):fabric).tile(SILK),true,u,t,U,T);
+            if(i==0){m.quadUV(chest,a,d,d.add(0,0,-.034),a.add(0,0,-.034),fabric.tile(CLOTH),true,0,t,1,T);m.shaft(chest,a,d,.012,.012,edge,7);}
+            if(i==cols-1){m.quadUV(chest,b,b.add(0,0,-.034),c.add(0,0,-.034),c,fabric.tile(CLOTH),true,0,t,1,T);m.shaft(chest,b,c,.009,.009,edge,7);}
+            if(j==0)m.quadUV(chest,a,a.add(0,0,-.034),b.add(0,0,-.034),b,fabric.tile(CLOTH),true,u,0,U,1);
+            if(j==rows-1)m.quadUV(chest,d,c,c.add(0,0,-.034),d.add(0,0,-.034),fabric.tile(CLOTH),true,u,0,U,1);
+        }
+        if(m.detail){
+            for(double u:new double[]{.23,.53,.78}){
+                Vec3 last=mantleFold(u,0,kind).add(0,0,.010);
+                for(int j=1;j<=12;j++){
+                    Vec3 next=mantleFold(u,j/12.,kind).add(0,0,.010);
+                    m.shaft(chest,last,next,.012,.012,mixPaint(fabric,fabric.tile(CLOTH),.4),8);last=next;
+                }
+            }
+        }
+        m.gem(chest,v(.31,.64,.271),.108,.091,.042,edge);
+        m.gem(chest,v(.31,.64,.314),.070,.065,.029,p.dark);
+        m.gem(chest,v(.31,.64,.345),.037,.043,.021,sea?p.trim:king?p.gold:p.mid);
+        m.gem(chest,v(.31,.64,.366),.023,.029,.009,p.light.alpha(.58));
+
+        if(kind==Kind.HADES&&m.detail){
+            for(int j=0;j<13;j++){
+                double t=j/12.;
+                Matrix4f link=rt(chest,.317-.148*t,.56-.535*t,.334-.044*t,j%2==0?.24:-.22,j%2==0?.65:-.65,-.26);
+                Vec3[] loop=new Vec3[9];
+                for(int i=0;i<=8;i++)loop[i]=v(.019*Math.cos(i*PI/4),.032*Math.sin(i*PI/4),0);
+                m.line(link,loop,.0055,p.gold);
+            }
+        }
+        if(!king){
+            for(int s:new int[]{-1,1}){
+                Vec3 start=v(s*.155,.735,.103);
+                for(int j=1;j<=10;j++){
+                    double t=j*.1;
+                    Vec3 end=v(s*.155*(1-t),.735-.319*t,.103+.217*Math.sin(PI*.5*t)+.014*Math.sin(t*PI));
+                    m.shaft(chest,start,end,.006,.006,edge,5);
+                    if(!sea&&j%2==0)m.gem(chest,end,.012,.013,.012,p.trim);
+                    start=end;
+                }
+            }
+            m.gem(chest,v(0,.382,.324),.042,.069,.018,edge);
+            m.gem(chest,v(0,.382,.341),.025,.044,.012,sea?p.armor:p.dark);
+        }
+    }
+    static double bevel(double v,double p){return Math.copySign(Math.pow(Math.abs(v),p),v);}
+    static Vec3 chestPoint(double[] row,double a,double lift){
+        double x=row[1]*bevel(Math.cos(a),.48),z=row[2]*bevel(Math.sin(a),.48);
+        if(z>0)z+=lift*Math.sin(a)*Math.sin(a)*(1-Math.exp(-x*x/.003));
+        return v(x,row[0],z);
     }
     static Vec3 limbPoint(Matrix4f mat,double x,double y,double z){
         Vector3f v=mat.transformPosition(new Vector3f((float)x,(float)y,(float)z));return OlympianMiniBossModel.v(v.x,v.y,v.z);
     }
-    static Vec3[] robeLeg(Pose q,int side){
+    static Matrix4f thighTransform(Matrix4f pelvis,Frame f,int side,double hip){
+        double lateral=Math.clamp(f.moveSide()*2.2,-.70,.70),step=Math.sin(f.stride()+(side<0?0:PI));
+        double sway=lateral*(.055+.13*step),twist=.045+Math.abs(lateral)*.05;
+        return rt(pelvis,side*.21,-.035,0,hip,side*twist+.09*f.turn(),-side*.035+sway);
+    }
+    static Vec3[] robeLeg(Frame f,Pose q,int side){
         double hip=side<0?q.rHip():q.lHip(),knee=side<0?q.rKnee():q.lKnee();
-        Matrix4f thigh=rt(eye(),side*.21,-.035,0,hip,side*.045,-side*.035);
-        Matrix4f shin=rt(thigh,0,-.54,0,-knee,0,0);
+        Matrix4f thigh=thighTransform(eye(),f,side,hip);
+        Matrix4f shin=rt(thigh,0,-.54,0,knee,0,0);
         return new Vec3[]{limbPoint(thigh,0,0,0),limbPoint(shin,0,0,0),limbPoint(shin,0,-.51,.02)};
     }
     static Vec3 robePoint(double ang,double t,Pose q,Frame f,Vec3[] r,Vec3[] l){
@@ -269,16 +612,16 @@ final class OlympianMiniBossModel {
         // each reconstructed IK shin/knee so walking spreads the skirt,
         // rather than displaying separate trouser legs. Rest remains closed.
         boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
-        double length=king?.99:sea?.95:1.09;
+        double length=king?1.075:sea?1.045:1.09;
         double level=t*2,blend=level%1;int segment=Math.min(1,(int)level);
         if(t>=1)blend=1;
         Vec3 R=r[segment].scale(1-blend).add(r[segment+1].scale(blend));
         Vec3 L=l[segment].scale(1-blend).add(l[segment+1].scale(blend));
         double centerZ=(R.z+L.z)*.5*t,centerX=(R.x+L.x)*.5*t;
-        double rx=.378+.115*t+.045*Math.abs(R.x-L.x)*t;
-        double rz=.235+.022*t+Math.abs(R.z-L.z)*.57*t;
-        double sway=.026*Math.sin(f.age()*.09+t*4)*t;
-        double pleat=(.018+.029*t)*Math.sin(ang*(king?10:sea?9:11)+.73*t+flowAngle(q,f));
+        double rx=.382+.10*t+.045*Math.abs(R.x-L.x)*t+.023*t*t*t;
+        double rz=.251+.035*t+Math.abs(R.z-L.z)*.57*t+.083*t*t*t;
+        double sway=(.026*Math.sin(f.age()*.09+t*4)+.08*f.moveSide()+.036*f.turn())*t;
+        double pleat=(.008+.025*t)*Math.sin(ang*(king?10:sea?9:11)+.73*t+flowAngle(q,f));
         double hem=t*t*t*t*(king?.095:sea?.14:.035)*Math.sin(ang*2.0+.62);
         // Long, asymmetrical sculpted linen fold, highest near front-side
         // (not a horizontal rigid tube). Rear of Hades reaches almost floor.
@@ -287,12 +630,27 @@ final class OlympianMiniBossModel {
         return v(centerX+Math.sin(ang)*(rx+pleat)+sway,y,centerZ+Math.cos(ang)*(rz+pleat)+.042*t*t*q.cloth()*Math.sin(ang+.4));
     }
     static double flowAngle(Pose q,Frame f){return .045*Math.sin(f.age()*.09)+q.cloth()*.16;}
+    static Vec3 panel(double offset,int side,double u,double t,Pose q,Frame f,Vec3[] r,Vec3[] l){
+        double tail=f.kind()==Kind.HADES?.98:f.kind()==Kind.ZEUS?.80:.89;
+        double height=t*(tail-.28*(1-u)*(1-u)-.10*Math.max(0,side)*Math.sin(PI*u));
+        double angle=offset+.215+.18*height+side*(.284+1.26*u+.39*t*t);
+        double out=.027+.046*t*t+.012*t*Math.sin(13*u+f.age()*.075);
+        return robePoint(angle,height,q,f,r,l).add(out*Math.sin(angle),0,out*Math.cos(angle));
+    }
     static void fullRobe(Mesh m,Matrix4f pelvis,Palette p,Pose q,Frame f){
-        Vec3[] right=robeLeg(q,-1),left=robeLeg(q,1);
-        int sectors=m.detail?40:24,rows=8;
+        Vec3[] right=robeLeg(f,q,-1),left=robeLeg(f,q,1);
+        int sectors=m.detail?52:24,rows=m.detail?12:8;
         Paint main=p.armor,shade=p.cloth,hem=f.kind()==Kind.HADES?p.trim:p.gold;
         Paint inner=f.kind()==Kind.HADES?new Paint(IRON,0x524354):f.kind()==Kind.POSEIDON?new Paint(WHITE,0x27757c):new Paint(WHITE,0xd6cdb3);
         if(f.kind()==Kind.HADES){main=new Paint(IRON,0x544755);shade=new Paint(IRON,0x3a323e);}
+        if(m.detail&&!m.glow){
+            Vec3[][] pts=new Vec3[rows+1][sectors+1];Paint[][] paints=new Paint[rows+1][sectors+1];
+            for(int j=0;j<=rows;j++)for(int i=0;i<=sectors;i++){
+                double a=i*TAU/sectors,t=j/(double)rows;pts[j][i]=robePoint(a,t,q,f,right,left);
+                paints[j][i]=mixPaint(main,shade,.14+.28*(.5+.5*Math.sin(a*5))).tile(CLOTH);
+            }
+            m.curvedGrid(pelvis,pts,paints,true,f.speed()>.075?rows-1:-1,sectors/4);
+        }
         for(int i=0;i<sectors;i++){
             double A=i*TAU/sectors,B=(i+1.)*TAU/sectors;
             for(int j=0;j<rows;j++){
@@ -302,14 +660,38 @@ final class OlympianMiniBossModel {
                 // never a large frontal trouser gap in the rest pose.
                 boolean slit=(i==sectors/4)&&j==rows-1&&f.speed()>.075;
                 if(!slit){
-                    Paint mat=i%5==2?shade:main;
-                    m.quad(pelvis,a,b,c,d,mat,true);
+                    Paint mat=(i%5==2?shade:main).tile(CLOTH);
+                    if(!m.detail)m.quadUV(pelvis,a,b,c,d,mat,true,A/TAU,t,B/TAU,T);
                     // Real inward lining at hem gives physical cloth edge.
                     if(j==rows-1){
+                        m.shaft(pelvis,a,b,.005,.005,hem,5);
                         Vec3 C=c.scale(.966),D=d.scale(.966);
                         m.quad(pelvis,d,c,C,D,inner,true);
                         m.shaft(pelvis,d,c,.008,.008,hem,5);
                     }
+                }
+            }
+        }
+        // Overlapping side panels follow the simulated lower robe and open at the hem.
+        for(int side:new int[]{-1,1}){
+            boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
+            double offset=king?-.43:sea?-.75:.16;
+            Paint silk=king?new Paint(WHITE,0x657da3):sea?new Paint(WHITE,0x193856):new Paint(WHITE,0x251e36);
+            int cols=m.detail?12:4;
+            if(m.detail&&!m.glow){
+                Vec3[][] pts=new Vec3[9][cols+1];Paint[][] paints=new Paint[9][cols+1];
+                for(int j=0;j<=8;j++)for(int i=0;i<=cols;i++){double u=i/(double)cols,t=j/8.;pts[j][i]=panel(offset,side,u,t,q,f,right,left);paints[j][i]=mixPaint(silk,shade,.12+.18*Math.sin(u*PI)*Math.sin(u*PI)).tile(SILK);}
+                m.curvedGrid(pelvis,pts,paints,true);
+            }
+            for(int i=0;i<cols;i++){
+                double u=i/(double)cols,U=(i+1.)/cols;
+                for(int j=0;j<8;j++){
+                    double t=j/8.,T=(j+1.)/8.;
+                    Vec3 A=panel(offset,side,u,t,q,f,right,left),B=panel(offset,side,U,t,q,f,right,left);
+                    Vec3 C=panel(offset,side,U,T,q,f,right,left),D=panel(offset,side,u,T,q,f,right,left);
+                    if(!m.detail)m.quadUV(pelvis,A,B,C,D,(i%4==2?shade:silk).tile(SILK),true,u,t,U,T);
+                    if(i==0)m.shaft(pelvis,A,D,.008,.008,hem,6);
+                    if(j==7)m.shaft(pelvis,D,C,.009,.009,hem,6);
                 }
             }
         }
@@ -321,7 +703,24 @@ final class OlympianMiniBossModel {
             double a=angle+.18*t,b=angle+.18*T;
             Vec3 A=robePoint(a,t,q,f,right,left),B=robePoint(a+.43,t,q,f,right,left),C=robePoint(b+.43,T,q,f,right,left),D=robePoint(b,T,q,f,right,left);
             A=A.add(.014*Math.sin(a),0,.018*Math.cos(a));B=B.add(.018*Math.sin(a+.43),0,.018*Math.cos(a+.43));C=C.add(.020*Math.sin(b+.43),0,.022*Math.cos(b+.43));D=D.add(.018*Math.sin(b),0,.022*Math.cos(b));
-            m.quad(pelvis,A,B,C,D,main,true);
+            m.quadUV(pelvis,A,B,C,D,new Paint(STAR,0xffffff),true,0,t,1,T);
+            if(m.detail&&i>0&&i<6){
+                Vec3 top=A.lerp(B,.5),bottom=D.lerp(C,.5);
+                Vec3 l=A.lerp(D,.5).lerp(B.lerp(C,.5),.19),r=A.lerp(D,.5).lerp(B.lerp(C,.5),.81);
+                Vec3 out=v(Math.sin(a+.21)*.009,0,Math.cos(a+.21)*.009);
+                if(f.kind()==Kind.ZEUS){
+                    m.line(pelvis,new Vec3[]{top.add(out),l.add(out),r.add(out),bottom.add(out)},.005,hem);
+                }else if(f.kind()==Kind.HADES){
+                    m.line(pelvis,new Vec3[]{top.add(out),l.add(out),bottom.add(out),r.add(out),top.add(out)},.0045,hem);
+                    m.gem(pelvis,l.lerp(r,.5).add(out),.011,.022,.009,p.gold);
+                }else{
+                    lock(m,pelvis,l.add(out),top.add(out),r.add(out),.009,p.trim,hem);
+                    lock(m,pelvis,r.add(out),bottom.add(out),l.add(out),.009,p.trim,hem);
+                }
+            }
+            m.shaft(pelvis,A,D,.007,.007,hem,6);
+            m.shaft(pelvis,B,C,.007,.007,hem,6);
+            if(m.detail&&i>=1&&i<=5){Vec3 e=v(Math.sin(a+.21)*.011,0,Math.cos(a+.21)*.011);Vec3 x=A.lerp(B,.49).add(e),y=D.lerp(C,.49).add(e);m.shaft(pelvis,x,y,.0028,.0028,p.light.alpha(.22),5);}
             if(i==6)m.shaft(pelvis,D,C,.009,.008,hem,6);
         }
         if(f.kind()==Kind.POSEIDON){
@@ -330,11 +729,11 @@ final class OlympianMiniBossModel {
         }
     }
     static void leg(Mesh m,Matrix4f pelvis,Palette p,int side,double hip,double knee,double ankle,Frame f){
-        Matrix4f thigh=rt(pelvis,side*.21,-.035,0,hip,side*.045,-side*.035);
+        Matrix4f thigh=thighTransform(pelvis,f,side,hip);
         boolean hades=f.kind()==Kind.HADES;
-        Paint base=hades?p.cloth:p.skin;
-        m.loft(thigh,base,16,new double[][]{{-.565,.122,.117,0},{-.25,.156,.145,0},{-.03,.166,.15,0},{.045,.148,.132,0}});
-        Matrix4f shin=rt(thigh,0,-.54,0,-knee,0,0);
+        Paint base=p.cloth;
+        m.loft(thigh,base,16,new double[][]{{-.565,.104,.105,0},{-.25,.136,.124,0},{-.03,.145,.128,0},{.045,.148,.132,0}});
+        Matrix4f shin=rt(thigh,0,-.54,0,knee,0,0);
         m.loft(shin,base,16,new double[][]{{-.53,.103,.109,0},{-.25,.131,.124,0},{-.06,.143,.138,0},{.08,.135,.126,0}});
         Matrix4f foot=rt(shin,0,-.51,.02,ankle,side*.035,0);
         if(hades){
@@ -350,39 +749,46 @@ final class OlympianMiniBossModel {
         }
     }
     static void arm(Mesh m,Matrix4f chest,Palette p,int side,double pitch,double spread,double twist,double bend,double wristAngle,double grip,Frame f){
-        Matrix4f shoulder=rt(chest,side*.51,.565,0,pitch,side*twist,side*spread);
+        Matrix4f shoulder=rt(chest,side*.458,.565,0,pitch,side*twist,side*spread);
         boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
-        // Continuous long closed sleeves with silk fold volumes at elbows.
-        // Shoulder drapes entirely overlap the upper arm, avoiding joints.
-        boolean bare=(king&&side>0)||(sea&&side<0);
-        Paint armCloth=bare?p.skin:p.armor;
-        m.loft(shoulder,armCloth,20,new double[][]{{-.43,.125,.124,0},{-.27,.144,.136,0},{-.08,.160,.150,0},{.08,.172,.159,0},{.15,.145,.137,0}});
-        Matrix4f shoulderMantle=rt(shoulder,side*.016,.036,0,.01,0,side*.11);
-        if(king&&!bare){
-            m.loft(shoulderMantle,p.armor,22,new double[][]{{-.28,.16,.17,0},{-.14,.198,.184,0},{.08,.195,.182,0},{.18,.117,.113,0}});
-            for(int j=0;j<5;j++){double z=(j-2)*.064;m.shaft(shoulderMantle,v(side*.06,.13,z),v(side*.19,-.24,z+.02),.038,.020,j%2==0?p.cloth:p.armor,9);}
-            for(int j=0;j<2;j++){
-                Matrix4f feather=rt(shoulderMantle,side*(.128+j*.051),.093-j*.035,-.123-j*.031,0,-side*.19,side*(-.45-j*.09));
-                m.loft(feather,p.armor,12,new double[][]{{-.20,.035,.060,0},{-.09,.098,.104,0},{.090,.082,.086,0},{.192,.021,.038,0}});
-                m.shaft(feather,v(0,-.145,.050),v(0,.155,.065),.012,.003,p.gold,7);
+        boolean draped=side==1&&!king;
+        Paint braid=sea?p.trim:p.gold;
+        Paint silk=draped?p.dark:p.skin;
+        m.loft(shoulder,silk,18,new double[][]{{-.421,.088,.09,0},{-.34,.104,.108,0},{-.22,.129,.136,.012},{-.135,.123,.129,.009},{-.061,.137,.14,0},{.02,.15,.145,0},{.094,.121,.117,0},{.135,.061,.082,0},{.142,.015,.025,0}});
+        if(draped){
+            m.loft(shoulder,sea?p.cloth:p.dark,16,new double[][]{{-.29,.16,.167,0},{-.13,.15,.155,0},{.04,.163,.158,0},{.134,.09,.091,0}});
+            m.loft(shoulder,braid,16,new double[][]{{-.293,.163,.17,0},{-.273,.163,.17,0}});
+        }
+        if(draped||king&&side==1){
+            // Layered folded shoulder volume, not an oversized armor pauldron.
+            Paint shell=king?p.armor:sea?p.cloth:p.dark;
+            for(int k=0;k<3;k++){
+                Matrix4f panel=rt(shoulder,side*(.045+k*.014),.052-k*.055,.007+k*.014,0,0,-side*(.15+.11*k));
+                m.sculpt(panel,-.128,-.050,-.127,.128,.074,.158,shell);
+                m.sculpt(panel,-.105,-.056,.139,.105,-.040,.170,braid);
             }
-            m.line(shoulderMantle,new Vec3[]{v(side*.10,-.18,.152),v(side*.202,-.135,.135),v(side*.23,.0,.05)},.018,p.gold);
-        }else if(sea&&!bare){
-            m.loft(shoulderMantle,p.armor,20,new double[][]{{-.22,.142,.15,0},{-.07,.17,.165,0},{.09,.166,.156,0},{.14,.108,.108,0}});
-            for(int k=0;k<5;k++){double a=(k-2)*.44;Vec3 inner=v(side*.05,-.20,0),outer=v(side*(.18+.064*Math.cos(a)),.09,.23*Math.sin(a));m.shaft(shoulderMantle,inner,outer,.025,.010,p.trim,9);}
-            for(int k=0;k<1;k++){Matrix4f fin=rt(shoulderMantle,side*(.20+k*.020),.025-k*.060,-.08-k*.038,.12,0,side*.30);m.loft(fin,p.cloth,12,new double[][]{{-.19,.019,.037,0},{-.06,.09,.084,0},{.10,.048,.064,0}});}
-        }else if(!king&&!sea){
-            m.loft(shoulderMantle,p.cloth,20,new double[][]{{-.28,.15,.15,0},{-.10,.186,.169,0},{.09,.179,.169,0},{.15,.111,.11,0}});
-            m.loft(t(shoulderMantle,side*.012,.011,-.02),p.armor,18,new double[][]{{-.20,.143,.151,0},{.01,.183,.174,0},{.15,.111,.109,0}});
-            m.line(shoulderMantle,new Vec3[]{v(side*.17,-.19,.128),v(side*.23,-.025,.077),v(side*.10,.15,.012)},.012,p.trim);
+            m.gem(shoulder,v(side*.064,.044,.171),.046,.046,.025,braid);
         }
         Matrix4f elbow=rt(shoulder,0,-.365,0,bend,0,0);
-        m.loft(elbow,bare?p.skin:p.armor,20,new double[][]{{-.35,.107,.105,0},{-.21,.131,.128,0},{-.085,.147,.139,0},{.075,.132,.129,0}});
-        if(bare)m.loft(t(elbow,0,-.285,.012),king?p.gold:p.trim,16,new double[][]{{-.055,.114,.115,0},{.002,.133,.13,0},{.063,.12,.116,0}});
-        else m.loft(t(elbow,0,-.18,.012),king?p.gold:sea?p.trim:p.dark,16,new double[][]{{-.12,.116,.116,0},{-.06,.145,.143,0},{.06,.143,.14,0},{.12,.124,.126,0}});
-        if(!bare)for(int j=0;j<3;j++){
-            double x=(j-1)*.067; m.shaft(elbow,v(x,-.285,.131),v(x*1.15,-.06,.177),.014,.005,king?p.trim:sea?p.gold:p.trim,7);
+        m.loft(elbow,p.skin,16,new double[][]{{-.325,.085,.085,0},{-.22,.096,.093,0},{-.118,.113,.104,0},{-.051,.117,.113,0},{.056,.1,.094,0},{.09,.061,.061,0}});
+        m.loft(elbow,king?p.gold:sea?p.armor:p.dark,16,new double[][]{{-.31,.095,.094,0},{-.19,.112,.114,0},{-.064,.122,.12,0}});
+        m.loft(elbow,p.dark,16,new double[][]{{-.317,.099,.10,0},{-.235,.114,.113,0}});
+        for(double y:new double[]{-.313,-.246}){
+            double radius=y<-.30?.103:.117;
+            m.loft(elbow,braid,16,new double[][]{{y-.007,radius,radius,0},{y+.007,radius,radius,0}});
         }
+        for(int k=-1;k<=1;k++){
+            double x=k*.053;
+            lock(m,elbow,v(x,-.224,.113),v(x*1.44,-.157,.132),v(x*.42,-.077,.134),.012,braid,p.trim);
+        }
+        // Actual chiseled bracer panel with a recessed contrasting core and rim.
+        Paint metal=king?p.gold:sea?p.armor:p.dark;
+        m.sculpt(elbow,-.064,-.284,.095,.064,-.090,.146,metal);
+        m.sculpt(elbow,-.043,-.251,.142,.043,-.120,.160,braid);
+        m.sculpt(elbow,-.031,-.236,.157,.031,-.136,.174,metal);
+        m.gem(elbow,v(0,-.188,.177),.026,.038,.014,sea?p.trim:king?p.gold:p.mid);
+        m.gem(elbow,v(0,-.188,.190),.013,.023,.007,p.light.alpha(.52));
+        m.gem(elbow,v(0,-.278,.122),.026,.028,.015,braid);
         Matrix4f hand=rt(elbow,0,-.325,0,wristAngle,side*.12,0);
         m.loft(hand,king?p.gold:sea?p.trim:p.armor,12,new double[][]{{-.045,.12,.11,0},{.05,.13,.128,0}});
         m.loft(t(hand,0,-.11,0),p.skin,10,new double[][]{{-.09,.115,.083,0},{.09,.12,.09,0}});
@@ -399,10 +805,7 @@ final class OlympianMiniBossModel {
         }
         Matrix4f thumb=rt(hand,side*.091,-.075,.025,-.45-grip*.35,0,side*.73);
         m.shaft(thumb,v(0,0,0),v(0,-.061,0),.039,.033,p.skin,7);m.shaft(rt(thumb,0,-.053,0,-grip*.88,0,0),v(0,.012,0),v(0,-.054,0),.034,.026,p.skin,7);
-        if(side<0){
-            double ready=king?.72:.18,cast=Frame.ease(f.effort());
-            weapon(m,rt(hand,0,-.124,.074,ready+(PI*.5-ready)*cast,0,.12),p,f);
-        }
+        if(side<0)weapon(m,weaponTransform(hand,f),p,f);
         if(side>0&&f.casting()&&f.charge()>.25)m.gem(hand,v(0,-.14,.16),.035,.05,.036,p.light.alpha(.45+.55*f.effort()));
     }
     static void weapon(Mesh m,Matrix4f w,Palette p,Frame f){
@@ -477,136 +880,325 @@ final class OlympianMiniBossModel {
             double r=radius*(.52-.29*t);m.shaft(h,prev,next,r,Math.max(.005,r*.88),paint,8);prev=next;
         }
     }
-    static void face(Mesh m,Matrix4f h,Palette p,Frame f){
-        boolean king=f.kind()==Kind.ZEUS,dark=f.kind()==Kind.HADES,sea=f.kind()==Kind.POSEIDON;
-        if(sea)h.scale(1.05f,.98f,1.03f);
-        else if(dark)h.scale(.93f,1.04f,.96f);
-        Paint shadow=new Paint(SKIN,dark?0x7c666b:sea?0xa3836a:0xc6a78c);
-        Paint lip=new Paint(SKIN,dark?0x806568:0xa57a69);
-        Paint pupil=new Paint(VOID,dark?0x191823:sea?0x145157:0x55564c);
-        // Real mature human face for all three, not helmets/masks.
-        m.loft(h,p.skin,20,new double[][]{{-.25,.105,.139,.016},{-.185,.162,.171,.025},{-.09,.192,.174,.012},{.03,.204,.187,0},{.16,.189,.174,-.015},{.23,.132,.133,-.025},{.258,.077,.078,-.03}});
-        for(int side:new int[]{-1,1}){
-            m.loft(t(h,side*.198,-.037,-.018),p.skin,12,new double[][]{{-.073,.034,.047,0},{-.025,.051,.061,0},{.06,.048,.052,0}});
-            m.gem(h,v(side*.094,-.067,.168),.083,.067,.027,p.skin);
-            m.gem(h,v(side*.075,-.100,.161),.063,.071,.020,shadow);
-            // Eye sockets behind anatomical upper and lower lids, white
-            // sclera and small iris; emissive iris tip does not replace face.
-            Matrix4f eye=rt(h,side*.082,.044,.174,0,side*.17,-side*.12);
-            m.loft(eye,shadow,12,new double[][]{{-.033,.071,.023,0},{.027,.073,.031,0}});
-            double blink=(f.age()%97)>93?.13:1;
-            m.gem(eye,v(0,0,.020),.044,.014*blink+.004,.009,new Paint(WHITE,dark?0x9b9b91:0xf0e4cf));
-            m.gem(eye,v(-side*.008,.001,.031),.018,.014*blink+.004,.006,pupil);
-            if(f.casting()||f.intro()>0)m.gem(eye,v(-side*.008,.001,.036),.009,.009*blink+.002,.004,p.light.alpha(.55+.45*f.effort()));
-            m.shaft(eye,v(-.045,.025,.011),v(.043,.028,.009),.021,.017,p.skin,8);
-            m.shaft(eye,v(-.065,.053,-.005),v(.049,.057,-.003),.025,.017,p.hair,9);
+    // A tapered curved ribbon with a ridged section for hair, leaf and silk details.
+    static void lock(Mesh m,Matrix4f h,Vec3 a,Vec3 b,Vec3 c,double width,Paint base,Paint edge){
+        if(m.royal&&!m.glow&&!base.glow&&!edge.glow&&base.tile==HAIR&&edge.tile==HAIR&&width>=.017){
+            int rows=m.detail?7:4;Vec3[][] pts=new Vec3[rows+1][4];
+            for(int i=0;i<=rows;i++){
+                double t=i/(double)rows,u=1-t;Vec3 center=a.scale(u*u).add(b.scale(2*u*t)).add(c.scale(t*t));
+                Vec3 d=b.subtract(a).scale(u).add(c.subtract(b).scale(t));
+                double size=width*Math.max(.015,.44*u+Math.sin(PI*t)*.79);
+                Vec3 side=new Vec3(d.y,-d.x,0).normalize().scale(size);
+                pts[i][0]=center.subtract(side);pts[i][1]=center.subtract(side.scale(.63)).add(0,0,size*.53);pts[i][2]=center.add(side.scale(.63)).add(0,0,size*.53);pts[i][3]=center.add(side);
+            }
+            for(int i=0;i<rows;i++)for(int j=0;j<3;j++){
+                Paint mat=mixPaint(base,edge,j==0?.26:j==1?.40:.62);
+                m.quadUV(h,pts[i][j],pts[i][j+1],pts[i+1][j+1],pts[i+1][j],mat,true,j/3.,i/(double)rows,(j+1)/3.,(i+1)/(double)rows);
+            }
+            return;
         }
-        // Nose bridge, tip and lip with proper readable relief.
-        m.loft(t(h,0,.001,.181),p.skin,12,new double[][]{{-.057,.036,.045,.026},{-.018,.041,.053,.025},{.05,.027,.033,0},{.09,.019,.018,-.009}});
-        m.gem(h,v(0,-.094,.189),.055,.014,.012,lip);
-        // Rich swept hair shell and curls, shape differs per deity.
-        m.loft(t(h,0,.098,-.061),p.hair,20,new double[][]{{-.19,.186,.118,-.047},{-.06,.214,.153,-.026},{.08,.211,.194,0},{.194,.157,.148,-.005},{.22,.079,.072,0}});
-        if(king){
-            // A full mass of swept silver hair around the scalp. The earlier
-            // shell hid behind the forehead; this envelope overlaps the skin
-            // cap above the hairline and extends behind ears and neck.
-            m.loft(h,p.hair,20,new double[][]{{.108,.201,.202,-.018},{.182,.234,.216,-.020},{.255,.209,.194,-.025},{.309,.153,.140,-.035},{.334,.075,.071,-.032}});
-            for(int j=0;j<12;j++){
-                double theta=j*TAU/12,xx=Math.sin(theta)*.191,zz=Math.cos(theta)*.175-.020;
-                // Forehead row shows complete crown hairline, not sideburns.
-                Matrix4f ring=rt(h,xx,.216+.018*Math.cos(j*2.0),zz,.07,theta,.16*Math.sin(theta));
-                m.loft(ring,p.hair,12,new double[][]{{-.078,.034,.041,0},{-.018,.061,.064,0},{.053,.056,.059,0},{.092,.021,.023,0}});
-                curl(m,h,v(xx,.245,zz+.030),.068,.105,theta,p.hair,5);
+        if(m.detail&&!m.glow&&!base.glow&&!edge.glow&&base.tile>3&&edge.tile>3&&width>=.017){
+            final int n=12,w=6;
+            Vec3[][] points=new Vec3[n+1][w+1];
+            Paint[][] paint=new Paint[n+1][w+1];
+            for(int i=0;i<=n;i++){
+                double t=i/(double)n,u=1-t;
+                Vec3 center=a.scale(u*u).add(b.scale(2*u*t)).add(c.scale(t*t));
+                Vec3 d=b.subtract(a).scale(u).add(c.subtract(b).scale(t));
+                Vec3 side=new Vec3(d.y,-d.x,0).normalize().scale(width*Math.max(.008,.44*u+Math.sin(PI*t)*.79));
+                for(int j=0;j<=w;j++){
+                    double x=2*j/(double)w-1;
+                    points[i][j]=center.add(side.scale(x)).add(0,0,side.length()*.59*Math.sqrt(Math.max(0,1-x*x)));
+                    double blend=.18+.52*(x+1)*.5;
+                    paint[i][j]=mixPaint(base,edge,blend);
+                }
             }
-            for(int side:new int[]{-1,1})for(int j=0;j<4;j++){
-                double x=side*(.176+.013*(j%2)),z=-.15+j*.068;
-                Matrix4f fall=rt(h,x,.024+(j==3?.043:0),z,.09,side*.23,side*.12);
-                m.loft(fall,p.hair,12,new double[][]{{-.16,.035,.044,-.025},{-.075,.075,.072,-.010},{.065,.077,.076,0},{.127,.041,.047,0}});
-                curl(m,h,v(x+side*.025,.067,z+.034),.067,.177,side*.52,p.hair,6);
+            m.curvedGrid(h,points,paint,true);return;
+        }
+        Vec3 l=null,r=null,mid=null;
+        int count=m.detail?12:5;
+        for(int i=0;i<=count;i++){
+            double t=i/(double)count,u=1-t;
+            Vec3 v=a.scale(u*u).add(b.scale(2*u*t)).add(c.scale(t*t));
+            Vec3 d=b.subtract(a).scale(u).add(c.subtract(b).scale(t));
+            Vec3 side=new Vec3(d.y,-d.x,0).normalize().scale(width*(.44*u+Math.sin(PI*t)*.79));
+            Vec3 L=v.add(side),R=v.subtract(side),M=v.add(0,0,side.length()*.52);
+            if(i>0){
+                m.quad(h,l,L,M,mid,base,true);
+                m.quad(h,mid,M,R,r,edge,true);
             }
+            l=L;r=R;mid=M;
+        }
+    }
+    static Paint mixPaint(Paint a,Paint b,double f){
+        int rgb=0;for(int shift=0;shift<=16;shift+=8){int x=(a.color>>shift)&255,y=(b.color>>shift)&255;rgb|=(int)Math.round(x+(y-x)*f)<<shift;}
+        return new Paint(a.tile,rgb,(int)Math.round(a.alpha+(b.alpha-a.alpha)*f),a.glow);
+    }
+    static Vec3 lid(int side,double x,double y,double depth){
+        double u=Math.min(1,x/.195);return v(side*x,y,.19*(1-.18*Math.pow(u,4))+depth);
+    }
+    static void voxelFace(Mesh m,Matrix4f h,Palette p,Frame f){
+        Kind kind=f.kind();boolean king=kind==Kind.ZEUS,sea=kind==Kind.POSEIDON,dark=kind==Kind.HADES;
+        h=new Matrix4f(h).scale(1.17f,1.12f,1.16f);
+        Paint skin=p.skin,skinSide=mixPaint(skin,new Paint(SKIN,dark?0x82727c:0x8b5d48),.17);
+        Paint hair=p.hair.tile(HAIR),shadow=new Paint(HAIR,king?0x9ea8b7:sea?0x243a45:0x534e61),light=new Paint(HAIR,king?0xf7f0e4:sea?0x718c92:0xb1a9b4);
+        Paint ink=new Paint(WHITE,king?0x5b4d43:sea?0x172829:0x271c2e),ivory=new Paint(WHITE,0xf4eee3),iris=new Paint(WHITE,king?0xf3bc42:sea?0x42d9e8:0xcaa3f9);
+        Paint rim=dark?p.trim:p.gold,accent=sea?p.trim:dark?p.mid:p.light;
+        // Head like a high-detail carved Minecraft entity: square front,
+        // stepped side bevels instead of a smooth human cheek/jaw.
+        m.sculpt(h,-.180,-.173,-.163,.180,.209,.171,skin);
+        m.sculpt(h,-.196,-.120,-.145,-.170,.169,.150,skinSide);m.sculpt(h,.170,-.120,-.145,.196,.169,.150,skinSide);
+        m.sculpt(h,-.169,.182,-.149,.169,.239,.165,skin);
+        // Carved forehead and cheek planes stand above the eyes.
+        m.sculpt(h,-.158,.071,.138,.158,.181,.182,skin);
+        for(int sign:new int[]{-1,1}){
+            double x=sign*.102;
+            m.sculpt(h,x-.056,-.103,.146,x+.056,.010,.180,skin);
+            m.sculpt(h,x-.045,-.145,.145,x+.045,-.092,.179,skinSide);
+        }
+        // Ear blocks and subtle cheek shadow tiles, deliberately pixel-shaped.
+        for(int s:new int[]{-1,1}){
+            double x=s*.196;m.box(h,x-.018,-.074,-.023,x+.018,.018,.069,skinSide);
+            m.sculpt(h,x-.016,-.068,.060,x+.016,-.011,.091,rim);m.gem(h,v(x,-.04,.093),.012,.017,.011,accent);
+            double a=s<0?-.146:.050,b=s<0?-.050:.146;
+            double blink=1-.94*Math.max(0,1-Math.abs((f.age()+kind.ordinal()*23)%103-100)/2.4);
+            // Flat inlaid pixel-art eye, tucked under a stern stepped brow.
+            // All parts stay within 2 mm of the face instead of extruded goggle rims.
+            double bot=dark?.023:.016,top=dark?.041:.038;
+            m.sculpt(h,a-.007,bot-.009,.164,b+.007,top+.009,.181,ink);
+            if(blink>.25){
+                m.box(h,a+.008,bot,.181,b-.008,top,.185,ivory);
+                double eye=(a+b)*.5;
+                m.sculpt(h,eye-.015,bot,.185,eye+.015,top,.192,iris);
+                m.box(h,eye-.006,bot+.002,.192,eye+.006,top-.001,.194,ink);
+                m.box(h,eye-.011,top-.007,.194,eye-.006,top-.002,.196,ivory);
+                m.box(h,eye-.010,bot+.002,.196,eye+.010,top-.003,.197,p.light.alpha(f.casting()?.82:.32));
+            }
+            Paint brow=mixPaint(shadow,ink,.40);
+            double inner=s<0?b-.039:a,outer=s<0?a:a+.039;
+            m.sculpt(h,a-.004,.043,.172,b+.004,.060,.207,brow);
+            m.sculpt(h,outer,.054,.173,outer+.041,.075,.207,brow);
+            m.sculpt(h,inner,.038,.178,inner+.039,.053,.210,ink);
+            m.box(h,s<0?-.131:.091,-.012,.1698,s<0?-.091:.131,-.008,.171,skinSide);
+        }
+        // nose is sculpted as a small shallow pixel, not a large villager nose.
+        m.sculpt(h,-.026,-.052,.164,.026,.046,.197,skinSide);
+        m.sculpt(h,-.021,-.044,.190,.021,-.012,.215,skin);
+        m.sculpt(h,-.033,-.052,.181,.033,-.038,.207,skinSide);
+        m.box(h,-.044,-.105,.1698,.044,-.095,.172,ink);
+        // Layered square beard. Different length and accent per deity;
+        // overlapping segments look carved, not loose mechanical joints.
+        double len=king?.30:sea?.35:.38;
+        m.sculpt(h,-.165,-.205,.104,.165,-.095,.208,shadow);
+        for(int s:new int[]{-1,1}){
+            double x=s*.088;m.sculpt(h,x-.070,-.165,.190,x+.070,-.102,.239,hair);
+            m.sculpt(h,x-.044,-.193,.205,x+.044,-.148,.257,light);
+        }
+        for(int row=0;row<5;row++){
+            double t=row/4.,w=.154-.090*t,top=-.174-t*len*.57,bot=top-.074-.012*t;
+            double d=.235-.036*t;
+            m.sculpt(h,-w,bot,.105+t*.028,w,top,d+.035,shadow);
+            for(int i=-2;i<=2;i++){
+                double x=i*w*.35,half=w*.16,dy=(i%2==0?.008:-.004);if(row==4&&Math.abs(i)==2)continue;
+                m.sculpt(h,x-half,bot+dy,d-.025,x+half,top+.012,d+.052+(i%2==0?.023:0)+.009*Math.abs(i),(i+row)%3==0?light:hair);
+            }
+        }
+        // Crown of layered hair blocks: broad central crest, square temple locks
+        // and stepped lengths at the back. All three retain the donor palette.
+        m.sculpt(h,-.189,.155,-.176,.189,.271,.169,shadow);
+        m.sculpt(h,-.157,.251,-.145,.157,.315,.148,hair);
+        for(int i=-3;i<=3;i++){
+            double x=i*.042,y=.239-.013*Math.abs(i)+(sea?.013*Math.sin(i*1.7):dark?.010*i:0);
+            m.sculpt(h,x-.024,y-.034,.144,x+.024,y+.034,.183+(i%2==0?.008:0),i%3==0?light:hair);
+            if(i%2==0)m.sculpt(h,x-.015,y-.040,.177,x+.015,y-.022,.198,shadow);
+        }
+        for(int s:new int[]{-1,1}){
+            for(int i=0;i<4;i++){
+                double x=s*(.12+.024*i),y=.139-i*.018,front=.129-.025*i,tail=king?.22:sea?.34:.41;
+                m.sculpt(h,x-.037,y-tail-.026*i,-.145-i*.012,x+.037,y+.075,front,shadow);
+                m.sculpt(h,x-.031,y-tail+.018-.026*i,front-.021,x+.031,y+.064,front+.036+(i%2==0?.012:0),(i%2==0?hair:light));
+            }
+            for(int i=0;i<3;i++){
+                double x=s*(.044+.053*i);double y=.209+.026*(2-i);
+                m.sculpt(h,x-.035,y-.040,.139-.008*i,x+.035,y+.045,.182-.008*i,i==1?light:hair);
+            }
+            // Long back hair separated into shallow stepped voxel panels.
+            for(int j=0;j<3;j++){
+                double x=s*(.037+.052*j),bottom=-(king?.20:sea?.37:.43)+.02*j;
+                m.sculpt(h,x-.030,bottom,-.205-j*.012,x+.030,.223,-.145,j==1?light:hair);
+            }
+        }
+        // Three unmistakably different crown silhouettes and material trim.
+        m.sculpt(h,-.194,.174,.147,.194,.196,.187,rim);
+        if(sea){
+            m.sculpt(h,-.023,.202,.161,.023,.347,.202,p.gold);
+            m.gem(h,v(0,.350,.184),.043,.074,.032,p.trim);
+            m.gem(h,v(0,.351,.214),.019,.049,.014,p.light.alpha(.65));
+        }else if(dark){
+            m.sculpt(h,-.054,.202,.150,.054,.291,.200,p.dark);
+            m.gem(h,v(0,.319,.183),.046,.081,.034,p.trim);
+            m.gem(h,v(0,.320,.214),.020,.050,.015,p.mid.alpha(.9));
+        }else{
+            m.gem(h,v(0,.232,.203),.051,.055,.029,p.gold);
+            m.gem(h,v(0,.239,.232),.027,.036,.012,p.light.alpha(.66));
+        }
+        m.sculpt(h,-.020,.158,.184,.020,.220,.213,p.dark);
+        m.sculpt(h,-.012,.172,.211,.012,.207,.222,accent);
+        for(int s:new int[]{-1,1}){
+            if(king){ // gilded stepped laurel leaves with angular bronze bases
+                for(int i=0;i<4;i++){
+                    Matrix4f leaf=rt(h,s*(.05+.043*i),.180+.014*i,.164-.013*i,0,0,-s*(.42+.05*i));
+                    m.sculpt(leaf,-.016,0,-.014,.016,.072,.014,rim);
+                    m.sculpt(leaf,-.011,.066,-.010,.011,.094,.010,p.gold);
+                }
+            }else if(sea){ // turquoise trident-like crown prongs
+                for(int i=0;i<3;i++){
+                    double x=s*(.09+i*.047),height=.175-i*.029;
+                    m.sculpt(h,x-.017,.183,.153-i*.022,x+.017,.183+height,.181-i*.022,rim);
+                    m.sculpt(h,x-.010,.183+height-.009,.154-i*.022,x+.010,.183+height+.026,.176-i*.022,p.trim);
+                }
+            }else{ // obsidian crown, stepped vertical horns and spectral inlays
+                double x=s*.164;
+                m.sculpt(h,x-.027,.172,.153,x+.027,.278,.195,p.dark);
+                m.sculpt(h,x-.019,.278,.151,x+.019,.334,.179,p.trim);
+                m.sculpt(h,x-.010,.333,.153,x+.010,.363,.175,p.dark);
+                m.sculpt(h,x-.010,.202,.194,x+.010,.255,.202,p.mid.alpha(.72));
+            }
+        }
+    }
+    static void face(Mesh m,Matrix4f h,Palette p,Frame f){
+        boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON,dark=f.kind()==Kind.HADES;
+        h=new Matrix4f(h).scale(1.04f,1.08f,1.04f);
+        Paint ivory=new Paint(WHITE,0xfff6eb),ink=new Paint(WHITE,dark?0x1c1426:sea?0x10212f:0x453c41);
+        Paint skin=new Paint(SKIN,king?0xe5b294:sea?0xc89776:0xb4a4a2);
+        Paint rose=new Paint(WHITE,dark?0x925563:0xa65c51);
+        Paint shade=new Paint(WHITE,king?0xb0765a:sea?0x895d4b:0x776b73);
+        Paint iris=new Paint(WHITE,king?0xe8a425:sea?0x11aebe:0xa57cdf);
+        Paint strand=new Paint(HAIR,king?0xb4bfd4:sea?0x829599:0xbdb7b2);
+        Paint glint=new Paint(HAIR,king?0xfff9e7:sea?0xc1cdcb:0xe1d9d1);
+        Paint metal=dark?p.trim:p.gold;
+        m.loft(h,skin.tile(FACE),16,new double[][]{{-.222,.105,.122,.036},{-.184,.142,.155,.023},{-.126,.179,.178,.009},{-.055,.195,.19,0},{.12,.195,.19,0},{.198,.181,.174,-.005},{.239,.146,.139,-.018}});
+        // One narrow nose ridge with a shaded underside and a defined cupid's bow.
+        m.quad(h,v(-.010,.035,.19),v(.013,.06,.19),v(.021,-.066,.204),v(-.021,-.066,.204),skin,true);
+        m.tri(h,v(-.021,-.066,.204),v(.021,-.066,.204),v(0,-.078,.185),shade);
+        double blink=(dark?.56:sea?.71:.66)*(1-.95*Math.max(0,1-Math.abs((f.age()+f.kind().ordinal()*23)%103-100)/2.4));
+        for(int s:new int[]{-1,1}){
+            m.loft(t(h,s*.188,-.034,-.006),skin,10,new double[][]{{-.051,.018,.017,0},{.002,.037,.034,0},{.054,.022,.024,0}});
+            m.shaft(h,v(0,-.122,.181),v(s*(king?.055:.05),sea?-.114:dark?-.124:-.12,.164),.0055,.0015,rose,7);
+            m.shaft(h,v(0,-.134,.172),v(s*.025,-.132,.169),.003,.001,ivory,6);
+            double slant=dark?.017:sea?.009:.005;
+            for(int i=0;i<5;i++){
+                double a=i*.2,b=a+.2,x=.041+.098*a,X=.041+.098*b;
+                double y=.015+slant*.45*a,Y=.015+slant*.45*b;
+                double w=blink*Math.min(1,Math.min(a*5,(1-a)*5)),W=blink*Math.min(1,Math.min(b*5,(1-b)*5));
+                Vec3 top=lid(s,x,y+.021*w,.005),end=lid(s,X,Y+.021*W,.005);
+                Vec3 bot=lid(s,x,y-.017*w,.005),low=lid(s,X,Y-.017*W,.005);
+                m.quad(h,bot,top,end,low,ivory,true);
+                m.quad(h,top,end,end.add(0,.006+.005*b,.003),top.add(0,.006+.005*a,.003),ink,true);
+                m.quad(h,bot,low,low.add(0,-.003,.002),bot.add(0,-.003,.002),shade,true);
+            }
+            m.shaft(h,lid(s,.132,.025+slant,.009),lid(s,.157,.045+slant,.006),.007,.0008,ink,6);
+            Vec3 eye=lid(s,.082,.016+.45*slant,.012);
+            Matrix4f socket=rt(h,eye.x,eye.y,eye.z,0,s*.44,0);
+            if(blink>.2){
+                m.gem(socket,v(0,0,0),.017,.019*blink,.005,ink);
+                m.gem(socket,v(0,-.003,.005),.014,.015*blink,.004,iris);
+                m.gem(socket,v(0,.002,.012),.007,.013*blink,.004,ink);
+                m.gem(socket,v(-.006,.006,.022),.004,.004,.003,ivory);
+                if(f.casting())m.gem(socket,v(0,-.01,.015),.009,.004,.002,p.light.alpha(.75));
+            }
+            lock(m,h,lid(s,.022,king?.043:sea?.052:.045,.007),lid(s,.093,king?.093:sea?.094:.102,.025),lid(s,.158,king?.065:sea?.074:.080,.007),king?.016:.014,ink,ink);
+            // Framing locks behind both ears. Individual tips respond to movement.
+            for(int i=0;i<(m.detail?5:3);i++){
+                double x=.11+i*.026,z=-.195+i*.042;
+                double flow=.027*Math.sin(f.age()*.082+i+s)+.052*f.moveSide();
+                lock(m,h,v(s*x,.202,z),v(s*(x+.096),-.195,z-.026),v(s*(x+.034)+flow,-(king?.34:sea?.49:.55)-.045*Math.sin(i*2),z-.14),.057,p.hair,strand);
+            }
+            m.gem(h,v(s*.199,-.071,.065),.017,.019,.012,metal);
+            m.shaft(h,v(s*.199,-.079,.065),v(s*.206,-.168,.064),.004,.003,metal,6);
+            m.gem(h,v(s*.206,-.175,.064),.013,.036,.013,iris);
+        }
+        m.loft(h,p.hair,32,new double[][]{{-.241,.109,.083,-.121},{-.063,.196,.118,-.101},{.108,.215,.157,-.052},{.196,.213,.198,-.021},{.278,.16,.148,-.022},{.304,.078,.08,-.022},{.31,.008,.01,-.022}});
+        // Age lines, split moustache and layered, gravity-led beards.
+        Paint root=king?new Paint(HAIR,0xc7c5c4):sea?new Paint(HAIR,0x354750):new Paint(HAIR,0x655f68);
+        double length=king?.297:sea?.332:.383;
+        Matrix4f jaw=rt(h,0,-.09,.12,-.045*f.effort()+.017*Math.sin(f.age()*.086),0,0);
+        m.loft(jaw,root,32,new double[][]{{-length,.026,.042,.083},{-length*.78,.097,.078,.066},{-length*.48,.146,.105,.044},{-.065,.173,.096,.015},{-.015,.16,.063,.004}});
+        for(int s:new int[]{-1,1}){
+            for(int i=0;i<2;i++){
+                double y=-.006-.011*i;
+                m.shaft(h,lid(s,.066,y,.003),lid(s,.127,y+.007,.004),.0035,.0008,shade,6);
+                m.shaft(h,lid(s,.134,.021+.009*i,.004),lid(s,.166,.015+.021*i,.005),.0024,.0006,shade,5);
+            }
+            m.shaft(h,lid(s,.016,.068,.003),lid(s,.026,.102,.003),.0038,.001,shade,6);
+            lock(m,h,lid(s,.029,.052,.008),lid(s,.094,.089,.031),lid(s,.161,.063,.013),.012,root,p.hair);
+            lock(m,h,v(s*.172,-.014,.084),v(s*.179,-.159,.171),v(s*.087,-.27,.208),.048,root,strand);
+            for(int i=0;i<4;i++){
+                double x=.156-.035*i;
+                Vec3 from=v(s*x,-.065-.021*i,.131+.022*i);
+                Vec3 to=v(s*x*.52,-.25-.035*i,.216+.008*i);
+                lock(m,h,from,v(s*(x+.042),-.18,.253),to,.033,p.hair,strand);
+            }
+        }
+        for(int i=-5;i<=5;i++){
+            double x=.025*i,k=Math.abs(i)/5.,w=king?.032:sea?.038:.029;
+            double tip=-length-.102+k*k*.142+.019*Math.sin(i*3.8);
+            double sway=.018*Math.sin(f.age()*.073+i)*(.5+.5*f.effort());
+            Vec3 a=v(x,-.154+.021*k,.276-.059*k*k);
+            Vec3 b=v(x+(i%2==0?w:-w),-.25,.303-.042*k);
+            Vec3 c=v(x*.73+sway,tip,.235+.018*Math.cos(i*2));
+            lock(m,h,a,b,c,w,i%2==0?p.hair:strand,i%3==0?glint:p.hair);
+            if(m.detail)lock(m,h,a.add(.008,0,.012),b.add(.009,0,.008),c,.004,root,strand);
+        }
+        for(int s:new int[]{-1,1}){
+            lock(m,h,v(s*.003,-.094,.208),v(s*.069,-.101,.278),v(s*.135,-.171,.238),.026,p.hair,strand);
+            lock(m,h,v(s*.008,-.087,.206),v(s*.081,-.081,.222),v(s*.148,-.137,.204),.019,strand,p.hair);
+            for(int i=0;i<3;i++){
+                double x=.198+.021*i;
+                lock(m,h,v(s*(x-.03),.168,.102-i*.036),v(s*(x+.09),-.054,.091),v(s*(x+.018*Math.sin(f.age()*.05+i)),-.29-.057*i,-.03),.042,i==1?strand:p.hair,i==2?glint:root);
+            }
+        }
+        // Off-centre part with swept crescent locks, clear of the pupils.
+        double part=king?-.018:sea?.068:-.082;
+        for(int s:new int[]{-1,1}){
+            for(int i=0;i<5;i++){
+                double u=i/4.;
+                lock(m,h,v(part,.161+.12*u,.174-.076*u),v(s*(.135+.09*u),.212+.124*u,.226-.103*u),v(s*(.175+.065*u),.012+.086*u,.094-.152*u),.045,p.hair,i==2?glint:strand);
+            }
+            lock(m,h,v(s*.135,.147,.146),v(s*.196,.077,.105),v(s*.162,-.147,.108),.029,strand,p.hair);
+            lock(m,h,v(s*.181,.174,.083),v(s*.243,.044,.075),v(s*.225,-.25,.022),.029,p.hair,strand);
+            if(king){
+                for(int i=0;i<5;i++){
+                    double a=i*.28;
+                    Vec3 anchor=v(s*(.073+.033*i),.152+i*.012,.224-i*.039);
+                    lock(m,h,anchor,anchor.add(s*.023,.043,.006),anchor.add(s*(.039+.022*a),.082,.001),.019,p.gold,p.trim);
+                }
+            }else if(sea){
+                for(int i=0;i<3;i++){
+                    double x=.118+.043*i;
+                    lock(m,h,v(s*x,.148,.191-i*.051),v(s*(x+.081),.194,.197-i*.057),v(s*(x+.116),.304-.027*i,.108-i*.052),.024,p.trim,p.gold);
+                }
+            }else{
+                lock(m,h,v(s*.114,.157,.189),v(s*.224,.163,.146),v(s*.236,.343,.03),.021,p.trim,p.dark);
+            }
+            m.line(h,new Vec3[]{v(0,.118,.207),v(s*.092,.163,.216),v(s*.166,.183,.16),v(s*.219,.181,.052)},.008,metal);
+        }
+        lock(m,h,v(part,.188,.191),v(part+.056,.137,.222),v(part+.016,.061,.208),.014,p.hair,strand);
+        if(dark){
+            lock(m,h,v(-.084,.207,.201),v(.048,.152,.236),v(.142,.049,.151),.029,p.hair,strand);
+            lock(m,h,v(-.111,.176,.186),v(-.165,.112,.162),v(-.137,-.034,.159),.016,strand,p.hair);
         }
         if(sea){
-            m.loft(h,p.hair,20,new double[][]{{.115,.203,.195,-.017},{.19,.23,.215,-.02},{.26,.198,.182,-.025},{.31,.11,.112,-.03}});
-            for(int j=0;j<8;j++){double a=j*TAU/8;curl(m,h,v(Math.sin(a)*.188,.223,Math.cos(a)*.173-.02),.060,.15,a,p.hair,5);}
-            for(int k=0;k<9;k++){
-                double a=(k-4)*PI/5,xx=Math.sin(a)*.178,zz=-.061-Math.cos(a)*.12;
-                Matrix4f strand=rt(h,xx,.11,zz,.10*Math.sin(f.age()*.08+k),-a*.45,.095*Math.sin(k));
-                m.loft(strand,p.hair,12,new double[][]{{-.43-.042*Math.cos(k),.004,.007,-.028},{-.30,.048,.039,-.075},{-.11,.067,.055,-.038},{.10,.062,.06,0}});
-                m.shaft(strand,v(.025,.06,.035),v(.035,-.27,.002),.010,.003,p.trim,6);
-            }
-            Matrix4f beard=rt(h,0,-.102,.145,-.10*f.effort(),0,0);
-            m.loft(beard,p.hair,16,new double[][]{{-.17,.115,.073,.049},{-.08,.162,.076,.028},{.061,.144,.047,0}});
-            for(int i=0;i<6;i++){double x=(i-2.5)*.045;Matrix4f lock=rt(beard,x,-.075,.045,.16+Math.sin(f.age()*.10+i)*.09,0,.07*(i-2.5));
-                m.loft(lock,p.hair,12,new double[][]{{-.28+.025*Math.abs(i-2.5),.003,.005,-.005},{-.17,.036,.043,.027},{-.07,.043,.048,.025},{.04,.037,.03,0}});
-            }
-            // Organic coral/water-plant diadem. Each branch grows from a
-            // visible bronze circlet, larger center fork, no generic spike crown.
-            m.loft(t(h,0,.164,-.007),p.gold,18,new double[][]{{-.027,.211,.195,0},{.024,.218,.202,0},{.050,.203,.185,0}});
-            for(int j=0;j<5;j++){double a=(j-2)*.53;Matrix4f plant=rt(h,Math.sin(a)*.209,.196,Math.cos(a)*.193-.014,-.09,a,-.16*Math.sin(a));
-                double len=.145+.10*Math.cos(a);
-                m.shaft(plant,v(0,0,0),v(0,len*.56,-.018),.029,.022,p.trim,8);
-                m.shaft(plant,v(0,len*.5,-.017),v(-.084,len*.98,-.024),.020,.005,p.trim,7);
-                m.shaft(plant,v(0,len*.55,-.017),v(.074,len*.83,.008),.015,.004,p.gold,7);
-                m.gem(plant,v(0,len*.35,.023),.024,.034,.013,p.gold);
-            }
-        }else{
-            // Zeus: full bright curls; Hades: dark curled beard and longer
-            // temple hair. Each is articulated with head and jaw.
-            for(int k=0;k<11;k++){double a=(k-5)*PI*.17,xx=Math.sin(a)*.174,zz=-.06-Math.cos(a)*.13;
-                curl(m,h,v(xx,.174,zz),king?.059:.053,king?.15:.22,a,p.hair,5);
-            }
-            for(int side:new int[]{-1,1})for(int k=0;k<3;k++){
-                double x=side*(.151+k*.022),z=-.027+k*.052;
-                curl(m,h,v(x,.104-k*.034,z),king?.064:.055,king?.18:.24,side*.75,p.hair,5);
-            }
-            Matrix4f beard=rt(h,0,-.11,.137,-.115*f.effort()*(.5+.5*Math.sin(f.age()*.4)),0,0);
-            m.loft(beard,p.hair,16,new double[][]{{-(king?.205:.160),.111,.066,.045},{-.075,.163,.075,.026},{.060,.144,.046,0}});
-            for(int i=0;i<7;i++){double x=(i-3)*.043,len=(king?.205:.165)+.035*(1-Math.abs(i-3)/3.);
-                curl(m,beard,v(x,-.045,.045),king?.049:.043,len,(i-3)*.15,p.hair,6);
-            }
-            if(king){
-                m.loft(t(beard,0,-.04,.031),p.hair,18,new double[][]{{-.235,.062,.045,.058},{-.162,.13,.083,.061},{-.055,.171,.10,.021},{.060,.149,.048,0}});
-                for(int j=0;j<9;j++){
-                    double x=(j-4)*.039,len=.225+.034*(1-Math.abs(j-4)/4.);
-                    Matrix4f lock=rt(beard,x,-.019,.107-.013*Math.abs(j-4),.19,0,(j-4)*.057);
-                    m.loft(lock,p.hair,12,new double[][]{{-len,.008,.009,.022},{-.16,.039,.043,.022},{-.066,.052,.051,.015},{.032,.039,.034,0}});
-                    curl(m,beard,v(x,-.034,.153-.012*Math.abs(j-4)),.052,len*.85,(j-4)*.11,p.hair,6);
-                }
-                for(int side:new int[]{-1,1}){
-                    curl(m,beard,v(side*.127,.042,.070),.060,.17,side*.62,p.hair,6);
-                    m.shaft(beard,v(side*.009,.060,.114),v(side*.133,.013,.105),.032,.013,p.hair,10);
-                }
-            }
-            for(int side:new int[]{-1,1})m.shaft(beard,v(side*.012,.008,.062),v(side*.108,-.018,.052),.027,.010,p.hair,9);
-            if(dark){
-                m.loft(h,p.hair,20,new double[][]{{.115,.200,.196,-.018},{.197,.225,.214,-.027},{.257,.211,.183,-.035},{.304,.117,.10,-.035}});
-                for(int j=0;j<10;j++){double a=j*TAU/10;curl(m,h,v(Math.sin(a)*.188,.223,Math.cos(a)*.175-.025),.061,.15,a,p.hair,5);}
-                // A readable dark flowing beard with rounded exterior rather
-                // than just a narrow chin polygon.
-                m.loft(t(beard,0,-.035,.034),p.hair,18,new double[][]{{-.190,.072,.047,.041},{-.12,.133,.08,.04},{-.02,.159,.087,.018},{.051,.128,.041,0}});
-                for(int j=0;j<7;j++)curl(m,beard,v((j-3)*.043,-.029,.115-.009*Math.abs(j-3)),.047,.188,(j-3)*.14,p.hair,6);
-            }
-            if(king){
-                // Actual two laurel branches, not pointed helmet crown.
-                for(int side:new int[]{-1,1}){
-                    Vec3[] arc=new Vec3[6];for(int j=0;j<6;j++){double a=.42+j*.39;arc[j]=v(side*Math.sin(a)*.205,.202+.008*j,Math.cos(a)*.195-.025);}
-                    m.line(h,arc,.016,p.gold);
-                    for(int j=0;j<5;j++){Vec3 c=arc[j];double a=.42+j*.39;
-                        Matrix4f leaf=rt(h,c.x,.228+.007*j,c.z,0,side*a,-side*.40);
-                        m.loft(leaf,p.gold,10,new double[][]{{-.041,.011,.012,0},{.005,.039,.021,0},{.056,.028,.019,0},{.087,.002,.002,0}});
-                    }
-                }
-                m.gem(h,v(0,.217,.18),.041,.050,.028,p.gold);
-            }else{
-                // Tall cylindrical classical royal crown. Smooth straight
-                // walls, subtle bronze trim and no spiky villain points.
-                m.loft(t(h,0,.245,-.018),p.armor,20,new double[][]{{-.08,.203,.186,0},{-.035,.210,.193,0},{.148,.181,.165,0},{.178,.173,.155,0}});
-                m.loft(t(h,0,.245,-.018),p.trim,20,new double[][]{{-.045,.213,.196,0},{-.017,.215,.197,0}});
-                m.loft(t(h,0,.245,-.018),p.trim,20,new double[][]{{.146,.184,.168,0},{.164,.181,.164,0}});
-                m.gem(h,v(0,.266,.199),.035,.055,.016,p.trim);
-                m.gem(h,v(0,.266,.219),.020,.032,.008,p.mid);
-            }
+            lock(m,h,v(.116,.203,.181),v(.04,.143,.242),v(-.034,.039,.205),.021,p.hair,strand);
+            for(int s:new int[]{-1,1})for(int k=0;k<2;k++)
+                m.shaft(h,lid(s,.119,-.021-.011*k,.004),lid(s,.154,-.007-.016*k,.004),.003,.0006,p.trim,6);
         }
+        if(king){
+            lock(m,h,v(-.049,.213,.197),v(-.121,.148,.208),v(-.154,.013,.164),.017,strand,p.hair);
+            lock(m,h,v(.036,.224,.193),v(.124,.175,.201),v(.154,.043,.15),.016,p.hair,strand);
+        }
+        m.gem(h,v(0,.142,.231),.023,.041,.009,metal);
+        m.gem(h,v(0,.142,.242),.013,.027,.006,iris);
     }
     static void sovereignAura(Mesh m,Matrix4f h,Palette p,Pose q,Frame f){
         // Three-dimensional sacred geometry and elemental material,
@@ -663,7 +1255,7 @@ final class OlympianMiniBossModel {
                 m.shaft(h,A.add(0,0,.027),B.add(0,0,.027),.008,.008,p.mid.alpha(.76),6);
             }
             for(int j=0;j<3;j++){
-                double a=j*TAU/3+flow*.42;Vec3 c=v(.47*Math.cos(a),.068+.48*Math.sin(a),-.27+.07*Math.sin(a*2));
+                double a=j*TAU/3+flow*.42;Vec3 c=v(.54*Math.cos(a),.145+.40*Math.sin(a),-.44+.03*Math.sin(a*2));
                 Matrix4f stone=rt(h,c.x,c.y,c.z,flow*.2,a,.32);
                 m.gem(stone,v(0,0,0),.036,.080,.034,p.armor);
                 m.gem(stone,v(0,0,.035),.014,.039,.010,soul);
@@ -676,14 +1268,19 @@ final class OlympianMiniBossModel {
     }
     static void mantle(Mesh m,Matrix4f chest,Palette p,Pose q,Frame f){
         boolean king=f.kind()==Kind.ZEUS,sea=f.kind()==Kind.POSEIDON;
-        int spans=m.detail?12:7;
+        int spans=m.detail?20:7;
         if(king){
+            if(m.detail&&!m.glow){
+                Vec3[][] pts=new Vec3[13][spans+1];Paint[][] paints=new Paint[13][spans+1];
+                for(int j=0;j<=12;j++)for(int i=0;i<=spans;i++){pts[j][i]=kingFold(i/(double)spans,j/12.,q,f);paints[j][i]=new Paint(PURPLE,0xffffff);}
+                m.curvedGrid(chest,pts,paints,true);
+            }
             // Ivory mantle drapes from LEFT shoulder only. No generic cape.
             for(int j=0;j<spans;j++){double a=j/(double)spans,b=(j+1.)/spans;
                 for(int row=0;row<6;row++){double y=row/6.,Y=(row+1.)/6.;
                     Vec3 A=kingFold(a,y,q,f),B=kingFold(b,y,q,f),C=kingFold(b,Y,q,f),D=kingFold(a,Y,q,f);
-                    m.quad(chest,A,B,C,D,p.armor,true);
-                    m.quad(chest,D.add(0,0,.020),C.add(0,0,.020),B.add(0,0,.020),A.add(0,0,.020),p.cloth,true);
+                    if(!m.detail)m.quadUV(chest,A,B,C,D,new Paint(PURPLE,0xffffff),true,a,y,b,Y);
+                    m.quadUV(chest,D.add(0,0,.020),C.add(0,0,.020),B.add(0,0,.020),A.add(0,0,.020),p.cloth.tile(CLOTH),true,a,Y,b,y);
                     if(row==5)m.shaft(chest,D,C,.009,.009,p.gold,6);
                 }
             }
@@ -696,7 +1293,7 @@ final class OlympianMiniBossModel {
                 for(int row=0;row<5;row++){
                     double y=row/5.,Y=(row+1.)/5.,x=j/4.,X=(j+1.)/4.;
                     Vec3 A=seaFin(side,x,y,q,f),B=seaFin(side,X,y,q,f),C=seaFin(side,X,Y,q,f),D=seaFin(side,x,Y,q,f);
-                    m.quad(chest,A,B,C,D,j%2==0?p.cloth:p.armor,true);
+                    m.quadUV(chest,A,B,C,D,new Paint(PURPLE,0xffffff),true,x,y,X,Y);
                     if(j==0||j==3)m.shaft(chest,j==0?A:B,j==0?D:C,.009,.005,p.trim,6);
                 }
             }
@@ -705,6 +1302,11 @@ final class OlympianMiniBossModel {
         // Hades only: full floor-length royal drapery folds, high shoulder
         // collar, weighty pleats, open near the front to expose IK legs.
         double width=.77,height=1.88;
+        if(m.detail&&!m.glow){
+            Vec3[][] pts=new Vec3[15][spans+1];Paint[][] paints=new Paint[15][spans+1];
+            for(int j=0;j<=14;j++)for(int i=0;i<=spans;i++){pts[j][i]=clothPoint(2*i/(double)spans-1,j/14.,width,height,q,f);paints[j][i]=new Paint(PURPLE,0xffffff);}
+            m.curvedGrid(chest,pts,paints,true);
+        }
         for(int side:new int[]{-1,1}){
             m.gem(chest,v(side*.34,.58,.258),.057,.065,.035,p.trim);
             m.shaft(chest,v(side*.34,.58,.265),v(side*.46,.63,-.195),.025,.023,p.dark,8);
@@ -713,7 +1315,7 @@ final class OlympianMiniBossModel {
             double x0=(2*k/(double)spans-1),x1=(2*(k+1)/(double)spans-1);
             for(int row=0;row<7;row++){
                 Vec3 A=clothPoint(x0,row/7.,width,height,q,f),B=clothPoint(x1,row/7.,width,height,q,f),C=clothPoint(x1,(row+1)/7.,width,height,q,f),D=clothPoint(x0,(row+1)/7.,width,height,q,f);
-                m.quad(chest,A,B,C,D,k%3==0?p.dark:p.cloth,true);m.quad(chest,D.add(0,0,.035),C.add(0,0,.035),B.add(0,0,.035),A.add(0,0,.035),p.armor,true);
+                if(!m.detail)m.quadUV(chest,A,B,C,D,new Paint(PURPLE,0xffffff),true,(x0+1)/2,row/7.,(x1+1)/2,(row+1)/7.);m.quadUV(chest,D.add(0,0,.035),C.add(0,0,.035),B.add(0,0,.035),A.add(0,0,.035),p.armor.tile(CLOTH),true,(x0+1)/2,(row+1)/7.,(x1+1)/2,row/7.);
                 if(row==6)m.shaft(chest,D,C,.012,.012,p.trim,6);
                 if(k==0||k==spans-1)m.shaft(chest,k==0?A:B,k==0?D:C,.012,.012,p.trim,6);
             }
@@ -721,17 +1323,17 @@ final class OlympianMiniBossModel {
     }
     static Vec3 kingFold(double u,double y,Pose q,Frame f){
         double x=-.53+u*.78-(.14+.025*Math.sin(f.age()*.08))*y,fold=Math.sin(u*PI*7+y*2)*.062*y;
-        return v(x,.70-y*1.49,-.19-.16*Math.abs(u-.5)-.18*y-q.cloth()*y*y*.44+fold);
+        return v(x,.70-y*1.49,-.21-.16*Math.abs(u-.5)-.18*y-.24*y*y-q.cloth()*y*y*.44+fold);
     }
     static Vec3 seaFin(int side,double u,double y,Pose q,Frame f){
         double x=side*(.35+.41*y+u*.32*(.9-.55*y)),d=side<0?1.03:1.43;
         return v(x,.56-y*d+.047*Math.sin(u*PI*2+y*3-f.age()*.13)*y,-.18-.24*y-q.cloth()*y*y*.30-.06*Math.sin(u*PI*4+y*4)*y);
     }
     static Vec3 clothPoint(double x,double y,double width,double length,Pose q,Frame f){
-        double ripple=Math.sin(x*10.5+y*3-f.age()*.13)*.055*y;
+        double ripple=(Math.sin(x*10.5+y*3-f.age()*.13)*.055+.08*f.moveForward()+.065*f.moveSide()*x)*y;
         return v(x*width*(.76+.24*y)+.06*Math.sin(f.age()*.075+y*4)*y,
             .65-y*length,
-            -.25-.12*Math.abs(x)-.11*y-q.cloth()*y*y*.39-ripple);
+            -.28-.12*Math.abs(x)-.11*y-.24*y*y-q.cloth()*y*y*.39-ripple);
     }
 
     /** Shared lit / emissive mesh primitives. Proper winding and normals,
@@ -739,6 +1341,7 @@ final class OlympianMiniBossModel {
      * same joint positions. Transparent effects use double-sided quads. */
     static final class Mesh {
         final PoseStack.Pose stack; final VertexConsumer out; final int light; final Vec3 eye;final boolean detail,glow,hurt,electric,cloud;
+        boolean royal=false;int royalKind=0;
         Mesh(PoseStack.Pose stack,VertexConsumer out,int light,Vec3 eye,boolean detail,boolean glow,boolean hurt){
             this(stack,out,light,eye,detail,glow,hurt,false,false);
         }
@@ -752,19 +1355,69 @@ final class OlympianMiniBossModel {
             if(n.lengthSqr()<.00000001)n=b.subtract(a).cross(d.subtract(a));if(n.lengthSqr()<.00000001)return;n=n.normalize();
             face(a,b,c,d,n,p);if(two)face(d,c,b,a,n.scale(-1),p);
         }
-        void face(Vec3 a,Vec3 b,Vec3 c,Vec3 d,Vec3 n,Paint p){
-            double shade=1;
-            if(!glow){
-                double diff=Math.max(0,n.dot(v(-.41,.65,.64))),rim=Math.max(0,n.dot(v(.51,.05,-.8)));
-                Vec3 view=eye.subtract(a.add(b).add(c).add(d).scale(.25)).normalize(),half=view.add(-.41,.65,.64).normalize();
-                double spec=Math.pow(Math.max(0,n.dot(half)),14);
-                shade=.63+.39*diff+.11*rim+((p.tile<=3)?spec*.47:spec*.13);
+        float atlasU(Paint p,double u){return (float)((p.tile%4+0.046875+Math.clamp(u,0,1)*.890625)/4.);}
+        float atlasV(Paint p,double v){return (float)((p.tile/4+0.046875+Math.clamp(v,0,1)*.890625)/4.);}
+        void putMapped(Vec3 p,Vec3 n,Paint mat,double u,double v){put(p,n,atlasU(mat,u),atlasV(mat,v),shadeColor(p,n,mat));}
+        void quadUV(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,Paint p,boolean two,double u,double v,double U,double V){
+            if(!royal){quad(m,a,b,c,d,p,two);return;}
+            if(electric||cloud||p.glow!=glow||p.alpha<2)return;
+            a=xf(m,a);b=xf(m,b);c=xf(m,c);d=xf(m,d);Vec3 n=b.subtract(a).cross(c.subtract(a));
+            if(n.lengthSqr()<1e-9)n=b.subtract(a).cross(d.subtract(a));if(n.lengthSqr()<1e-9)return;n=n.normalize();
+            putMapped(a,n,p,u,v);putMapped(b,n,p,U,v);putMapped(c,n,p,U,V);putMapped(d,n,p,u,V);
+            if(two){Vec3 q=n.scale(-1);putMapped(d,q,p,u,V);putMapped(c,q,p,U,V);putMapped(b,q,p,U,v);putMapped(a,q,p,u,v);}
+        }
+                Vec3[] chamferRing(double x,double y,double z,double X,double Z,double b){
+            b=Math.min(b,Math.min(X-x,Z-z)*.45);
+            return new Vec3[]{v(x+b,y,Z),v(X-b,y,Z),v(X,y,Z-b),v(X,y,z+b),v(X-b,y,z),v(x+b,y,z),v(x,y,z+b),v(x,y,Z-b)};
+        }
+        void sculpt(Matrix4f m,double x,double y,double z,double X,double Y,double Z,Paint p){
+            if(p.glow!=glow||p.alpha<2||electric||cloud)return;
+            double dx=X-x,dy=Y-y,dz=Z-z;
+            if(dx<.001||dy<.001||dz<.001)return;
+            double b=Math.min(Math.min(dx,dy),dz)*.18;
+            // Actual four height rings and eight corners. Edges are small
+            // chiseled planes around broad voxel surfaces, never smooth tubes.
+            Vec3[][] R={chamferRing(x+b,y,z+b,X-b,Z-b,b*.35),chamferRing(x,y+b,z,X,Z,b),chamferRing(x,Y-b,z,X,Z,b),chamferRing(x+b,Y,z+b,X-b,Z-b,b*.35)};
+            for(int j=0;j<3;j++)for(int i=0;i<8;i++){
+                int k=(i+1)%8;Paint mat=p;
+                // Slight albedo bevel highlight. Geometry and vertex normals create physical relief.
+                if((j==2||i%2==1)&&!glow)mat=mixPaint(p,new Paint(p.tile,0xffffff,p.alpha,p.glow),p.tile<=3?.105:.027);
+                // Treat long broad side faces as full material panels and bevels as narrow cross-section slivers.
+                double u=i%2==0?.06:.012,U=i%2==0?.94:.11,t=j==0?1:j==1?.94:.06,T=j==0?.94:j==1?.06:0;
+                quadUV(m,R[j][i],R[j][k],R[j+1][k],R[j+1][i],mat,false,u,t,U,T);
             }
-            int color=p.alpha<<24| ((int)Math.clamp((p.color>>16&255)*shade*(hurt?1.14:1),0,255)<<16)|
-                        ((int)Math.clamp((p.color>>8&255)*shade*(hurt?.77:1),0,255)<<8)|
-                        (int)Math.clamp((p.color&255)*shade*(hurt?.76:1),0,255);
+            Vec3 lo=v((x+X)*.5,y,(z+Z)*.5),hi=v((x+X)*.5,Y,(z+Z)*.5);
+            for(int i=0;i<8;i++){int k=(i+1)%8;tri(m,lo,R[0][k],R[0][i],p);tri(m,hi,R[3][i],R[3][k],p);}
+        }
+        void box(Matrix4f m,double x,double y,double z,double X,double Y,double Z,Paint p){
+            if(p.glow!=glow||p.alpha<2||electric||cloud)return;
+            Vec3 a=v(x,y,z),b=v(X,y,z),c=v(X,Y,z),d=v(x,Y,z),A=v(x,y,Z),B=v(X,y,Z),C=v(X,Y,Z),D=v(x,Y,Z);
+            quadUV(m,A,B,C,D,p,false,0,1,1,0);quadUV(m,b,a,d,c,p,false,0,1,1,0);
+            quadUV(m,a,A,D,d,p,false,0,1,1,0);quadUV(m,B,b,c,C,p,false,0,1,1,0);
+            quadUV(m,D,C,c,d,p,false,0,0,1,1);quadUV(m,a,b,B,A,p,false,0,0,1,1);
+        }
+        void face(Vec3 a,Vec3 b,Vec3 c,Vec3 d,Vec3 n,Paint p){
+            int color=shadeColor(a.add(b).add(c).add(d).scale(.25),n,p);
             float u=(p.tile%4*64+3)/256f,U=(p.tile%4*64+60)/256f,w=(p.tile/4*64+3)/256f,W=(p.tile/4*64+60)/256f;
             put(a,n,u,W,color);put(b,n,U,W,color);put(c,n,U,w,color);put(d,n,u,w,color);
+        }
+        int shadeColor(Vec3 point,Vec3 n,Paint p){
+            double shade=1,reflection=0,shadow=0;
+            if(!glow){
+                double diff=Math.max(0,n.dot(v(-.41,.65,.64))),rim=Math.max(0,n.dot(v(.51,.05,-.8)));
+                Vec3 view=eye.subtract(point).normalize(),half=view.add(-.41,.65,.64).normalize();
+                double spec=Math.pow(Math.max(0,n.dot(half)),p.tile<=3?24:p.tile==5?18:15);
+                shade=.64+.37*diff+.12*rim+(p.tile<=3?spec*.52:p.tile==4?spec*.11:spec*.16);
+                if(royal){shade=.54+.46*diff+.17*rim+(p.tile<=3?spec*.54:p.tile==4?spec*.12:spec*.18);shadow=(1-diff)*.065;reflection=p.tile<=3?Math.pow(Math.max(0,n.dot(half)),26)*.22:0;}
+            }
+            double red=(p.color>>16&255)*shade,green=(p.color>>8&255)*shade,blue=(p.color&255)*shade;
+            if(royal&&!glow){
+                if(royalKind==0){red*=1+shadow;blue*=1-shadow*.70;}
+                else if(royalKind==1){red*=1-shadow;green*=1+shadow*.45;blue*=1+shadow;}
+                else {red*=1+shadow*.3;green*=1-shadow*.55;blue*=1+shadow;}
+                red+=(255-red)*reflection;green+=(248-green)*reflection;blue+=(231-blue)*reflection;
+            }
+            return p.alpha<<24| ((int)Math.clamp(red*(hurt?1.14:1),0,255)<<16)|((int)Math.clamp(green*(hurt?.77:1),0,255)<<8)|(int)Math.clamp(blue*(hurt?.76:1),0,255);
         }
         void put(Vec3 a,Vec3 n,float u,float v,int color){
             out.addVertex(stack,(float)a.x,(float)a.y,(float)a.z).setColor(color).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY)
@@ -793,17 +1446,93 @@ final class OlympianMiniBossModel {
             Vec3 unit=b.subtract(a).normalize();if(unit.lengthSqr()<.00001)return;
             Vec3 right=unit.cross(Math.abs(unit.y)>.9?v(1,0,0):v(0,1,0)).normalize(),up=unit.cross(right);
             for(int i=0;i<sides;i++){double t=i*TAU/sides,u=(i+1)*TAU/sides;Vec3 x=right.scale(Math.cos(t)).add(up.scale(Math.sin(t))),y=right.scale(Math.cos(u)).add(up.scale(Math.sin(u)));
-                quad(m,a.add(x.scale(r)),a.add(y.scale(r)),b.add(y.scale(s)),b.add(x.scale(s)),p,false);
+                if(royal&&!glow)quadUV(m,a.add(x.scale(r)),a.add(y.scale(r)),b.add(y.scale(s)),b.add(x.scale(s)),p,false,i/(double)sides,0,(i+1)/(double)sides,1);
+                else quad(m,a.add(x.scale(r)),a.add(y.scale(r)),b.add(y.scale(s)),b.add(x.scale(s)),p,false);
                 if(!glow){tri(m,a,a.add(y.scale(r)),a.add(x.scale(r)),p);tri(m,b,b.add(x.scale(s)),b.add(y.scale(s)),p);}
             }
         }
         void line(Matrix4f m,Vec3[] path,double r,Paint p){for(int i=1;i<path.length;i++)shaft(m,path[i-1],path[i],r,r,p,6);}
         void loft(Matrix4f m,Paint p,int sides,double[][] sec){
-            if(electric||cloud||p.glow!=glow||p.alpha<2)return;sides=detail?sides:Math.max(6,Math.min(9,sides));
+            if(electric||cloud||p.glow!=glow||p.alpha<2)return;
+            if(royal&&!glow&&p.tile==SKIN){
+                // One to three joined rectangular anatomical volumes, attached to the same joint.
+                int span=Math.max(1,(sec.length-1+2)/3);
+                for(int i=0;i<sec.length-1;i+=span){
+                    int j=Math.min(sec.length-1,i+span);double lo=Math.min(sec[i][0],sec[j][0]),hi=Math.max(sec[i][0],sec[j][0]);
+                    double rx=0,rz=0,center=0;for(int z=i;z<=j;z++){rx=Math.max(rx,sec[z][1]);rz=Math.max(rz,sec[z][2]);center+=sec[z][3];}center/=(j-i+1);
+                    rx*=.88;rz*=.88;sculpt(m,-rx,lo-.008,center-rz,rx,hi+.008,center+rz,p);
+                }return;
+            }
+            if(royal&&!glow&&(p.tile==FACE||p.tile==HAIR)){voxelLoft(m,p,sec,p.tile==FACE?16:12);return;}
+            sides=detail?sides:Math.max(6,Math.min(9,sides));
             for(int i=0;i<sides;i++){
                 double a=(i+.5)*TAU/sides,b=(i+1.5)*TAU/sides;
-                for(int j=1;j<sec.length;j++)quad(m,ring(sec[j-1],a),ring(sec[j],a),ring(sec[j],b),ring(sec[j-1],b),p,false);
+                for(int j=1;j<sec.length;j++){
+                    if(!glow&&(royal||detail&&sides>=12)) smoothLoft(m,sec,j,a,b,p,i/(double)sides,(i+1)/(double)sides);
+                    else quad(m,ring(sec[j-1],a),ring(sec[j],a),ring(sec[j],b),ring(sec[j-1],b),p,false);
+                }
                 if(!glow){double[] lo=sec[0],hi=sec[sec.length-1];tri(m,v(0,lo[0],lo[3]),ring(lo,a),ring(lo,b),p);tri(m,v(0,hi[0],hi[3]),ring(hi,b),ring(hi,a),p);}
+            }
+        }
+        Vec3 blockRing(double[] row,double t,Paint p){
+            double exp=p.tile==FACE?.40:p.tile==HAIR?.45:.46;
+            double shrink=p.tile==SKIN?.95:1;
+            return v(bevel(Math.cos(t),exp)*row[1]*shrink,row[0],row[3]+bevel(Math.sin(t),exp)*row[2]*shrink);
+        }
+        void voxelLoft(Matrix4f m,Paint p,double[][] sec,int sides){
+            double lo=sec[0][0],hi=sec[sec.length-1][0],height=Math.max(.000001,Math.abs(hi-lo));
+            for(int i=0;i<sides;i++){
+                double a=(i+.5)*TAU/sides,b=(i+1.5)*TAU/sides,u=i/(double)sides,U=(i+1)/(double)sides;
+                for(int j=1;j<sec.length;j++){
+                    Vec3 A=blockRing(sec[j-1],a,p),B=blockRing(sec[j],a,p),C=blockRing(sec[j],b,p),D=blockRing(sec[j-1],b,p);
+                    // exact cylindrical unwrap across all facets, flat gemstone-like bevel normals.
+                    double t=1-Math.abs(sec[j-1][0]-lo)/height,T=1-Math.abs(sec[j][0]-lo)/height;
+                    A=xf(m,A);B=xf(m,B);C=xf(m,C);D=xf(m,D);Vec3 n=B.subtract(A).cross(C.subtract(A));if(n.lengthSqr()<1e-10)continue;n=n.normalize();
+                    putMapped(A,n,p,u,t);putMapped(B,n,p,u,T);putMapped(C,n,p,U,T);putMapped(D,n,p,U,t);
+                }
+                double[] low=sec[0],high=sec[sec.length-1];tri(m,v(0,low[0],low[3]),blockRing(low,a,p),blockRing(low,b,p),p);tri(m,v(0,high[0],high[3]),blockRing(high,b,p),blockRing(high,a,p),p);
+            }
+        }
+        void curvedGrid(Matrix4f m,Vec3[][] pts,Paint[][] paints,boolean two){curvedGrid(m,pts,paints,two,-1,-1);}
+        void curvedGrid(Matrix4f m,Vec3[][] pts,Paint[][] paints,boolean two,int skipRow,int skipCol){
+            if(electric||cloud||glow)return;
+            int rows=pts.length,cols=pts[0].length;
+            Vec3[][] q=new Vec3[rows][cols],norm=new Vec3[rows][cols];
+            for(int i=0;i<rows;i++)for(int j=0;j<cols;j++)q[i][j]=xf(m,pts[i][j]);
+            for(int i=0;i<rows;i++)for(int j=0;j<cols;j++){
+                Vec3 along=q[Math.min(i+1,rows-1)][j].subtract(q[Math.max(i-1,0)][j]);
+                Vec3 across=q[i][Math.min(j+1,cols-1)].subtract(q[i][Math.max(j-1,0)]);
+                Vec3 n=along.cross(across);norm[i][j]=n.lengthSqr()<1e-12?v(0,0,1):n.normalize();
+            }
+            for(int i=0;i<rows-1;i++)for(int j=0;j<cols-1;j++){
+                if(i==skipRow&&j==skipCol)continue;
+                int[] I={i,i+1,i+1,i},J={j,j,j+1,j+1};
+                Vec3 a=q[i][j],b=q[i+1][j],c=q[i+1][j+1];if(b.subtract(a).cross(c.subtract(a)).lengthSqr()<1e-12)continue;
+                for(int side=0;side<(two?2:1);side++)for(int k=0;k<4;k++){
+                    int z=side==0?k:3-k,ri=I[z],cj=J[z];Paint p=paints[ri][cj];Vec3 pos=q[ri][cj],n=norm[ri][cj].scale(side==0?1:-1);
+                    float u=(p.tile%4*64+3)/256f+(float)(cj/(double)(cols-1)*57/256),v=(p.tile/4*64+3)/256f+(float)(ri/(double)(rows-1)*57/256);
+                    put(pos,n,u,v,shadeColor(pos,n,p));
+                }
+            }
+        }
+        Vec3 loftNormal(Matrix4f m,double[][] sec,int j,double a,Vec3 fallback){
+            double[] row=sec[j],lo=sec[Math.max(0,j-1)],hi=sec[Math.min(sec.length-1,j+1)];
+            Vec3 tangent=v(-Math.sin(a)*row[1],0,Math.cos(a)*row[2]);
+            Vec3 along=ring(hi,a).subtract(ring(lo,a));
+            Vec3 n=along.cross(tangent); if(n.lengthSqr()<1e-10)return fallback;
+            Vector3f q=m.transformDirection(new Vector3f((float)n.x,(float)n.y,(float)n.z));
+            n=v(q.x,q.y,q.z).normalize();return n.dot(fallback)<0?n.scale(-1):n;
+        }
+        void smoothLoft(Matrix4f m,double[][] sec,int j,double a,double b,Paint p,double u0,double u1){
+            Vec3 A=xf(m,ring(sec[j-1],a)),B=xf(m,ring(sec[j],a)),C=xf(m,ring(sec[j],b)),D=xf(m,ring(sec[j-1],b));
+            Vec3 flat=B.subtract(A).cross(C.subtract(A));if(flat.lengthSqr()<1e-9)return;flat=flat.normalize();
+            Vec3 na=loftNormal(m,sec,j-1,a,flat),nb=loftNormal(m,sec,j,a,flat),nc=loftNormal(m,sec,j,b,flat),nd=loftNormal(m,sec,j-1,b,flat);
+            if(royal){
+                double length=Math.max(.000001,Math.abs(sec[sec.length-1][0]-sec[0][0])),v0=1-Math.abs(sec[j-1][0]-sec[0][0])/length,v1=1-Math.abs(sec[j][0]-sec[0][0])/length;
+                putMapped(A,na,p,u0,v0);putMapped(B,nb,p,u0,v1);putMapped(C,nc,p,u1,v1);putMapped(D,nd,p,u1,v0);
+            }else{
+                float u=(p.tile%4*64+3)/256f,U=(p.tile%4*64+60)/256f,w=(p.tile/4*64+3)/256f,W=(p.tile/4*64+60)/256f;
+                put(A,na,u,W,shadeColor(A,na,p));put(B,nb,U,W,shadeColor(B,nb,p));put(C,nc,U,w,shadeColor(C,nc,p));put(D,nd,u,w,shadeColor(D,nd,p));
             }
         }
         Vec3 ring(double[] a,double t){return v(Math.cos(t)*a[1],a[0],a[3]+Math.sin(t)*a[2]);}

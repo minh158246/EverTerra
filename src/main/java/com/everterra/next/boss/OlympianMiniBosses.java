@@ -34,12 +34,22 @@ public final class OlympianMiniBosses {
     public static void register(){
         ZEUS=type(OlympianMiniBossEntity.Kind.ZEUS); POSEIDON=type(OlympianMiniBossEntity.Kind.POSEIDON); HADES=type(OlympianMiniBossEntity.Kind.HADES);
         for(var k:OlympianMiniBossEntity.Kind.values()){
-            for(int i=0;i<5;i++)for(String s:List.of("charge","impact"))registerCue(k,i+"."+s);
-            for(String s:List.of("awaken","phase","death"))registerCue(k,s);
+            for(int i=0;i<5;i++)for(String s:List.of("charge","release","impact","after"))registerCue(k,i+"."+s);
+            for(String s:List.of("awaken","phase","death","move.depart","move.arrive","move.surge","move.land","move.chain"))registerCue(k,s);
+            if(k==OlympianMiniBossEntity.Kind.HADES)
+                for(String s:List.of("1.tighten","4.implosion","4.final"))registerCue(k,s);
         }
     }
     private static String cueName(OlympianMiniBossEntity.Kind k,String suffix){return "boss."+k.name().toLowerCase(Locale.ROOT)+"."+suffix;}
-    private static void registerCue(OlympianMiniBossEntity.Kind k,String suffix){String name=cueName(k,suffix);var id=id(name);CUES.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,id,SoundEvent.createFixedRangeEvent(id,suffix.endsWith("impact")||suffix.equals("death")?72:60)));}
+    private static void registerCue(OlympianMiniBossEntity.Kind k,String suffix){String name=cueName(k,suffix);var id=id(name);CUES.put(name,Registry.register(BuiltInRegistries.SOUND_EVENT,id,SoundEvent.createFixedRangeEvent(id,soundRange(suffix))));}
+    private static float soundRange(String suffix){
+        if(suffix.endsWith("impact")||suffix.equals("death")||suffix.equals("4.final"))return 72;
+        if(suffix.endsWith("release")||suffix.endsWith("tighten")||suffix.endsWith("implosion")||suffix.equals("awaken")||suffix.equals("phase"))return 64;
+        if(suffix.endsWith("after"))return 45;
+        if(suffix.equals("move.land"))return 56;
+        if(suffix.startsWith("move."))return 48;
+        return 60;
+    }
     static SoundEvent cue(OlympianMiniBossEntity.Kind k,String suffix){return CUES.get(cueName(k,suffix));}
     public static EntityType<OlympianMiniBossEntity> typeOf(OlympianMiniBossEntity.Kind k){return switch(k){case ZEUS->ZEUS;case POSEIDON->POSEIDON;case HADES->HADES;};}
 }

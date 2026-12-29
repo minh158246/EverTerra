@@ -1,3 +1,11 @@
+# Preview131 verified checkpoint
+
+P129 combat baseline, P130 sound-only, P131 client-only polish. All four modules native-tested together, full boss-server and sound assets unchanged from P130. 15/15 natural boss skills, 337 matching audio receipts, integrated 20,287-sample animation audit. Preserve P129/P130 and public Preview119 rollback. Public release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.131. See tools/worldgen/OLYMPIAN_COMBAT_PREVIEW131.md.
+
+# Preview120 local checkpoint
+
+All three Olympus mini-bosses combat overhaul: no model redesign and exactly one phase; final integrated C native PASS. Local `playable/Preview120-modular`, `playable/Preview120-Modular.zip`, the exact monolith, and final gameplay video in `playable/Preview120-media`. Source and release verified locally; public GitHub publication is pending user approval. Preserve public Preview119 rollback. See tools/worldgen/OLYMPIAN_COMBAT_PREVIEW120.md.
+
 # Preview119 checkpoint
 
 Artemis ammo-free native bow and all skills, valid passive mob homing, X swept hitbox fix, real R falling arrow steering, strength buff. Dedicated actual Survival and native user-input smoke PASS, Sodium + Better Combat + PAL + Trinkets. Exact final 855 class entries match tested JAR, 24 mini-boss classes match Preview118. Release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.119. See tools/worldgen/ARTEMIS_AMMO_FREE_PREVIEW119.md. Keep Preview118 rollback.

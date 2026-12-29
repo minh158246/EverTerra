@@ -2,7 +2,15 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest playable preview: 119 - Artemis Conjured Moonlight
+## Latest downloadable preview: 131 – Olympian Combat & Layered Sound
+
+[Download Preview131 (four matching modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.131). Minecraft 26.3 / Fabric / Java 25. Install all four matching JARs; never mix versions or install the monolith alongside Core.
+
+- P129 combat is the stable baseline. P130 refines 63 positional sound effects in mono 48 kHz without changing any game logic. P131 is client-only visual/animation polish for Zeus, Poseidon and Hades, with all server gameplay and verified P128 water physics preserved.
+- Three native 78–79-second Survival fights, 15/15 natural skills, 337/337 client audio cues matched, 20,287 integrated animation checks. [Native verification and changes](tools/worldgen/OLYMPIAN_COMBAT_PREVIEW131.md).
+- Previous public release: [Preview119](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.119).
+
+## Previous public preview: 119 - Artemis Conjured Moonlight
 
 [Download Preview119 (four modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.119). Minecraft 26.3 / Fabric / Java 25. Install all four matching modules; never mix versions or use the monolith alongside Core. [Preview118 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.118).
 

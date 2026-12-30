@@ -24,11 +24,11 @@ public final class HeightNativeTest implements FabricClientGameTest {
    var storage=LevelStorageSource.createDefault(fixture);
    boolean blocked=false;
    try(var access=storage.createAccess("old")){throw new AssertionError("old world accepted");}
-   catch(IllegalStateException e){blocked=e.getMessage().contains("Refusing existing unmarked");}
+   catch(java.io.IOException e){blocked=e.getMessage().contains("Refusing existing unmarked");}
    ck(blocked && Files.readString(old.resolve("level.dat")).equals("do-not-modify") && !Files.exists(old.resolve("everterra-height14400.world")),"old save not untouched");
    var opposite=fixture.resolve("opposite"); Files.createDirectories(opposite);
    Files.writeString(opposite.resolve("everterra-height14400.world"),c9?"EverTerra-HeightEngine-v1:24/16/24;section-int;X/Z=8000000":"EverTerra-C9-P144:24/16/24;section-int;X/Z=8000000");
-   blocked=false;try(var access=storage.createAccess("opposite")){throw new AssertionError("wrong mode accepted");}catch(IllegalStateException e){blocked=e.getMessage().contains("Wrong Height Engine save format");}
+   blocked=false;try(var access=storage.createAccess("opposite")){throw new AssertionError("wrong mode accepted");}catch(java.io.IOException e){blocked=e.getMessage().contains("Wrong Height Engine save format");}
    ck(blocked,"mixed mode save not blocked");
    System.out.println("HEIGHT ENGINE GUARD PASS old and opposite mode");
   }catch(Exception e){throw new RuntimeException(e);}

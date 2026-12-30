@@ -21,11 +21,12 @@ def javac(dest,cp,files):
 launch=json.loads((root/'build/alpha-client-launch.json').read_text(encoding='utf-8-sig'))
 deps=';'.join(s for s in launch['classpath'].split(';') if not s.startswith((str(root/'build/classes'),str(root/'build/resources'))))
 engine_src=src.parent
-names='HeightPlugin HeightPreLaunch SaveGuardMixin WorldBorderMixin BlockPosMarker ChunkDataMarker LevelMarker NetworkMarker LanGuardMixin'.split()
-javac(classes,deps,[*(engine_src/(n+'.java') for n in names),src/'HeightProfileGuard.java',src/'ConnectGuardMixin.java'])
-engine=mods/'everterra-height-engine-1.0.0-mc26.3.jar'
+names='HeightPlugin HeightPreLaunch WorldBorderMixin BlockPosMarker ChunkDataMarker LevelMarker NetworkMarker LanGuardMixin'.split()
+javac(classes,deps,[*(engine_src/(n+'.java') for n in names),src/'HeightProfileGuard.java',src/'ConnectGuardMixin.java',src/'SaveGuardMixin.java',src/'CreateWorldGuardMixin.java',src/'OpenWorldGuardMixin.java'])
+engine=mods/'everterra-height-engine-1.0.0+storagefix.2-mc26.3.jar'
 mix=json.loads((engine_src/'height14400.mixins.json').read_text())
-meta=dict(schemaVersion=1,id='everterra_height14400',name='EverTerra Height Engine',version='1.0.0',environment='*',mixins=['height14400.mixins.json'],depends={'fabricloader':'>=0.20.1','minecraft':'26.3','java':'>=25'},entrypoints={'preLaunch':['com.everterra.height14400.HeightPreLaunch']})
+mix['client']+=['CreateWorldGuardMixin','OpenWorldGuardMixin']
+meta=dict(schemaVersion=1,id='everterra_height14400',name='EverTerra Height Engine',version='1.0.0+storagefix.2',environment='*',mixins=['height14400.mixins.json'],depends={'fabricloader':'>=0.20.1','minecraft':'26.3','java':'>=25'},entrypoints={'preLaunch':['com.everterra.height14400.HeightPreLaunch']})
 common=next(Path(p) for p in deps.split(';') if 'minecraft-common-' in Path(p).name and p.endswith('.jar'))
 with zipfile.ZipFile(common) as mc:
     dimension=json.loads(mc.read('data/minecraft/dimension_type/overworld.json'))

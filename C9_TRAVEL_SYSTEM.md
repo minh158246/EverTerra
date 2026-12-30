@@ -3,7 +3,7 @@
 ## Khởi động an toàn
 
 1. Dùng một thư mục game trống dành riêng cho Cửu Thiên. Cài Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1 và Fabric API 0.166.0+26.3.
-2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.18 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
+2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.20 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0+storagefix.2. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
 3. Chọn preset **Nine Heavens**, world mới, ban đầu đặt tầm nhìn 2 chunk. Height Engine tự tạo tệp nhận diện cho thư mục mới. Client không cần thêm cờ chiều cao hoặc chép tệp nhận diện. Máy chủ riêng cần `-Deverterra.c9.dedicated=true` và `level-type=everterra_next:nine_heavens`.
 4. Giữ save chơi chính ở profile riêng. Dùng lại đúng bộ mod khi mở world thử. Nếu có cảnh báo sai định dạng, giữ nguyên tệp nhận diện. Không sửa marker để mở ép. Đường và nhà mới được sinh ở chunk mới, chỗ tiếp giáp chunk cũ có thể không liền mạch.
 
@@ -52,6 +52,32 @@ Vào đường xuyên rễ tới Heart. Đứng trong vòng 7 block quanh trục
 
 Máy chủ kiểm tra sàn, hai ô không khí, va chạm, biên thế giới và vị trí của người chơi khác. Đi khỏi đài khi đang chờ sẽ hủy chuyến. Nếu điểm đến bị chặn, nhân vật ở lại. Trạng thái quyền mở tầng, mảnh, điện đã dùng và điểm đến cuối lưu theo UUID. Chuyến đang đếm giờ được hủy khi thoát. Khi cứu hộ, máy chủ thử trạm gần nhất đã ghi rồi thử sảnh mặt đất. Hành khách phải xuống trước khi đi. Chỉ thử trong world riêng.
 
-## P144.18: công trình trên mặt đất và khu chuyên biệt trên cành
+## Công trình và vật liệu trong P144.20
 
-Dùng `/c9 vista 2` cho chợ Midgard, `/c9 vista 5` cho hải đăng Penglai. Có thể thêm số thứ tự, ví dụ `/c9 vista 2 4`. Lệnh yêu cầu Creative/Spectator có quyền. Seed 42 bán kính 736 có 411 vị trí cũ và 62 điểm mới. C9 tích hợp 30 block riêng, không cần resourcepack. Giữ nguyên Nether và End portal theo yêu cầu hiện tại.
+Dùng `/c9 vista 2` cho chợ Midgard, `/c9 vista 5` cho hải đăng Bồng Lai. Số cuối chọn điểm từ 1 trở đi, ví dụ `/c9 vista 2 4`. Lệnh yêu cầu Creative/Spectator có quyền. Seed 42 bán kính 736 có 411 vị trí công trình trên đảo và 62 điểm đất khô. Mở Atlas-Seed42.html sau khi giải nén để xem tọa độ và ảnh. Cổng Nether và End giữ nguyên.
+
+Mỗi vùng có 6 block trong nhóm Building Blocks của Creative. Đất, đá vân, gạch, phù điêu, đá trời và đèn dùng ID riêng. Gõ `/give @s everterra_c9:lagoon_lantern` để thử đèn ngọc trai. Gõ `/give @s everterra_c9:meadow_lantern` để so với đèn hội. Bộ này có 60 ID, gồm 40 ID cũ và 20 ID mới. Đèn và phù điêu có mô hình riêng. Phù điêu giữ va chạm nguyên khối để sàn đi lại được.
+
+|Mã|Vùng|Dấu hiệu ở điểm mặt đất|
+|---|---|---|
+|0|Rễ Nether|Lò cao, song sắt và máng than|
+|1|Âm Phủ|Hốc mộ, bia vỡ và sườn xương|
+|2|Midgard|Chợ mở, tám sạp, đài phun nước và nhà hội có đồng hồ|
+|3|Thái Hư|Vòng nứt và cụm tinh thể nhô lệch|
+|4|Côn Luân|Tháp cao, cổng gỗ và diềm tuyết|
+|5|Bồng Lai|Hải đăng sọc sáng, sàn gỗ và cọc buộc thuyền|
+|6|Olympus|Sân cột đá, bậc thềm và ghế đá hai bên|
+|7|Sơn Hải|Lều, khung phơi và bàn sơ chế|
+|8|Linh Lâm|Giàn hoa anh đào, ghế đá rêu|
+|9|Tán Yggdrasil|Vòng thiên văn và bàn quan sát hình cung|
+
+### Đi chợ Midgard
+
+Ở seed 42, thử lần lượt `/c9 vista 2` (49×49), `/c9 vista 2 2` (39×39) và `/c9 vista 2 3` (43×43). Từ cổng đi ngang hai quầy đầu, vòng qua bồn nước rồi vào nhà hội. Thử đi theo lối bên hông tới xe chở hàng và lò rèn. Khi luật sinh mob đang bật, các quầy gần người chơi nhận tối đa bốn dân làng có nghề, mỗi vị trí chỉ sinh một lần. Dùng Creative để tương tác với dân làng. Khu trên cành vẫn có phiên bản chợ nhỏ riêng.
+
+## Mở rộng ngang (Frontier tích hợp trong C9)
+
+- Sáu JAR EverTerra như cũ; không cài JAR Frontier riêng. Tạo **world mới** từ preset Nine Heavens để bật mở rộng. World cũ không tự chuyển đổi, tránh đường giáp chunk và thay đổi công trình đã xây.
+- 9 tầng 1–9 có địa hình bên ngoài bán kính trung tâm 736 block. Nether Root không mở rộng. Tầm X/Z tuân theo giới hạn Height Engine (khoảng ±8 triệu block). Chỉ tạo từng tầng ở các chunk đã nạp gần người chơi, tối đa một cột mỗi tick. Dữ liệu tạo sẵn được lưu theo chunk; mở lại không sinh đè.
+- Cơ chế khóa tầng, Yggdrasil, vật liệu, công trình và boss ở vùng trung tâm giữ nguyên. Không bỏ khóa an toàn chunk. Các vùng xa hiện là đảo/địa hình theo phong cách từng tầng cùng cây cối đơn giản; không phải bản sao đầy đủ hang động, quặng và công trình của Minecraft gốc. Không dùng bản cũ để mở lại world đã bật Frontier.
+- Để test, dùng Creative hoặc Spectator ở world mới, chọn tầng 2 và bay ra ngoài vùng trung tâm. Chờ địa hình mới hiện rõ trước khi hạ cánh. Với Iris Xe nên bắt đầu ở 2–4 chunk. FPS phụ thuộc cấu hình và lượng chunk mới; chưa hứa không lag.

@@ -32,6 +32,7 @@ public final class C9FieldSites {
                 double best=-1;
                 for(int k=0;k<(id==0?6800:2400);k++){
                     if(k>=420&&chosen!=null)break;
+                    int r=id==2?(k>=1600?19:n%3==0?24:n%3==1?19:21):8;
                     int x=rng.nextInt(-outer,outer),z=rng.nextInt(-outer,outer);
                     double d=Math.hypot(x,z);
                     if(d<inner||d>outer||id==0&&d>370&&d<615)continue;
@@ -41,22 +42,30 @@ public final class C9FieldSites {
                     double score=list.isEmpty()?d:2*outer;
                     for(var s:list)score=Math.min(score,Math.hypot(x-s.x(),z-s.z()));
                     if(score<74)continue;
+                    if(id==2){
+                        boolean overlaps=false;
+                        for(var s:list)if(Math.max(Math.abs(s.x()-x),Math.abs(s.z()-z))<=s.apron()+r+20){
+                            overlaps=true;break;
+                        }
+                        if(overlaps)continue;
+                    }
                     double gap=128;
                     for(var s:prior)gap=Math.min(gap,Math.max(Math.abs(s.x()-x),Math.abs(s.z()-z))-s.apron());
-                    if(gap<23)continue;
+                    if(gap<Math.max(23,r+6))continue;
                     score+=gap*.45;
                     if(score<=best)continue;
                     int h=C9Land.elevation(seed,radius,id,x,z);
                     if(h==C9Land.VOID||h>76||((id==0||id==5)&&h<2))continue;
-                    if(!terrain(seed,radius,id,x,z,h))continue;
+                    if(!terrain(seed,radius,id,x,z,h,r))continue;
                     int turn=Math.abs(x)>Math.abs(z)?(x>0?3:1):(z>0?0:2);
-                    chosen=new C9Sites.Site(id,C9Sites.Scale.MEDIUM,8,x,z,h,turn,n%3);
+                    chosen=new C9Sites.Site(id,id==2?C9Sites.Scale.LARGE:C9Sites.Scale.MEDIUM,r,x,z,h,turn,n%3);
                     best=score;
                 }
                 if(chosen==null)break;
                 list.add(chosen);
-                for(int a=(chosen.x()-13)>>4;a<=(chosen.x()+13)>>4;a++)
-                    for(int b=(chosen.z()-13)>>4;b<=(chosen.z()+13)>>4;b++){
+                int pad=chosen.apron();
+                for(int a=(chosen.x()-pad)>>4;a<=(chosen.x()+pad)>>4;a++)
+                    for(int b=(chosen.z()-pad)>>4;b<=(chosen.z()+pad)>>4;b++){
                         int idx=key(id,a,b);
                         if(cells[idx]!=null)throw new IllegalStateException("Field lot overlap");
                         cells[idx]=chosen;
@@ -65,10 +74,10 @@ public final class C9FieldSites {
             realms.add(List.copyOf(list));
         }
     }
-    private static boolean terrain(long seed,int radius,int id,int x,int z,int height){
-        for(int i=-8;i<=8;i++)for(int j=-8;j<=8;j++){
+    private static boolean terrain(long seed,int radius,int id,int x,int z,int height,int r){
+        for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++){
             int h=C9Land.elevation(seed,radius,id,x+i,z+j);
-            if(h==C9Land.VOID||Math.abs(h-height)>(id==4||id==7?9:5)||((id==0||id==5)&&h<1))return false;
+            if(h==C9Land.VOID||Math.abs(h-height)>(id==4||id==7||id==2?9:5)||((id==0||id==5)&&h<1))return false;
         }
         return true;
     }

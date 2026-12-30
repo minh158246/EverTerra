@@ -15,7 +15,9 @@ public record C9View(int x,int z,int offset,int ground,int transit) implements C
     public Type<C9View> type(){return TYPE;}
     public static void send(C9World w,ServerPlayer p,int transit){
         var tree=w.tree;
-        if(tree.squared(p.getBlockX(),p.getBlockZ())<=4608L*4608&&ServerPlayNetworking.canSend(p,TYPE))
-            ServerPlayNetworking.send(p,new C9View(tree.x(),tree.z(),w.layout.settings.c9_y_origin_offset(),tree.ground(),transit));
+        boolean near=tree.squared(p.getBlockX(),p.getBlockZ())<=4608L*4608;
+        boolean distantRealm=Frontier.enabled(w)&&w.layout.realm(p.getBlockY())>0;
+        if((near||distantRealm)&&ServerPlayNetworking.canSend(p,TYPE))
+            ServerPlayNetworking.send(p,new C9View(tree.x(),tree.z(),w.layout.settings.c9_y_origin_offset(),tree.ground(),near?transit:20));
     }
 }

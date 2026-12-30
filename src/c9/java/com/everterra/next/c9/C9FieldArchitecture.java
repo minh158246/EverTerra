@@ -145,7 +145,7 @@ final class C9FieldArchitecture {
             if(v<1&&a<=1&&h<=5)continue;
             boolean slit=(h==7||h==8||h==12||h==13)&&(a==0||b==0);
             c.at(h,slit?CYAN_STAINED_GLASS:(h==6||h==11||h==15)?DARK_PRISMARINE:
-                (a==b&&a>0)?stone:PRISMARINE_BRICKS);
+                (a==b&&a>0)?stone:h>=7&&h<=10?SMOOTH_QUARTZ:PRISMARINE_BRICKS);
         }
         if(q<=25)c.at(16,DARK_PRISMARINE);
         if(q>=15&&q<=25&&((a+b)&1)==0)c.at(17,PRISMARINE_WALL);

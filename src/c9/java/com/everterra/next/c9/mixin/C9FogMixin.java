@@ -22,7 +22,9 @@ abstract class C9FogMixin {
         if(f==null||f.color==null)return;
         int tint=C9Horizon.skyTint(realm);
         float sr=((tint>>16)&255)/255f,sg=((tint>>8)&255)/255f,sb=(tint&255)/255f;
-        float blend=realm<=1||realm==3?.83f:.32f;
+        float blend=switch(realm){
+            case 0,1,3,9->.73f;case 5,7,8->.42f;case 4,6->.38f;default->.32f;
+        };
         var local=C9Horizon.cycle(level,realm);
         float intensity=local==null?0:local.intensity();
         blend=Math.min(.93f,blend+.13f*intensity);

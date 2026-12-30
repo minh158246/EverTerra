@@ -83,13 +83,13 @@ public final class C9Horizon {
         });
     }
     public static int skyTint(int id){return switch(id){
-        case 0->0x4c1715;case 1->0x351b42;case 2->0xa9cde8;case 3->0x231936;
-        case 4->0x9ebfe2;case 5->0x63b9d0;case 6->0xdfc9a1;case 7->0x769e8e;
-        case 8->0x639d87;case 9->0x253960;default->0xa9bde1;};}
+        case 0->0x792012;case 1->0x0c4350;case 2->0x96c8ed;case 3->0x441964;
+        case 4->0xb1d4ff;case 5->0x30cebf;case 6->0xffdb93;case 7->0xd4763a;
+        case 8->0xf9a8ce;case 9->0x142869;default->0xa9bde1;};}
     public static int realmFor(ClientLevel level,Vec3 camera){
         var p=view;
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return -1;
-        if(Math.hypot(camera.x-p.x(),camera.z-p.z())>4608)return -1;
+        if(Math.hypot(camera.x-p.x(),camera.z-p.z())>4608&&p.transit()!=20)return -1;
         return TreeScale.visibleRealm(camera.y-p.offset());
     }
     public static C9RealmCycle cycle(ClientLevel level,int id){

@@ -19,7 +19,7 @@ public final class SiteAtlas {
             var fields=new C9FieldSites(seed,radius,sites);
             for(int id=0;id<10;id++)for(var p:fields.in(id)){
                 int y=(id==0?-1536:id*1536)+offset+p.y()+1;
-                System.out.printf(Locale.ROOT,"%d,FIELD,%d,%d,%d,%d,%d,17,%d,%d%n",id,p.x(),p.z(),ax+p.x(),y,az+p.z(),p.turn(),p.style());
+                System.out.printf(Locale.ROOT,"%d,FIELD,%d,%d,%d,%d,%d,%d,%d,%d%n",id,p.x(),p.z(),ax+p.x(),y,az+p.z(),p.radius()*2+1,p.turn(),p.style());
             }
         }
     }

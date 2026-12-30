@@ -65,18 +65,31 @@ final class OutpostAudit {
             var entry=point(w,p,0,-7,0);
             C9Audit.fetch(l,entry);
             walk(l,entry);
-            var positions=new java.util.ArrayList<>(java.util.List.of(point(w,p,5,-5,0),entry,point(w,p,4,-6,3)));
-            var materials=new java.util.ArrayList<>(java.util.List.of(C9Materials.GROUND[id],C9Materials.MASONRY[id],C9Materials.SKY[id]));
+            // The new Penglai landing covers v=-5 with oak. Sample its inland edge.
+            int shore=id==5?-4:-5;
+            var positions=new java.util.ArrayList<>(java.util.List.of(point(w,p,5,shore,0),entry));
+            var materials=new java.util.ArrayList<>(java.util.List.of(C9Materials.GROUND[id],C9Materials.MASONRY[id]));
             var sky=point(w,p,4,4,32+Math.floorMod(id*7,15));
             C9Audit.ck(l.getBlockState(sky).isAir(),"stray sky marker "+sky);
-            BlockPos frieze=null;
-            search: for(int u=-7;u<=7;u++)for(int v=-5;v<=7;v++)for(int h=0;h<=29;h++){
-                var at=point(w,p,u,v,h);
-                if(l.getBlockState(at).is(C9Materials.FRIEZE[id])){frieze=at;break search;}
+            for(var detail:java.util.List.of(C9Materials.SKY[id],C9Materials.FRIEZE[id])){
+                BlockPos found=null;
+                search: for(int u=-7;u<=7;u++)for(int v=-5;v<=7;v++)for(int h=0;h<=29;h++){
+                    var at=point(w,p,u,v,h);
+                    if(l.getBlockState(at).is(detail)){found=at;break search;}
+                }
+                C9Audit.ck(found!=null,"missing architectural detail "+detail);
+                positions.add(found);materials.add(detail);
             }
-            C9Audit.ck(frieze!=null,"missing carved frieze "+id);
-            positions.add(frieze);materials.add(C9Materials.FRIEZE[id]);
-            for(int j=0;j<4;j++){
+            positions.add(point(w,p,5,shore,-1));materials.add(C9Materials.STRATA[id]);
+            var loc=C9Approach.light(id);
+            var light=point(w,p,loc.u(),loc.v(),loc.height());
+            positions.add(light);materials.add(C9Materials.LANTERN[id]);
+            var lamp=l.getBlockState(light);
+            C9Audit.ck(lamp.getLightEmission()==14&&!lamp.isCollisionShapeFullBlock(l,light)
+                &&!lamp.getCollisionShape(l,light).isEmpty(),"invalid lantern "+id);
+            C9Audit.ck(!l.getBlockState(light.below()).isAir(),"unsupported light "+id);
+            C9Audit.ck(l.getBlockState(point(w,p,4,-6,4)).is(C9Materials.LANTERN[id])==false,"repeated sample post "+id);
+            for(int j=0;j<materials.size();j++){
                 var pos=positions.get(j);var expected=materials.get(j);var state=l.getBlockState(pos);
                 C9Audit.ck(state.is(expected),"wrong material "+id+" "+pos+" "+state);
                 var drops=net.minecraft.world.level.block.Block.getDrops(state,l,pos,null,null,
@@ -91,7 +104,7 @@ final class OutpostAudit {
             int[][] probes=switch(id){
                 case 0->new int[][]{{1,2,17},{2,2,12},{4,2,5}};
                 case 1->new int[][]{{0,1,13},{4,1,6},{0,1,9}};
-                case 2->new int[][]{{2,-4,5},{6,-4,5},{-4,3,7},{0,7,9}};
+                case 2->new int[][]{{0,0,4},{8,5-p.radius(),6},{0,p.radius()-6,17},{8,3-p.radius(),5}};
                 case 3->new int[][]{{0,1,13},{5,1,7},{0,1,7}};
                 case 4->new int[][]{{0,1,24},{3,4,15},{2,1,19}};
                 case 5->new int[][]{{0,1,28},{0,1,19},{3,1,20},{4,1,16}};
@@ -104,8 +117,23 @@ final class OutpostAudit {
                 var at=point(w,p,q[0],q[1],q[2]);
                 C9Audit.ck(!l.getBlockState(at).isAir(),"missing landmark detail "+id+" "+at);
             }
+            if(id==2){
+                int n=p.radius()-5;
+                for(int u:new int[]{-8,8})l.getChunkAt(point(w,p,u,-n,1));
+                for(int u:new int[]{-n,n})l.getChunkAt(point(w,p,u,0,1));
+                for(int v=-p.radius();v<=-4;v++)for(int u=-3;u<=3;u++)walk(l,point(w,p,u,v,0));
+                int made=C9Market.populate(l,w,p);
+                C9Audit.ck(made==(reload?0:4)&&C9Market.populate(l,w,p)==0,"vendor spawn count "+made);
+                if(!reload){
+                    var box=new net.minecraft.world.phys.AABB(point(w,p,0,0,0)).inflate(29,6,29);
+                    var vendors=l.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,box);
+                    C9Audit.ck(vendors.stream().allMatch(t->!t.getOffers().isEmpty()&&t.getVillagerXp()>0),"visible vendor missing trades");
+                    System.out.println("C9 MARKET native added="+made+" visible="+vendors.size()+"; saved NBT and active client audited separately");
+                }
+                System.out.println("C9 MARKET PASS diameter="+(2*p.radius()+1)+" aisle=7 added="+made+" reload="+reload);
+            }
             System.out.println("C9 FIELD ARCHITECTURE PASS realm="+id+" probes="+probes.length+" reload="+reload);
-            System.out.println("C9 FIELD PASS realm="+id+" ground="+entry+" sky="+sky+" drops=4 reload="+reload);
+            System.out.println("C9 FIELD PASS realm="+id+" ground="+entry+" sky="+sky+" drops="+materials.size()+" reload="+reload);
         }
     }
 }

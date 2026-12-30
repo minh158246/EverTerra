@@ -25,6 +25,8 @@ abstract class C9LightmapMixin {
         if(id<0){c9$auditRealm=-2;return;}
         int level=C9.layout.layer(id).rule().light();
         float value=.015f+.34f*(float)Math.pow(level/15.,2.1);
+        // Preserve the dark cycle while keeping rock faces readable under the upper islands.
+        value=Math.max(value,switch(id){case 0,7->.205f;case 1->.158f;case 3->.175f;default->0f;});
         var local=C9Horizon.cycle(mc.level,id);
         if(local!=null)value*=.94f+.12f*local.daylight()-.05f*local.intensity();
         int tint=C9Horizon.skyTint(id);

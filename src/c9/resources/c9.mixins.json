@@ -8,7 +8,8 @@
     "C9CourtsMixin",
     "C9ProtectionMixin",
     "C9TeleportMixin",
-    "C9PearlMixin", "C9FastSaveMixin", "C9SaveBackpressureMixin"
+    "C9PearlMixin", "C9FastSaveMixin", "C9SaveBackpressureMixin",
+    "C9FrontierDormancy", "C9FrontierDormantBlockEntity"
   ],
   "client": [
     "C9LoginMixin", "C9SkyMixin", "C9FogMixin", "C9SectionMixin", "C9LightmapMixin", "C9WeatherMixin"

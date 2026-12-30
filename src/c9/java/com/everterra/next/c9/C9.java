@@ -57,6 +57,7 @@ public final class C9 implements ModInitializer {
         FRAGMENT=Registry.register(BuiltInRegistries.ITEM,fk,new Item(new Item.Properties().setId(fk)));
         ServerLifecycleEvents.SERVER_STARTED.register(s->C9World.open(s.overworld(),layout));
         ServerLifecycleEvents.SERVER_STOPPED.register(s->{C9Travel.clear();C9World.close(s.overworld());});
+        Frontier.register();
         ServerTickEvents.END_LEVEL_TICK.register(C9Travel::tick);
         C9Vaults.register();
         UseBlockCallback.EVENT.register((player,l,hand,hit)->{

@@ -65,8 +65,10 @@ public final class C9World {
     public static void open(ServerLevel l,NineHeavens layout){
         if(!l.dimension().equals(Level.OVERWORLD)||l.getMinY()!=NineHeavens.MIN||l.getMaxY()!=NineHeavens.MAX||
            !PlanetTerrainDensity.usesOlympus(l.getChunkSource().getGenerator()))return;
+        boolean fresh=C9State.get(l).get("format",0)==0;
         C9World world=new C9World(l,layout);
         ACTIVE.put(l,world);
+        Frontier.open(l,world,fresh);
         System.out.println("C9 loaded one persistent Yggdrasil. Seed-local geometry validated.");
     }
     public int floor(int id){return id<0?tree.ground():layout.layer(id).actualCenterY();}

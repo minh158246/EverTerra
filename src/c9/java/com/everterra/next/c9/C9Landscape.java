@@ -8,19 +8,20 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class C9Landscape {
     static Block surface(int id,int delta,double fine,double ridge,Block fallback){
         // Retain water beds, summit snow, fertile soils and steep mineral ridges.
-        if(fine>.14&&fine<.49&&ridge<.55&&((id!=0&&id!=5)||delta>2)&&(id!=4||delta<53))
-            return C9Materials.GROUND[id];
+        if((id==0||id==5)&&delta<=2)return id==5?SAND:BLACKSTONE;
+        if(id==4&&delta>62)return SNOW_BLOCK;
+        Block turf=C9Materials.GROUND[id],rock=C9Materials.STRATA[id];
         return switch(id){
-            case 0 -> fine>.45?BASALT:delta<2?BLACKSTONE:fallback;
-            case 1 -> ridge>.78?SOUL_SAND:fine<-.43?DEEPSLATE:fallback;
-            case 2 -> fine<-.6?COARSE_DIRT:fallback;
-            case 3 -> ridge>.93?CALCITE:fallback;
-            case 4 -> delta>62?SNOW_BLOCK:ridge>.55?PACKED_ICE:delta<22?STONE:fallback;
-            case 5 -> delta<=1?SAND:fine<-.33?GRASS_BLOCK:fallback;
-            case 6 -> fine>.35?QUARTZ_BRICKS:ridge>.55?CALCITE:GRASS_BLOCK;
-            case 7 -> ridge>.6?TUFF:fine>.25?MOSS_BLOCK:fallback;
-            case 8 -> fine<-.34?PODZOL:fallback;
-            default -> ridge>.68?C9.SAPWOOD:fine>.25?MOSS_BLOCK:fallback;
+            case 0 -> ridge>.69?rock:fine>.48?BASALT:fine<-.35?fallback:turf;
+            case 1 -> ridge>.78?SOUL_SAND:fine<-.33?rock:fine>.52?fallback:turf;
+            case 2 -> fine<-.6?COARSE_DIRT:fine>.12&&ridge<.63?turf:fallback;
+            case 3 -> ridge>.90?CALCITE:fine<-.34?fallback:ridge>.49?rock:turf;
+            case 4 -> ridge>.66?PACKED_ICE:delta<15?rock:fine<.12?turf:fallback;
+            case 5 -> fine<-.15?GRASS_BLOCK:ridge>.53?fallback:turf;
+            case 6 -> fine>.47?QUARTZ_BRICKS:ridge>.57?rock:fine<-.30?GRASS_BLOCK:turf;
+            case 7 -> ridge>.6?rock:fine>.32?MOSS_BLOCK:fine<-.5?fallback:turf;
+            case 8 -> fine<-.41?PODZOL:ridge>.58?fallback:turf;
+            default -> ridge>.76?C9.SAPWOOD:fine<-.35?fallback:ridge>.54?rock:turf;
         };
     }
     static void grow(C9Terrain.Writer out,C9World w,int id,int x,int top,int z){
@@ -48,27 +49,82 @@ final class C9Landscape {
         if(base==C9Land.VOID||(id==5||id==0)&&base<0)return;
         int h=5+(int)((key>>>19)&3);
         int y=floor+base;
+        int u=(key&512)==0?dx:dz,v=(key&512)==0?dz:dx;
+        int a=Math.abs(u),b=Math.abs(v);
         if(id==0||id==1||id==3||id==9){
-            if(id==3){if(r2==0){out.span(x,y+1,y+h,z,CHORUS_PLANT);out.set(x,y+h+1,z,CHORUS_FLOWER);}return;}
-            if(r2>4)return;
-            int peak=y+h+(id==9?6:2)-2*r2;
-            if(peak>top){
-                out.span(x,top+1,peak,z,id==0?BASALT:id==1?BONE_BLOCK:AMETHYST_BLOCK);
-                if(r2==0)out.set(x,peak,z,C9Shrines.lamp(id));
+            int tip;
+            // Every facet grows from its own bed. The peak group rotates per cell.
+            switch(id){
+                case 0 -> { // A broken cluster of clinker chimneys
+                    if(r2>8)return;
+                    tip=y+h+3-(int)Math.sqrt(r2)*3+(int)(C9Land.hash(key,dx,dz)&3);
+                }
+                case 1 -> { // Paired ribs surrounding an open central aisle
+                    if(a==0||a>3||b>1||b==1&&a!=3)return;
+                    tip=y+h+3-a;
+                    int foot=top+1;
+                    if(a<3){
+                        int step=(int)Math.signum(u);
+                        int footX=cx+((key&512)==0?3*step:0),footZ=cz+((key&512)==0?0:3*step);
+                        if(C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,footX,footZ)==C9Land.VOID
+                            ||w.sites.at(id,footX,footZ)!=null||w.fields.at(id,footX,footZ)!=null)return;
+                        foot=Math.max(foot,tip-2);
+                    }
+                    if(foot<=tip)out.span(x,foot,tip,z,a==3&&b==1?C9Materials.STRATA[id]:BONE_BLOCK);
+                    if(a==1&&tip>top)out.set(x,tip,z,C9Materials.SKY[id]);
+                    return;
+                }
+                case 3 -> { // Split geodes alternating with chorus groves
+                    if((key&1024)==0){
+                        if(r2==0){
+                            out.set(x,top,z,END_STONE);
+                            out.span(x,top+1,top+h,z,CHORUS_PLANT);out.set(x,top+h+1,z,CHORUS_FLOWER);
+                        }
+                        return;
+                    }
+                    if(a>2||b>1||a==0)return;
+                    tip=y+h+5+u-3*b-2*(a-1);
+                }
+                default -> { // Blue spires with four offset satellites
+                    if(r2>2&&(r2!=9||a*b!=0))return;
+                    tip=y+h+(r2==0?10:r2<=2?6-r2:1+u);
+                }
             }
+            if(tip<=top)return;
+            boolean cap=id==0?r2<=1:id==3?b==0&&a==1:r2==0||r2==9;
+            out.span(x,top+1,tip-1,z,id==0&&a==2?BASALT:C9Materials.STRATA[id]);
+            out.set(x,tip,z,cap?C9Materials.SKY[id]:id==9?AMETHYST_BLOCK:C9Materials.GROUND[id]);
             return;
         }
         if(id==4&&base>48){
             if(r2<=6)out.span(x,top+1,y+h+4-r2,z,PACKED_ICE);
             return;
         }
-        Block log=switch(id){case 8->CHERRY_LOG;case 7->JUNGLE_LOG;case 4,6->SPRUCE_LOG;default->OAK_LOG;};
+        Block log=switch(id){case 8->CHERRY_LOG;case 7->ACACIA_LOG;case 4,6->SPRUCE_LOG;case 5->JUNGLE_LOG;default->OAK_LOG;};
         Block leaf=switch(id){case 8->CHERRY_LEAVES;case 7->JUNGLE_LEAVES;case 4,6->SPRUCE_LEAVES;
-            case 5->FLOWERING_AZALEA_LEAVES;default->OAK_LEAVES;};
+            case 5->JUNGLE_LEAVES;default->OAK_LEAVES;};
         int crown=y+h+(id==8||id==7?5:id==6?5:0);
         int bend=((key>>>25)&1)==0?1:-1;
         if(r2==0)out.span(x,y+1,crown-1,z,log);
-        if(id==7||id==8){
+        if(id==5||id==6||id==7){
+            var leaves=leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+            if(id==5){ // Eight sweeping fronds
+                if(a!=0&&b!=0&&a!=b&&r2>5)return;
+                int lip=crown+1-Math.max(0,Math.max(a,b)-1);
+                if(lip>top)out.set(x,lip,z,leaves);
+                if(lip-1>top)out.set(x,lip-1,z,leaves);
+            }else if(id==6){ // Narrow, upright cypresses
+                if(r2>2)return;
+                for(int k=r2==0?0:-7+r2;k<=3-2*r2;k++)if(crown+k>top)out.set(x,crown+k,z,leaves);
+            }else{ // Flat acacia crowns on the ochre bluffs
+                if(b==0&&a<=2&&a>0)out.span(x,crown-4+a,crown-1,z,log);
+                int lip=crown+(r2<=6?1:0);
+                if(lip>top)out.set(x,lip,z,leaves);
+                if(lip-1>top&&(r2<=6||b!=0||a>2))out.set(x,lip-1,z,leaves);
+            }
+            return;
+        }
+        if(id==8){
             if(dx==bend&&dz==0)out.span(x,crown-4,crown+1,z,log);
             if(dx==bend*2&&dz==0)out.span(x,crown-2,crown,z,log);
             if(dx==0&&dz==1)out.span(x,crown-4,crown,z,log);
@@ -84,9 +140,9 @@ final class C9Landscape {
             return;
         }
         var leaves=leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
-        boolean conifer=id==4||id==6;
+        boolean conifer=id==4;
         for(int j=conifer?-5:-2;j<=2;j++){
-            int width=conifer?(id==6?2:Math.max(1,(3-j)/2)):4;
+            int width=conifer?Math.max(1,(3-j)/2):4;
             if(r2+(conifer?0:2*j*j)>width*width||crown+j<=top||r2==0&&j<=0)continue;
             out.set(x,crown+j,z,leaves);
         }

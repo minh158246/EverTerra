@@ -194,9 +194,12 @@ public final class C9Terrain {
             C9Landmarks.build(out,site,x,z,top,natural);
             return;
         }
-        out.span(x,base,top-1,z,p.base);
+        // Shallow outcrops. Keep the vein host unchanged from depth 4 down.
+        int cover=field!=null?2:path?0:fine<-.42?1:ridge>.64?3:2;
+        out.span(x,base,top-cover-1,z,p.base);
+        if(cover>0)out.span(x,top-cover,top-1,z,C9Materials.STRATA[id]);
         if(field!=null&&Math.max(Math.abs(x-field.x()),Math.abs(z-field.z()))<=field.radius()){
-            C9Landmarks.field(out,field,x,top,z,p.top);
+            C9Landmarks.field(out,field,x,top,z,C9Landscape.surface(id,delta,fine,ridge,p.top));
             return;
         }
         if(site==null&&!path&&!(Math.abs(x-48)<=9&&Math.abs(z)<=9))C9Progression.minerals(out,veins,x,z,base,top,p.base);

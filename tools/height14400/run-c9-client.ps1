@@ -1,4 +1,4 @@
-param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup)
+param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup,[switch]$FrontierRoute,[string]$FrontierJar,[switch]$PrismCompatibility)
 if($Shrines -and (!$Vista -or $VistaOnly)){throw 'Use -Shrines with the full -Vista run'}
 if($Run -notmatch '^[a-z0-9-]+$'){throw 'invalid run'}
 $ErrorActionPreference='Stop';$root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path;Set-Location -LiteralPath $root
@@ -13,7 +13,20 @@ if($VerifiedSet){
     & python "$PSScriptRoot/verified_c9.py" stage $VerifiedSet "$dir/mods"
     if($LASTEXITCODE -ne 0){throw 'Invalid module set'}
 }else{Copy-Item "build/c9-p$revision/modules/*.jar" -Destination "$dir/mods"}
+if($PrismCompatibility){
+    $actual=Join-Path $env:APPDATA 'PrismLauncher/instances/26.3/minecraft/mods'
+    $li=Get-ChildItem -LiteralPath $actual -File|Where-Object {$_.Name -match '^lithium-fabric-0\.26\.4-mc26\.3\.jar(\.disabled)?$'}|Select-Object -First 1
+    if(!$li){throw 'Expected actual Lithium 0.26.4'}
+    Copy-Item -LiteralPath $li.FullName -Destination (Join-Path "$dir/mods" 'lithium-fabric-0.26.4-mc26.3.jar')
+    Get-ChildItem -LiteralPath $actual -File -Filter '*.jar'|Where-Object {$_.Name -notmatch '^(everterra-|fabric-api-|lithium-|sodium-)'}|ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination "$dir/mods"}
+    $api=Join-Path $actual 'fabric-api-0.169.4-26.3.jar'
+    Copy-Item -LiteralPath $api -Destination "$dir/mods"
+}
 $mods=(Get-ChildItem -LiteralPath "$dir/mods" -Filter '*.jar').FullName -join ';'
+if($FrontierJar){
+    if(!$FrontierRoute){throw 'Choose FrontierRoute with this lab addon'}
+    Copy-Item -LiteralPath $FrontierJar -Destination "$dir/mods"
+}
 if($Sodium){Copy-Item -LiteralPath 'build/alpha-client-olympian-weapons-preview53-better-combat-sodium/mods/sodium-fabric-0.9.3-beta.5+mc26.3.jar' -Destination "$dir/mods"}
 $quote={param($s) '"'+$s.Replace('\','\\').Replace('"','\"')+'"'}
 $deps=($launch.classpath.Split(';')|Where-Object {$_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"})-join ';'
@@ -24,6 +37,7 @@ Copy-Item -LiteralPath "$PSScriptRoot/client.fabric.mod.json" -Destination "$dir
 $arguments=@($launch.jvm)+@('-Xmx4G','-XX:ActiveProcessorCount=4','-Dfabric.client.gametest','-Dfabric.client.gametest.modid=everterra_alpha_client_test','-Deverterra.alpha.profile=height14400','-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true','-Dorg.lwjgl.system.allocator=system',"-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives","-XX:ErrorFile=$dir/hs_err_pid%p.log","-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=client','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient')
 if($Vista -or $VistaOnly){$arguments+='-Dc9.vista=true';$arguments+='-Dc9.auditLighting=true'}
 if($VistaOnly){$arguments+='-Dc9.vistaOnly=true'}
+if($FrontierRoute){$arguments+='-Dc9.frontierRoute=true'}
 if($Shrines){$arguments+='-Dc9.shrines=true'}
 if($ProgressionVisual){$arguments+='-Dc9.progressionVisual=true'}
 if($Exteriors){$arguments+='-Dc9.exteriors=true';$arguments+='-Dc9.auditLighting=true'}
@@ -44,4 +58,5 @@ $expected=if($ProgressionVisual){'C9 PROGRESSION VISUAL PASS'}elseif($Exteriors)
 if($Districts){$expected='C9 DISTRICTS PASS'}
 if($Land){$expected='C9 LAND PASS'}
 if($ReviewGroup){$expected="C9 REVIEW PASS $ReviewGroup"}
+if($FrontierRoute){$expected='C9 FRONTIER ROUTE PASS'}
 if(!(Select-String -LiteralPath "$dir/logs/latest.log" -Pattern $expected -Quiet)){throw 'Missing client PASS'}

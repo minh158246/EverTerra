@@ -24,11 +24,13 @@ final class C9FieldPolish {
     static void draw(Column c,int id,int u,int v,int style,int turn){
         int a=Math.abs(u),b=Math.abs(v-1),m=Math.max(a,b),q=u*u+(v-1)*(v-1);
         Block carved=C9Materials.FRIEZE[id],stone=C9Materials.MASONRY[id],gem=C9Materials.SKY[id];
+        Block lamp=C9Materials.LANTERN[id],vein=C9Materials.STRATA[id];
         switch(id){
             case 0 -> {
                 // A furnace temple, not a solid rectangular boiler. Ribs tie the tall chimney into the kiln.
                 if(a==5&&v>=-3&&v<=5&&(v+3)%4==0){
-                    c.fill(1,5,POLISHED_BASALT);c.at(1,carved);slab(c,6,POLISHED_BLACKSTONE_SLAB,true);
+                    c.fill(1,5,vein);c.at(1,carved);slab(c,6,POLISHED_BLACKSTONE_SLAB,true);
+                    if(v==-3)c.at(7,lamp);
                 }
                 if(a==4&&v>=-2&&v<=6&&v!=2)c.at(6,carved);
                 if(Math.max(a,Math.abs(v-2))==3){slab(c,7,RED_NETHER_BRICK_SLAB,false);if(a==3&&v==2)c.at(8,carved);}
@@ -46,7 +48,7 @@ final class C9FieldPolish {
                 if(m==5)slab(c,7,DEEPSLATE_TILE_SLAB,true);
                 if(m==3)c.at(8,carved);
                 if(a==5&&v==-1)c.at(1,SOUL_LANTERN);
-                if(a==2&&v==4){c.fill(1,3,stone);c.at(4,SOUL_LANTERN);}
+                if(a==2&&v==4){c.fill(1,3,vein);c.at(4,lamp);}
             }
             case 2 -> {
                 // Covered market arcade, timber fascia and a continuous rear guild roof.
@@ -59,7 +61,7 @@ final class C9FieldPolish {
                         if(off==1&&l==3)c.at(2,bay==0?HAY_BLOCK:CAULDRON);
                     }
                 }
-                if(a==7&&v>=-3&&v<=4&&v%3==1){c.at(1,carved);c.fill(2,4,STRIPPED_DARK_OAK_LOG);c.at(5,LANTERN);}
+                if(a==7&&v>=-3&&v<=4&&v%3==1){c.at(1,carved);c.fill(2,4,STRIPPED_DARK_OAK_LOG);c.at(5,lamp);}
                 if(a<=3&&v>=4&&v<=7){
                     if(a==3&&(v==4||v==7)){c.at(1,stone);c.fill(2,6,DARK_OAK_LOG);c.at(7,carved);}
                     if(a==3&&v==6)c.fill(3,4,GLASS);
@@ -77,7 +79,7 @@ final class C9FieldPolish {
                     if(b==1&&radius>=36&&radius<=42)c.at(h,PURPUR_PILLAR);
                     if(b==1&&radius>=19&&radius<=24)c.at(h,carved);
                 }
-                if(a==5&&v>=-3&&v<=5&&(v==-3||v==5)){c.at(1,stone);c.fill(2,4,OBSIDIAN);c.at(5,carved);}
+                if(a==5&&(v==-3||v==5)){c.at(1,stone);c.fill(2,4,vein);c.at(5,carved);c.at(6,lamp);}
                 if(q>=37&&q<=46&&v>=-3)slab(c,1,PURPUR_SLAB,false);
             }
             case 4 -> {
@@ -87,19 +89,19 @@ final class C9FieldPolish {
                 if(m==5){slab(c,16,DEEPSLATE_TILE_SLAB,true);if(a==b){c.at(17,DEEPSLATE_TILES);slab(c,18,DEEPSLATE_TILE_SLAB,false);}}
                 if(m==4&&Math.min(a,b)%2==0)c.at(15,carved);
                 if(m==3&&b>0)c.at(18,carved);
-                if(a==6&&v==-2){c.at(1,stone);c.fill(2,3,STRIPPED_DARK_OAK_LOG);c.at(4,LANTERN);}
+                if(a==6&&v==-2){c.at(1,stone);c.fill(2,3,STRIPPED_DARK_OAK_LOG);c.at(4,lamp);}
             }
             case 5 -> {
                 // Lighthouse masonry bands, radial buttresses and brass-toned cornices.
-                if(q>=17&&q<=22)c.at(6,carved);
-                if(q>=13&&q<=18)c.at(11,carved);
-                if(q>=11&&q<=15)c.at(15,carved);
+                if(q>=17&&q<=22)c.at(6,a==1?carved:DARK_PRISMARINE);
+                if(q>=13&&q<=18)c.at(11,a==0||b==0?carved:SMOOTH_QUARTZ);
+                if(q>=11&&q<=15)c.at(15,stone);
                 if(q>=22&&q<=29){slab(c,16,DARK_PRISMARINE_SLAB,true);if((a==0||b==0)&&q>=25)c.at(17,carved);}
                 if(q>=14&&q<=22)slab(c,22,DARK_PRISMARINE_SLAB,true);
-                if(q>=7&&q<=14)c.at(23,carved);
+                if(q>=7&&q<=14)c.at(23,a==0||b==0?carved:stone);
                 if(q==4)c.at(24,carved);
                 if(a==5&&v>=2&&v<=5){c.at(0,stone);c.at(1,carved);c.fill(2,4,STRIPPED_WARPED_STEM);slab(c,5,DARK_PRISMARINE_SLAB,true);}
-                if(a==6&&v==3){c.at(1,BARREL);c.at(2,SEA_LANTERN);}
+                if(a==6&&v==3){c.at(1,BARREL);c.at(2,lamp);}
                 // Supported entrance stairs and an internal winding stair up the tower.
                 if(a<=1&&v==-5)c.at(1,PRISMARINE_BRICKS);
                 if(a<=1&&v==-4)c.at(1,PRISMARINE_BRICKS);
@@ -123,7 +125,7 @@ final class C9FieldPolish {
                     if(b==5)slab(c,h+1,SMOOTH_QUARTZ_SLAB,false);
                 }
                 if(a<=2&&v==-5)c.at(1,SMOOTH_QUARTZ);
-                if(a==6&&v==3){c.at(1,carved);c.at(2,LANTERN);}
+                if(a==6&&v==3){c.at(1,carved);c.at(2,lamp);}
             }
             case 7 -> {
                 // Weathered camp with bent awnings and articulated gate supports.
@@ -143,9 +145,6 @@ final class C9FieldPolish {
             }
             case 8 -> {
                 // Rooted sacred grove: irregular low branches and a decorated open altar.
-
-
-
                 if(q>=28&&q<=45&&v>=-3&&(a+b)%3==0)c.at(0,carved);
                 if(a==4&&v==5){c.at(1,stone);c.at(2,carved);slab(c,3,DARK_PRISMARINE_SLAB,true);}
                 if(a==5&&v==3)c.at(1,FLOWERING_AZALEA);

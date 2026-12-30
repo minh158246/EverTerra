@@ -19,10 +19,12 @@ public final class FieldSurvey {
                     all++;
                     if(Math.hypot(p.x(),p.z())<Math.min(id==0?246:285,(int)(radius*.58)))throw new AssertionError("central");
                     for(var q:places)if(q!=p&&Math.hypot(q.x()-p.x(),q.z()-p.z())<74)throw new AssertionError("crowded");
-                    for(int u=-13;u<=13;u++)for(int v=-13;v<=13;v++){
+                    if(id==2&&p.radius()<19)throw new AssertionError("market too small");
+                    int pad=p.apron();
+                    for(int u=-pad;u<=pad;u++)for(int v=-pad;v<=pad;v++){
                         int x=p.x()+u,z=p.z()+v;
                         if(fields.at(id,x,z)!=p||old.at(id,x,z)!=null)throw new AssertionError("overlap or seam");
-                        if(Math.max(Math.abs(u),Math.abs(v))<=8){
+                        if(Math.max(Math.abs(u),Math.abs(v))<=p.radius()){
                             int y=C9Land.elevation(seed,radius,id,x,z);
                             if(y==C9Land.VOID||((id==0||id==5)&&y<1))throw new AssertionError("wet or unsupported");
                         }

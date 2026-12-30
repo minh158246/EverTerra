@@ -5,21 +5,19 @@ import com.everterra.next.c9.C9Shrines.Column;
 
 /** Deterministic, terrain-fitted native landmark construction. */
 final class C9Landmarks {
-    // Natural, dry 17x17 foundation. Leave the corners unpaved and face the
+    // Natural, dry foundation. Leave the corners unpaved and face the
     // tree. The entrance at v=-7 is shared with the seed-relative viewpoint.
     static void field(C9Terrain.Writer out,C9Sites.Site s,int x,int y,int z,Block soil){
         int id=s.id(),dx=x-s.x(),dz=z-s.z(),u=s.u(dx,dz),v=s.v(dx,dz);
         int a=Math.abs(u),b=Math.abs(v),q=u*u+v*v;
         var c=new Column(out,x,y,z);
+        if(id==2){C9Market.draw(c,s,u,v,soil);return;}
         var stone=C9Materials.MASONRY[id];
-        var crystal=C9Materials.SKY[id];
         boolean path=a<=1&&v<0, paving=q<=31&&id!=7&&id!=8;
-        c.at(0,path||paving?stone:q<54||a==5&&v==-5?C9Materials.GROUND[id]:soil);
+        c.at(0,path||paving?stone:q<49||a==5&&v==-5?C9Materials.GROUND[id]:
+            q<66&&(C9Land.hash(id,x,z)&3)==0?C9Materials.STRATA[id]:soil);
         C9FieldArchitecture.draw(c,s,u,v);
-        // Built-in trim and low waylights. The footprint stays open at the entrance.
-        if(a==4&&v==-6){
-            c.fill(1,2,stone);c.at(3,crystal);
-        }
+        C9Approach.draw(c,id,u,v,s.style());
         if(b==5&&a>=3&&a<=5&&v>0&&id!=0&&id!=7)c.at(1,stone);
         // Decorative landmarks are anchored to actual foundations and roofs.
     }

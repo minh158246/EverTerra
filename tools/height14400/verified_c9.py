@@ -49,8 +49,8 @@ def stage(modules, dest):
 def candidate(modules, folder):
     """Compile the C9 sources only. Preserve embedded Art418 resources and the other five JARs."""
     source = modules['everterra_c9']
-    if c9.digest(source) != '6282da196a23c5e8f93a758bd7ce98ef3ff54013a0811882657e3db19d437ff6':
-        raise ValueError('Expected the verified Art418 C9 base')
+    if c9.digest(source) != '4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77':
+        raise ValueError('Expected the verified P144.19 H base with the credited market')
     c9.root = folder
     out = folder / 'modules'
     out.mkdir(parents=True, exist_ok=False)
@@ -62,10 +62,13 @@ def candidate(modules, folder):
     c9.compile_to(classes, sorted((c9.src / 'java').rglob('*.java')))
     with zipfile.ZipFile(source) as before, zipfile.ZipFile(out / c9.addon, 'w', zipfile.ZIP_DEFLATED) as after:
         for path in before.namelist():
-            if path.endswith('.class') or path.endswith('/'):
+            if path.endswith(('.class','/')) or path.startswith(('assets/everterra_c9/blockstates/',
+                    'assets/everterra_c9/models/block/', 'assets/everterra_c9/items/',
+                    'assets/everterra_c9/textures/block/', 'assets/everterra_c9/lang/',
+                    'data/everterra_c9/loot_table/blocks/')):
                 continue
             data = before.read(path)
-            if path == 'fabric.mod.json':
+            if path in ('fabric.mod.json', 'c9.mixins.json'):
                 data = (c9.src / 'resources' / path).read_bytes()
             after.writestr(path, data)
         for path in sorted(classes.rglob('*.class')):
@@ -93,7 +96,8 @@ def bundle(folder, modules, server, client, districts, land):
         if ('C9 AUDIT PASS '+mode not in log or 'Stopping server' not in log or
             any(f'C9 OUTPOST PASS realm={i} ' not in log for i in range(10)) or 'C9 FAIL' in log):
             raise RuntimeError(f'Dedicated run incomplete: {mode}')
-        if land and any(f'C9 FIELD PASS realm={i} ' not in log for i in range(10)):
+        if land and (any(f'C9 FIELD PASS realm={i} ' not in log for i in range(10)) or
+                     log.count('drops=6 reload=')!=10):
             raise RuntimeError(f'Missing material checks: {mode}')
     log=(integrated/'stdout.txt').read_text(errors='replace')
     if ('VISTA PASS P144 C9 six camera positions' not in log or 'Stopping server' not in log or
@@ -105,11 +109,12 @@ def bundle(folder, modules, server, client, districts, land):
         raise RuntimeError('Missing native vista check')
     extras=[]
     if land:
-        if 'C9 LAND PASS' not in log or any(f'C9 LAND VIEW {i} ' not in log for i in range(10)):
+        if 'C9 LAND PASS' not in log or any(f'C9 LAND VIEW {i} ' not in log or
+                f'C9 MATERIAL VIEW {i} entrance' not in log for i in range(10)):
             raise RuntimeError('Missing native land checks')
         views=folder/'views'
         views.mkdir(exist_ok=True)
-        for name in ['outside-tree.png',*(f'land-{i}.png' for i in range(10))]:
+        for name in ['outside-tree.png','market-stall.png','land-entry-2.png',*(f'{kind}-{i}.png' for kind in ('land','material') for i in range(10))]:
             shutil.copyfile(tour/name,views/name)
             extras.append(views/name)
         extras.extend([folder/'Atlas-Seed42.html',folder/'seed42.csv',folder/'survey.txt'])
@@ -138,7 +143,7 @@ def bundle(folder, modules, server, client, districts, land):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['stage', 'server', 'verify', 'candidate', 'survey', 'bundle'])
+    parser.add_argument('action', choices=['stage', 'server', 'verify', 'candidate', 'survey', 'frontier-server', 'bundle'])
     parser.add_argument('release', type=Path)
     parser.add_argument('target', nargs='?')
     parser.add_argument('--client')
@@ -150,7 +155,7 @@ def main():
         bundle(args.release.resolve(),modules,args.target,args.client,args.land or args.districts,bool(args.land))
     elif args.action == 'stage':
         stage(modules, Path(args.target))
-    elif args.action in ('server', 'candidate', 'survey'):
+    elif args.action in ('server', 'candidate', 'survey', 'frontier-server'):
         if not re.fullmatch('[a-z0-9-]+', args.target or ''):
             raise ValueError('Expected fresh run label')
         c9.root = c9.project / 'build' / ('c9-verified-' + args.target)
@@ -161,7 +166,8 @@ def main():
         c9.out.mkdir(parents=True, exist_ok=False)
         stage(modules, c9.out)
         c9.base = ';'.join(str(p) for p in c9.out.glob('*.jar'))
-        c9.compile_to(c9.root / 'test', sorted((c9.src / 'test').glob('*.java')))
+        tests=c9.project/'src/c9frontier/test' if args.action=='frontier-server' else c9.src/'test'
+        c9.compile_to(c9.root / 'test', sorted(tests.glob('*.java')))
         if args.action == 'survey':
             for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest'):
                 c9.args(c9.root / 'survey.args', ['-cp', f'{c9.root}/test;{c9.base};{c9.deps}',

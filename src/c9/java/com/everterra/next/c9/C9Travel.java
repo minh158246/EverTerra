@@ -124,6 +124,7 @@ public final class C9Travel {
         var w=C9World.of(l);
         if(w==null||l.players().isEmpty())return;
         long t=l.getGameTime();
+        if(t%20==0)C9Market.traders(l,w);
         for(var p:l.players()){
             UUID u=p.getUUID();var ride=rides.get(u);int y=p.getBlockY();
             if(!p.isAlive()||p.isRemoved()){disconnect(u);continue;}
@@ -200,7 +201,7 @@ public final class C9Travel {
                 source.sendFailure(Component.literal(name(w,id)+" · land sites: "+places.size()));return 0;
             }
             var s=places.get(number-1);
-            var at=w.node(id).offset(s.x()-8*s.v(1,0),s.y()+6,s.z()-8*s.v(0,1));
+            var at=w.node(id).offset(s.x()-s.radius()*s.v(1,0),s.y()+6,s.z()-s.radius()*s.v(0,1));
             view=new Viewpoint(at,s.turn()*90f,15);
             send(source,name(w,id)+" · "+C9Outposts.name(id)+" · "+number+"/"+places.size()+" · "+at.toShortString());
         }

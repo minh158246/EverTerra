@@ -215,13 +215,14 @@ public final class C9BranchDistricts {
         boolean edge=rim(id,site,u,v); var carved=C9Materials.FRIEZE[id];
         out.set(x,y,z,edge?carved:f);
         out.span(x,y+1,y+4,z,AIR);
-        if(edge&&Math.abs(v)>5){out.set(x,y+1,z,rimRail(id,site,u,v,arm,x,z));if((u+v)%8==0){out.set(x,y+1,z,carved);out.set(x,y+2,z,C9Shrines.lamp(id));}}
+        if(edge&&Math.abs(v)>5){out.set(x,y+1,z,rimRail(id,site,u,v,arm,x,z));if((u+v)%8==0){out.set(x,y+1,z,carved);out.set(x,y+2,z,C9Materials.LANTERN[id]);}}
         if(Math.abs(v)<=4){
             if(Math.abs(v)<=2)out.set(x,y,z,C9Materials.MASONRY[id]);
             if(Math.abs(v)==3)out.set(x,y,z,carved);
             if(Math.abs(u)%12==0&&v==0)out.set(x,y,z,C9Shrines.lamp(id));
             if(Math.abs(v)==4&&(Math.abs(u)==24||site==1&&u==0)){
-                out.set(x,y+1,z,carved);out.span(x,y+2,y+3,z,b);out.set(x,y+4,z,C9Shrines.lamp(id));
+                out.set(x,y+1,z,carved);out.set(x,y+2,z,C9Materials.STRATA[id]);
+                out.set(x,y+3,z,b);out.set(x,y+4,z,C9Materials.LANTERN[id]);
             }
             return;
         } // unobstructed main road through each district.

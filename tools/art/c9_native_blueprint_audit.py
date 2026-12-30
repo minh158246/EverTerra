@@ -17,10 +17,12 @@ if not region.is_dir():raise ValueError(region)
 # Use the exact blueprints from the built JAR, not a mutable source folder.
 import zipfile
 jar=next((build/'modules').glob('everterra-c9-*.jar'))
-def blueprint(id):
+def blueprint(id,variant=0):
  with zipfile.ZipFile(jar) as z:
   from io import BytesIO
-  with gzip.GzipFile(fileobj=BytesIO(z.read(f'c9/blueprints/realm-{id}.bin.gz'))) as f:
+  name=f'c9/blueprints/realm-{id}.bin.gz'
+  if id==2 and variant!=0 and 'c9/blueprints/realm-2-market.bin.gz' in z.namelist():name='c9/blueprints/realm-2-market.bin.gz'
+  with gzip.GzipFile(fileobj=BytesIO(z.read(name))) as f:
    magic,rev,n=struct.unpack('>I?H',f.read(7));assert magic==0x43394250
    pal=[f.read(struct.unpack('>H',f.read(2))[0]).decode() for i in range(n)]
    cols=struct.unpack('>H',f.read(2))[0];cells={}
@@ -76,8 +78,8 @@ def pos(u,v,turn):
  return [(u,v),(-v,u),(-u,-v),(v,-u)][turn%4]
 rows=[r for r in csv.DictReader((build/'C9-Sites-Seed42.csv').open(encoding='utf-8-sig')) if r['scale']=='GREAT' and int(r['diameter'])==85]
 for id in (2,4,6):
- rev,cells=blueprint(id)
  for row in (r for r in rows if int(r['realm'])==id):
+  rev,cells=blueprint(id,int(row.get('variant',0)))
   bx,by,bz,turn=map(int,[row['world_x'],row['world_y'],row['world_z'],row['turn']]);by-=1
   # Group by chunk for a bounded cache. Includes 7x7 intersections if the offset crosses all boundaries.
   items=[]

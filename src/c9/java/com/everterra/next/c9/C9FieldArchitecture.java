@@ -5,7 +5,7 @@ import net.minecraft.world.level.block.Block;
 import com.everterra.next.c9.C9Shrines.Column;
 
 /** Detailed 17x17 land landmarks. No custom block entities, biome changes or RNG calls.
- * All ornaments are supported by the building or deliberately suspended crystal clusters.
+ * All ornaments are integrated into the building or landscape.
  * Keep the shared entrance and its testable material samples intact. */
 final class C9FieldArchitecture {
     private C9FieldArchitecture(){}
@@ -20,9 +20,9 @@ final class C9FieldArchitecture {
         PURPLE_STAINED_GLASS=named("purple_stained_glass"), LIGHT_BLUE_STAINED_GLASS=named("light_blue_stained_glass"),
         CYAN_STAINED_GLASS=named("cyan_stained_glass"), RED_TERRACOTTA=named("red_terracotta");
     static void draw(Column c,C9Sites.Site s,int u,int v){
-        draw(c,s.id(),u,v,s.style(),true);
+        draw(c,s.id(),u,v,s.style(),true,s.turn());
     }
-    static void draw(Column c,int id,int u,int v,int style,boolean field){
+    static void draw(Column c,int id,int u,int v,int style,boolean field,int turn){
         int a=Math.abs(u),b=Math.abs(v);
         if(a>7||b>7||v<=-6||field&&a==5&&v==-5)return;
         Block stone=C9Materials.MASONRY[id], gem=C9Materials.SKY[id];
@@ -38,6 +38,7 @@ final class C9FieldArchitecture {
             case 8 -> grove(c,u,v,stone,gem);
             case 9 -> orrery(c,u,v,stone,gem);
         }
+        C9FieldPolish.draw(c,id,u,v,style,turn);
     }
     private static void kiln(Column c,int u,int v,Block stone,Block gem){
         int a=Math.abs(u),b=Math.abs(v-2),m=Math.max(a,b);
@@ -189,28 +190,54 @@ final class C9FieldArchitecture {
         if(a==4&&v==2)c.at(1,PACKED_MUD);
         if(a==6&&v==5){c.fill(1,5,STRIPPED_JUNGLE_LOG);c.at(6,gem);}
     }
+    private static final int[] GROVE_X={-3,3,0,0,1},GROVE_Z={0,1,-3,3,1},GROVE_Y={9,10,8,10,12};
     private static void grove(Column c,int u,int v,Block stone,Block gem){
-        int a=Math.abs(u),b=Math.abs(v-1),q=a*a+b*b;
+        int a=Math.abs(u),b=Math.abs(v-1),q=u*u+(v-1)*(v-1),z=v-1;
         if(q<=48)c.at(0,q>=33?stone:MOSS_BLOCK);
-        if(q>=32&&q<=43&&((a+b)%3==0)){c.fill(1,2,stone);c.at(3,gem);}
-        if(a==0&&b==0)c.fill(1,10,CHERRY_LOG);
-        if(q<=2&&b<=1)c.fill(1,5,CHERRY_LOG);
-        if(q<=28){int h=10-q/8;c.leaf(h,CHERRY_LEAVES);c.leaf(h+1,CHERRY_LEAVES);}
-        if(q<=12)c.leaf(12,CHERRY_LEAVES);
-        if(a==3&&b==2){c.fill(1,3,CHERRY_LOG);c.at(4,gem);}
+        if(q>=32&&q<=43&&((a+b)%3==0)){
+            c.at(1,stone);
+            if((a+b)%2==0){c.at(2,C9Materials.FRIEZE[8]);c.at(3,gem);}
+            else c.at(2,MOSSY_STONE_BRICK_SLAB);
+        }
+        // Root flare, trunk taper, actual branches spanning from the centre into overlapping blossom lobes.
+        if(q<=2)c.fill(1,3,STRIPPED_CHERRY_LOG);
+        if(q<=1)c.fill(4,8,CHERRY_LOG);
+        if(u==0&&z==0)c.fill(1,11,CHERRY_LOG);
+        if(a<=4&&b<=1)c.at(6+Math.max(0,a-2)/2,CHERRY_LOG);
+        if(b<=4&&a<=1)c.at(7+Math.max(0,b-2)/2,CHERRY_LOG);
+        if(a==3&&b==2){c.fill(1,3,STRIPPED_CHERRY_LOG);c.at(4,gem);}
+        for(int y=5;y<=14;y++){
+            boolean leaf=false;
+            for(int k=0;k<GROVE_X.length;k++){
+                double dx=(u-GROVE_X[k])/3.35,dz=(z-GROVE_Z[k])/3.2,dy=(y-GROVE_Y[k])/2.55;
+                double n=dx*dx+dz*dz+dy*dy;
+                if(n<=.91||n<=1.08&&Math.floorMod(u*31+v*23+y*13+k*17,5)<2){leaf=true;break;}
+            }
+            // Never erase the wood skeleton inside the canopy.
+            if(leaf&&!(q<=1&&y<=8)&&!(u==0&&z==0&&y<=11)
+               &&!(a<=4&&b<=1&&y==6+Math.max(0,a-2)/2)&&!(b<=4&&a<=1&&y==7+Math.max(0,b-2)/2))
+                c.leaf(y,CHERRY_LEAVES);
+        }
         if(q>=16&&q<=24&&v>-3&&a%2==0)c.at(1,FLOWERING_AZALEA);
     }
     private static void orrery(Column c,int u,int v,Block stone,Block gem){
         int a=Math.abs(u),b=Math.abs(v-1),q=a*a+b*b;
         if(q<=49)c.at(0,q>=36?CHISELED_QUARTZ_BLOCK:stone);
         if(q>=30&&q<=49&&((a+b)&1)==0)c.at(1,stone);
-        if(q<=4){c.fill(1,3,POLISHED_BLACKSTONE);if(q<=1)c.fill(4,7,gem);}
+        if(q<=4)c.fill(1,3,POLISHED_BLACKSTONE);
+        if(q<=1)c.fill(4,5,C9Materials.FRIEZE[9]);
+        // Supported star globe with dark core and translucent gemstone shell.
+        for(int h=5;h<=10;h++){
+            double r=q+(h-7.5)*(h-7.5);
+            if(r<=7.0)c.at(h,r<=2.0?gem:r>=4.0?PURPLE_STAINED_GLASS:AMETHYST_BLOCK);
+        }
         for(int h=2;h<=15;h++){
             int r=q+(h-8)*(h-8);
-            if((a==0||b==0)&&r>=32&&r<=51)c.at(h,r>=43?AMETHYST_BLOCK:stone);
-            if(Math.abs(a-b)<=1&&r>=25&&r<=31)c.at(h,gem);
+            if((a==0||b==0)&&r>=33&&r<=51)c.at(h,(h%5==0&&(a<=1||b<=1))?gem:C9Materials.FRIEZE[9]);
+            if(Math.abs(a-b)<=1&&r>=25&&r<=31)c.at(h,h%4==0?gem:AMETHYST_BLOCK);
         }
         if(q>=41&&q<=49&&(a==0||b==0)){c.fill(1,5,stone);c.at(6,gem);}
         if(q==0)c.at(16,gem);
     }
+
 }

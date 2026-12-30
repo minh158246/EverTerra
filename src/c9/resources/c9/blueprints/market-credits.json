@@ -1,0 +1,30 @@
+{
+  "realm": 2,
+  "variant": "market",
+  "title": "ultimate-medieval-market-hall-survival-base",
+  "author": "BuildSchem",
+  "license": "CC BY 4.0",
+  "source": "https://www.schemcraft.com/schematics/ultimate-medieval-market-hall-survival-base",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "Cropped market hall to 85x85, retained original timber facade, market counters and loft, removed unsafe blocks, original entities, all block-entity data and peripheral terrain; rebuilt north entrance and market stalls, removed internal walls, added four dormers, clock and tile ribs, made thick roof hollow, removed detached pieces.",
+  "source_sha256": "8e4457a85d9f02d8892224a9cfefb8c696ff1fd1e450a27aeae305f31b89d9ff",
+  "voxels": 62463,
+  "hollow_roof_removed": 32259,
+  "detached_removed": 20,
+  "palette": 82,
+  "columns": 5737,
+  "bounds": [
+    [
+      -42,
+      42
+    ],
+    [
+      0,
+      55
+    ],
+    [
+      -42,
+      39
+    ]
+  ]
+}

@@ -20,11 +20,11 @@ final class C9Outposts {
     }
     static String name(int id){return TRADE[id].name().toLowerCase(java.util.Locale.ROOT);}
     static Plot landmark(int id){return TRADE[id];}
-    static void draw(C9Shrines.Column c,int id,Plot plot,int u,int v,boolean east){
+    static void draw(C9Shrines.Column c,int id,Plot plot,int u,int v,boolean east,int turn){
         int a=Math.abs(u),b=Math.abs(v),q=u*u+v*v;
         if(Math.max(a,b)>7)return;
         if(plot!=Plot.LANDSCAPE&&plot!=Plot.HOUSE){
-            C9FieldArchitecture.draw(c,id,u,v,east?1:0,false);
+            C9FieldArchitecture.draw(c,id,u,v,east?1:0,false,turn);
             return;
         }
         if(plot==Plot.HOUSE)throw new IllegalArgumentException("Expected an outdoor plot");

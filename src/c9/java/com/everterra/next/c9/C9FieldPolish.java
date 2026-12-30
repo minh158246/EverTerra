@@ -1,0 +1,164 @@
+package com.everterra.next.c9;
+
+import static net.minecraft.world.level.block.Blocks.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import com.everterra.next.c9.C9Shrines.Column;
+
+/** Realm-specific architectural details, designed in the actual 15x15 build footprint.
+ * Half-block eaves, supported ribs, inset courses, furnishings and usable entrances.
+ * No arbitrary floating markers; no change to the site survey or progression. */
+final class C9FieldPolish {
+    private C9FieldPolish(){}
+    static void slab(Column c,int h,Block b,boolean upper){
+        c.out.set(c.x,c.y+h,c.z,b.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE,upper?SlabType.TOP:SlabType.BOTTOM));
+    }
+    static void roofStair(Column c,int h,Block b,int sign,int turn){
+        Direction[] axis={Direction.EAST,Direction.SOUTH,Direction.WEST,Direction.NORTH};
+        Direction face=axis[Math.floorMod(turn,4)];
+        if(sign>0)face=face.getOpposite();
+        c.out.set(c.x,c.y+h,c.z,b.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,face));
+    }
+    static void draw(Column c,int id,int u,int v,int style,int turn){
+        int a=Math.abs(u),b=Math.abs(v-1),m=Math.max(a,b),q=u*u+(v-1)*(v-1);
+        Block carved=C9Materials.FRIEZE[id],stone=C9Materials.MASONRY[id],gem=C9Materials.SKY[id];
+        switch(id){
+            case 0 -> {
+                // A furnace temple, not a solid rectangular boiler. Ribs tie the tall chimney into the kiln.
+                if(a==5&&v>=-3&&v<=5&&(v+3)%4==0){
+                    c.fill(1,5,POLISHED_BASALT);c.at(1,carved);slab(c,6,POLISHED_BLACKSTONE_SLAB,true);
+                }
+                if(a==4&&v>=-2&&v<=6&&v!=2)c.at(6,carved);
+                if(Math.max(a,Math.abs(v-2))==3){slab(c,7,RED_NETHER_BRICK_SLAB,false);if(a==3&&v==2)c.at(8,carved);}
+                if(Math.max(a,Math.abs(v-2))==2){c.at(10,carved);c.at(13,carved);}
+                if(a==1&&v==2)c.at(16,carved);
+                if(a==5&&v==4)c.at(1,BLAST_FURNACE);
+            }
+            case 1 -> {
+                // Recessed necropolis opening, lantern niches and basalt buttresses.
+                if(a==5&&v>=-3&&v<=5&&(v==-3||v==1||v==5)){
+                    c.at(1,carved);c.fill(2,5,POLISHED_BASALT);c.at(6,carved);slab(c,7,DEEPSLATE_TILE_SLAB,true);
+                }
+                if(m==4&&v!=-3)c.at(6,carved);
+                if(a>=2&&a<=4&&v==-3)c.at(5,carved);
+                if(m==5)slab(c,7,DEEPSLATE_TILE_SLAB,true);
+                if(m==3)c.at(8,carved);
+                if(a==5&&v==-1)c.at(1,SOUL_LANTERN);
+                if(a==2&&v==4){c.fill(1,3,stone);c.at(4,SOUL_LANTERN);}
+            }
+            case 2 -> {
+                // Covered market arcade, timber fascia and a continuous rear guild roof.
+                if(a>=2&&a<=6&&v>=-4&&v<=5){
+                    int l=a-2;int bay=v<=0?0:1;int off=Math.abs(v-(bay==0?-2:3));
+                    if(off<=2){
+                        int h=5+(l==1||l==3?1:l==2?2:0);
+                        if(off==2){slab(c,h+1,SPRUCE_SLAB,false);if(l==0||l==4)c.at(h-1,carved);}
+                        if(off==0&&l==1)c.at(2,bay==0?FLETCHING_TABLE:BARREL);
+                        if(off==1&&l==3)c.at(2,bay==0?HAY_BLOCK:CAULDRON);
+                    }
+                }
+                if(a==7&&v>=-3&&v<=4&&v%3==1){c.at(1,carved);c.fill(2,4,STRIPPED_DARK_OAK_LOG);c.at(5,LANTERN);}
+                if(a<=3&&v>=4&&v<=7){
+                    if(a==3&&(v==4||v==7)){c.at(1,stone);c.fill(2,6,DARK_OAK_LOG);c.at(7,carved);}
+                    if(a==3&&v==6)c.fill(3,4,GLASS);
+                    int h=7+(3-a);c.at(h,DEEPSLATE_TILES);
+                    if(v==4||v==7)slab(c,h+1,DEEPSLATE_TILE_SLAB,false);
+                    if(a==0&&v==7)c.at(11,carved);
+                }
+                if(a==0&&v==5){c.at(1,LECTERN);c.at(6,LANTERN);}
+            }
+            case 3 -> {
+                // The doorway reads as a layered stone rift with a recessed translucent interior.
+                for(int h=2;h<=13;h++){
+                    int radius=u*u+(h-7)*(h-7);
+                    if(b==2&&radius>=31&&radius<=42)c.at(h,radius>=38?OBSIDIAN:carved);
+                    if(b==1&&radius>=36&&radius<=42)c.at(h,PURPUR_PILLAR);
+                    if(b==1&&radius>=19&&radius<=24)c.at(h,carved);
+                }
+                if(a==5&&v>=-3&&v<=5&&(v==-3||v==5)){c.at(1,stone);c.fill(2,4,OBSIDIAN);c.at(5,carved);}
+                if(q>=37&&q<=46&&v>=-3)slab(c,1,PURPUR_SLAB,false);
+            }
+            case 4 -> {
+                // Snow-watch tower, patterned pilasters and double roof with upward tips.
+                if(m==5&&a==b){c.at(1,carved);c.fill(2,7,STRIPPED_DARK_OAK_LOG);c.at(8,carved);}
+                if(m==4&&v!=-3)c.at(7,carved);
+                if(m==5){slab(c,16,DEEPSLATE_TILE_SLAB,true);if(a==b){c.at(17,DEEPSLATE_TILES);slab(c,18,DEEPSLATE_TILE_SLAB,false);}}
+                if(m==4&&Math.min(a,b)%2==0)c.at(15,carved);
+                if(m==3&&b>0)c.at(18,carved);
+                if(a==6&&v==-2){c.at(1,stone);c.fill(2,3,STRIPPED_DARK_OAK_LOG);c.at(4,LANTERN);}
+            }
+            case 5 -> {
+                // Lighthouse masonry bands, radial buttresses and brass-toned cornices.
+                if(q>=17&&q<=22)c.at(6,carved);
+                if(q>=13&&q<=18)c.at(11,carved);
+                if(q>=11&&q<=15)c.at(15,carved);
+                if(q>=22&&q<=29){slab(c,16,DARK_PRISMARINE_SLAB,true);if((a==0||b==0)&&q>=25)c.at(17,carved);}
+                if(q>=14&&q<=22)slab(c,22,DARK_PRISMARINE_SLAB,true);
+                if(q>=7&&q<=14)c.at(23,carved);
+                if(q==4)c.at(24,carved);
+                if(a==5&&v>=2&&v<=5){c.at(0,stone);c.at(1,carved);c.fill(2,4,STRIPPED_WARPED_STEM);slab(c,5,DARK_PRISMARINE_SLAB,true);}
+                if(a==6&&v==3){c.at(1,BARREL);c.at(2,SEA_LANTERN);}
+                // Supported entrance stairs and an internal winding stair up the tower.
+                if(a<=1&&v==-5)c.at(1,PRISMARINE_BRICKS);
+                if(a<=1&&v==-4)c.at(1,PRISMARINE_BRICKS);
+                int[][] spiral={{-1,-1},{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0}};
+                for(int h=3;h<=15;h++){
+                    int[] at=spiral[(h-3)%8];
+                    if(u==at[0]&&v-1==at[1])c.at(h,PRISMARINE_BRICKS);
+                }
+                // Open two roof columns at the final stair and make the adjacent deck reachable.
+                if(u==1&&(v==1||v==2)){c.fill(16,17,AIR);}
+            }
+            case 6 -> {
+                // Greek entablature: base/capital rhythm, terracotta roof, pediment moulding.
+                if(a<=6&&b<=5&&(a==6||b==5))c.at(10,carved);
+                if(a==5&&b%2==0&&b<=4||b==4&&a%2==1&&a<=5){c.at(3,carved);c.at(9,carved);}
+                if(a<=6&&b<=5){
+                    int h=12+(6-a)/2;
+                    if(a==0){c.at(h,RED_NETHER_BRICKS);slab(c,h+1,RED_NETHER_BRICK_SLAB,false);}
+                    else if((a&1)==0)roofStair(c,h,BRICK_STAIRS,Integer.signum(u),turn);
+                    else slab(c,h,BRICK_SLAB,true);
+                    if(b==5)slab(c,h+1,SMOOTH_QUARTZ_SLAB,false);
+                }
+                if(a<=2&&v==-5)c.at(1,SMOOTH_QUARTZ);
+                if(a==6&&v==3){c.at(1,carved);c.at(2,LANTERN);}
+            }
+            case 7 -> {
+                // Weathered camp with bent awnings and articulated gate supports.
+                if(a>=2&&a<=6&&Math.abs(v)<=4){
+                    int x=a-4;
+                    if(Math.abs(x)<=2&&Math.abs(v)==4){int h=5-Math.abs(x);slab(c,h+1,DARK_OAK_SLAB,false);}
+                    if(Math.abs(x)==2&&v%3==0){c.at(1,carved);c.fill(2,3,STRIPPED_JUNGLE_LOG);}
+                    if(x==0&&v==3)c.at(1,BARREL);
+                }
+                if(a==6&&v==-3){c.at(1,carved);c.fill(2,4,BONE_BLOCK);c.at(5,LANTERN);}
+                if(a==6&&v==5)c.at(4,carved);
+                if(a==2&&v>=2&&v<=4)c.at(1,MUD_BRICK_SLAB);
+                // Supported beast-bone gateway links the two shelter lanes at the back.
+                if(a==4&&v==5){c.at(1,carved);c.fill(2,5,BONE_BLOCK);c.at(6,carved);}
+                if(a<=4&&v==5){c.at(6,BONE_BLOCK);if(a==0)c.at(7,gem);}
+                if(a==0&&v==4){c.at(1,stone);c.at(2,CAMPFIRE);}
+            }
+            case 8 -> {
+                // Rooted sacred grove: irregular low branches and a decorated open altar.
+
+
+
+                if(q>=28&&q<=45&&v>=-3&&(a+b)%3==0)c.at(0,carved);
+                if(a==4&&v==5){c.at(1,stone);c.at(2,carved);slab(c,3,DARK_PRISMARINE_SLAB,true);}
+                if(a==5&&v==3)c.at(1,FLOWERING_AZALEA);
+            }
+            case 9 -> {
+                // A supported astrolabe base, not separate random luminous objects.
+                if(q<=4)c.at(1,carved);
+                if(q>=38&&q<=49&&(a==0||b==0)){c.at(3,carved);slab(c,6,DARK_PRISMARINE_SLAB,true);}
+                for(int h=2;h<=15;h++){
+                    int r=q+(h-8)*(h-8);
+                    if((a==0||b==0)&&r>=43&&r<=52){c.at(h,carved);if(h==5||h==10)c.at(h,gem);}
+                }
+            }
+        }
+    }
+}

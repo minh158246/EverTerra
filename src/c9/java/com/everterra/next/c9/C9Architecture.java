@@ -84,7 +84,7 @@ final class C9Architecture {
             else if(r>=8)c.railLine(1,b==r,a==r);
         }
         if(tier==3&&!shrine&&r>=C9Blueprints.R&&C9Blueprints.has(id)){
-            boolean placed=C9Blueprints.paint(col,id,u,v,turn);
+            boolean placed=C9Blueprints.paint(col,id,u,v,turn,style);
             // No duplicate generated roof or vegetation over the imported architecture.
             if(!placed){
                 // Terrain-fitted courts: axial approach, planted side lawns, stone trim,

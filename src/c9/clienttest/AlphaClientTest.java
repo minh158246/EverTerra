@@ -205,12 +205,14 @@ public final class AlphaClientTest implements FabricClientGameTest {
                c.waitFor(mc->mc.player.blockPosition().equals(dest)&&mc.level.getBlockState(pillar).is(C9Materials.SKY[id])
                    &&mc.level.getBlockState(earth).is(C9Materials.GROUND[id])
                    &&mc.level.getBlockState(dest.below(6)).is(C9Materials.MASONRY[id]),2400);
-               int cx=ux*9-vx*16,cz=uz*9-vz*16;
-               var eye=center.offset(cx, id==5||id==4?25:19,cz);
+               int cx=ux*13-vx*22,cz=uz*13-vz*22;
+               var eye=center.offset(cx,id==4?42:id==5?34:26,cz);
+               float reviewPitch=(float)Math.toDegrees(Math.atan2(eye.getY()-center.getY()-(id==4||id==5?12:7),Math.hypot(cx,cz)));
+               shot(c,"land-entry-"+id+".png");
                server.computeOnServer(s->{
                    var l=s.overworld();var p=l.players().getFirst();
                    return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),
-                       (float)Math.toDegrees(Math.atan2(cx,-cz)),31,false);
+                       (float)Math.toDegrees(Math.atan2(cx,-cz)),reviewPitch,false);
                });
                c.waitFor(mc->mc.player.blockPosition().equals(eye)&&mc.level.getBlockState(center.offset(7,0,7)).isAir()==false
                    &&!mc.level.getBlockState(center.offset(-7,0,-7)).isAir()
@@ -243,6 +245,16 @@ public final class AlphaClientTest implements FabricClientGameTest {
            check(c.computeOnClient(mc->mc.level.getBlockState(at.above()).isAir()
                &&mc.level.getBlockState(at.above(2)).isAir()),"district center "+id);
            shot(c,"district-"+id+".png");
+           server.computeOnServer(s->{
+               var l=s.overworld();var w=C9World.of(l);var p=l.players().getFirst();
+               int d=C9BranchDistricts.siteRadius(id,1);
+               double axis=2*Math.TAU/C9BranchDistricts.arms(id)+TreeScale.bend(id,d);
+               double cx=-22*Math.cos(axis),cz=-22*Math.sin(axis);
+               float yaw=(float)Math.toDegrees(Math.atan2(cx,-cz));
+               return p.teleportTo(l,at.getX()+.5+cx,at.getY()+6,at.getZ()+.5+cz,Set.of(),yaw,4,false);
+           });
+           c.waitFor(mc->mc.player.getBlockY()==at.getY()+6,1800);c.waitTicks(36);
+           shot(c,"district-street-"+id+".png");
            System.out.println("C9 DISTRICT VIEW "+id+" "+at.above());
        }
        System.out.println("C9 DISTRICTS PASS");
@@ -259,15 +271,15 @@ public final class AlphaClientTest implements FabricClientGameTest {
                var l=s.overworld();var w=C9World.of(l);var p=l.players().getFirst();
                var q=w.sites.all().stream().filter(site->site.id()==id&&site.scale()==scale).findFirst().orElseThrow();
                var center=w.node(id).offset(q.x(),q.y(),q.z());
-               int d=siteRadius>=42?48:Math.min(42,siteRadius+7),h=siteRadius>=42?44:Math.max(10,siteRadius/2+10);
+               int d=siteRadius>=42?55:Math.min(42,siteRadius+7),h=siteRadius>=42?60:Math.max(10,siteRadius/2+10);
                int dx=q.v(1,0),dz=q.v(0,1),ux=q.u(1,0),uz=q.u(0,1);
                double cx=-d*dx+d*.58*ux,cz=-d*dz+d*.58*uz;
                float yaw=(float)Math.toDegrees(Math.atan2(cx,-cz));
-               float pitch=(float)Math.toDegrees(Math.atan2(h-Math.max(4,siteRadius*.20),Math.hypot(cx,cz)));
+               float pitch=(float)Math.toDegrees(Math.atan2(h-(siteRadius>=42?25:Math.max(4,siteRadius*.20)),Math.hypot(cx,cz)));
                p.teleportTo(l,center.getX()+.5+cx,center.getY()+h,center.getZ()+.5+cz,Set.of(),yaw,pitch,false);
                return center;
            });
-           c.waitFor(mc->mc.player!=null&&mc.player.getBlockY()==at.getY()+(siteRadius>=42?44:Math.max(10,siteRadius/2+10))
+           c.waitFor(mc->mc.player!=null&&mc.player.getBlockY()==at.getY()+(siteRadius>=42?60:Math.max(10,siteRadius/2+10))
                &&mc.level.getBlockState(at).getLightEmission()>0,2400);
            c.waitTicks(110);
            check(c.computeOnClient(mc->mc.level.getBlockState(at.above()).isAir()&&mc.level.getBlockState(at.above(2)).isAir()),"site center clearance "+id);

@@ -65,11 +65,18 @@ final class OutpostAudit {
             var entry=point(w,p,0,-7,0);
             C9Audit.fetch(l,entry);
             walk(l,entry);
-            var positions=java.util.List.of(point(w,p,5,-5,0),entry,point(w,p,4,-6,3));
-            var materials=java.util.List.of(C9Materials.GROUND[id],C9Materials.MASONRY[id],C9Materials.SKY[id]);
+            var positions=new java.util.ArrayList<>(java.util.List.of(point(w,p,5,-5,0),entry,point(w,p,4,-6,3)));
+            var materials=new java.util.ArrayList<>(java.util.List.of(C9Materials.GROUND[id],C9Materials.MASONRY[id],C9Materials.SKY[id]));
             var sky=point(w,p,4,4,32+Math.floorMod(id*7,15));
-            C9Audit.ck(l.getBlockState(sky).is(C9Materials.SKY[id]),"sky marker "+sky);
-            for(int j=0;j<3;j++){
+            C9Audit.ck(l.getBlockState(sky).isAir(),"stray sky marker "+sky);
+            BlockPos frieze=null;
+            search: for(int u=-7;u<=7;u++)for(int v=-5;v<=7;v++)for(int h=0;h<=29;h++){
+                var at=point(w,p,u,v,h);
+                if(l.getBlockState(at).is(C9Materials.FRIEZE[id])){frieze=at;break search;}
+            }
+            C9Audit.ck(frieze!=null,"missing carved frieze "+id);
+            positions.add(frieze);materials.add(C9Materials.FRIEZE[id]);
+            for(int j=0;j<4;j++){
                 var pos=positions.get(j);var expected=materials.get(j);var state=l.getBlockState(pos);
                 C9Audit.ck(state.is(expected),"wrong material "+id+" "+pos+" "+state);
                 var drops=net.minecraft.world.level.block.Block.getDrops(state,l,pos,null,null,
@@ -98,7 +105,7 @@ final class OutpostAudit {
                 C9Audit.ck(!l.getBlockState(at).isAir(),"missing landmark detail "+id+" "+at);
             }
             System.out.println("C9 FIELD ARCHITECTURE PASS realm="+id+" probes="+probes.length+" reload="+reload);
-            System.out.println("C9 FIELD PASS realm="+id+" ground="+entry+" sky="+sky+" drops=3 reload="+reload);
+            System.out.println("C9 FIELD PASS realm="+id+" ground="+entry+" sky="+sky+" drops=4 reload="+reload);
         }
     }
 }

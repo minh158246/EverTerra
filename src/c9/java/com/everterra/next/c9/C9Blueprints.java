@@ -18,11 +18,12 @@ final class C9Blueprints {
     static final int R=42,W=2*R+1;
     private record Template(short[][] columns,BlockState[][] states,int entries){}
     private static final Template[] ALL=new Template[10];
-    static {for(int id:new int[]{2,4,6})ALL[id]=load(id);}
+    private static final Template MARKET;
+    static {for(int id:new int[]{2,4,6})ALL[id]=load(id,"realm-"+id);MARKET=load(2,"realm-2-market");}
     static boolean has(int id){return id>=0&&id<ALL.length&&ALL[id]!=null;}
-    static boolean paint(C9Shrines.Column c,int id,int u,int v,int turn){
+    static boolean paint(C9Shrines.Column c,int id,int u,int v,int turn,int style){
         if(!has(id)||Math.abs(u)>R||Math.abs(v)>R)return false;
-        Template t=ALL[id];
+        Template t=id==2&&style!=0?MARKET:ALL[id];
         short[] a=t.columns[(u+R)*W+v+R];if(a==null)return false;
         BlockState[] states=t.states[Math.floorMod(turn,4)];
         for(int i=0;i<a.length;i+=3){
@@ -32,8 +33,8 @@ final class C9Blueprints {
         }
         return true;
     }
-    private static Template load(int id){
-        try(var stream=C9Blueprints.class.getResourceAsStream("/c9/blueprints/realm-"+id+".bin.gz")){
+    private static Template load(int id,String name){
+        try(var stream=C9Blueprints.class.getResourceAsStream("/c9/blueprints/"+name+".bin.gz")){
             if(stream==null)throw new IOException("missing blueprint "+id);
             try(var f=new DataInputStream(new BufferedInputStream(new GZIPInputStream(stream)))){
                 if(f.readInt()!=0x43394250)throw new IOException("C9BP header");
@@ -59,7 +60,7 @@ final class C9Blueprints {
                     data[index]=a;
                 }
                 if(f.read()!=-1)throw new IOException("trailing blueprint data");
-                System.out.println("C9 BLUEPRINT PASS realm="+id+" blocks="+entries+" columns="+columns+" palette="+n+" author=BuildSchem CC_BY_4_0");
+                System.out.println("C9 BLUEPRINT PASS realm="+id+" name="+name+" blocks="+entries+" columns="+columns+" palette="+n+" author=BuildSchem CC_BY_4_0");
                 return new Template(data,states,entries);
             }
         }catch(IOException e){throw new IllegalStateException("C9 licensed blueprint "+id,e);}

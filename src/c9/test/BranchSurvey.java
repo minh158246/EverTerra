@@ -4,6 +4,18 @@ package com.everterra.next.c9;
 public final class BranchSurvey {
     public static void main(String[] args){
         int gates=0,slices=0,rejected=0;
+        var patterns=new java.util.HashSet<String>();
+        for(int id=0;id<10;id++)for(int site=0;site<2;site++){
+            int a=site==0?10:20,b=site==0?24:22;
+            for(int u=-a;u<=a;u++)for(int v=-b;v<=b;v++)if(!C9BranchDistricts.deck(id,site,u,v))throw new AssertionError("clipped plot "+id+" "+u+","+v);
+            StringBuilder sig=new StringBuilder();int area=0;
+            for(int u=-34;u<=34;u++)for(int v=-34;v<=34;v++){
+                boolean f=C9BranchDistricts.deck(id,site,u,v);sig.append(f?'1':'0');if(f)area++;
+            }
+            patterns.add(sig.toString());if(area<1200||area>3400)throw new AssertionError("deck area "+area);
+        }
+        if(patterns.size()<10)throw new AssertionError("repeated deck profiles");
+        System.out.println("C9 DECK PASS "+patterns.size()+" unique outlines, all plot bounds retained");
         for(int id=0;id<10;id++)for(int arm=0;arm<C9BranchDistricts.arms(id);arm++){
             for(int site=0;site<2;site++){
                 int radius=C9BranchDistricts.siteRadius(id,site);

@@ -26,7 +26,7 @@ public final class C9Audit implements DedicatedServerModInitializer {
     var storage=net.minecraft.world.level.storage.LevelStorageSource.createDefault(root);
     boolean blocked=false;
     try(var access=storage.createAccess("unmarked-old")){throw new AssertionError("unmarked existing world accepted");}
-    catch(IllegalStateException e){blocked=e.getMessage().contains("Refusing existing unmarked");}
+    catch(java.io.IOException|IllegalStateException e){blocked=e.getMessage().contains("Refusing existing unmarked");}
     ck(blocked,"old world rejection");
     ck(java.nio.file.Files.readString(data).equals("unmodified guard sentinel")&&!java.nio.file.Files.exists(existing.resolve("everterra-height14400.world")),"old world unchanged");
     System.out.println("HEIGHT133 GUARD PASS old save blocked, data untouched");

@@ -21,16 +21,7 @@ final class C9Landmarks {
             c.fill(1,2,stone);c.at(3,crystal);
         }
         if(b==5&&a>=3&&a<=5&&v>0&&id!=0&&id!=7)c.at(1,stone);
-        // A distant sky marker over the rear flank of the first site in a group.
-        // A few connected solid crystals, never a full floating layer.
-        if(s.style()==0){
-            int h=32+Math.floorMod(id*7,15);
-            int r=Math.abs(u-4)+Math.abs(v-4);
-            if(r<=2){
-                c.fill(h-2+r,h+2-r,r==2?stone:crystal);
-                if(r==0)c.at(h+3,crystal);
-            }
-        }
+        // Decorative landmarks are anchored to actual foundations and roofs.
     }
     static int terrace(C9Sites.Site site,int x,int z,int natural){
         int distance=Math.max(Math.abs(x-site.x()),Math.abs(z-site.z()))-site.radius();

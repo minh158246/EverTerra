@@ -1,0 +1,8 @@
+{
+  "block.everterra_next.celestial_seal": "Celestial Seal",
+  "block.everterra_next.yggdrasil_heart": "Yggdrasil Heart",
+  "block.everterra_next.yggdrasil_aperture": "Yggdrasil Aperture",
+  "block.everterra_next.norn_sigil": "Norn Sigil", "block.everterra_next.root_vault": "Root Vault",
+  "block.everterra_next.world_tree_bark":"World Tree Bark", "block.everterra_next.nether_root_bark":"Nether Root Bark", "block.everterra_next.crown_bark":"Crown Bark", "block.everterra_next.living_sapwood":"Living Sapwood", "block.everterra_next.world_root_echo":"World Root Echo", "item.everterra_next.norn_compass": "Norn Compass",
+  "item.everterra_next.world_root_fragment": "World Root Fragment"
+}

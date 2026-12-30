@@ -1,0 +1,306 @@
+package com.everterra.next.client;
+
+import com.everterra.next.c9.*;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import static com.everterra.next.client.ApeironGeometry.*;
+
+/** Low-detail geometry inside the far clip plane. Never loads the remote chunks.
+ * A single uniform scale about the eye preserves the angular size of the landmark. */
+public final class C9Horizon {
+    private static ClientLevel active;
+    private static C9View view;
+    private static long start=-100;
+    public static void register(){
+        C9HorizonMesh.init();
+        ClientPlayNetworking.registerGlobalReceiver(C9View.TYPE,(p,ctx)->{
+            var level=ctx.client().level;
+            if(level==null)return;
+            if(active!=level)start=-100;
+            view=p;active=level;
+            if(p.transit()==1)start=level.getGameTime();
+            else if(p.transit()<0)start=-100;
+        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
+            active=null;view=null;start=-100;
+        });
+        LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
+            var mc=Minecraft.getInstance();var packet=view;
+            if(packet==null||active==null||active!=mc.level||!active.dimension().equals(Level.OVERWORLD))return;
+            var camera=ctx.levelState().cameraRenderState;Vec3 cam=camera.pos;
+            double age=active.getGameTime()+camera.cameraEntityPartialTicks-start;
+            double x=packet.x()+.5-cam.x,z=packet.z()+.5-cam.z,d=Math.hypot(x,z);
+            if(d>4608)return;
+            int y=(int)cam.y-packet.offset();
+            double near=mc.options.renderDistance().get()*16;
+            boolean distant=d>TreeScale.radius(y,Math.atan2(-z,-x))+near*.84;
+            if(!distant&&(age<0||age>44||d>10))return;
+            if(distant){
+                boolean textured=d<1050; // no-fog textured background near; cheaper colors far
+                ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),textured?C9HorizonMesh.BACKGROUND:RenderTypes.debugQuads(),(pose,v)->
+                    horizon(new C9HorizonMesh(pose,v,textured,HorizonProjection.of(d,near),camera.depthFar),cam,packet,x,z,d,near));
+                return;
+            }
+            ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,v)->{
+                Mesh m=new Mesh(pose.pose(),v,1);
+                {
+                    double floor=packet.ground();
+                    for(int id=0;id<=9;id++){
+                        int test=C9.layout.layer(id).logicalCenterDepth()+packet.offset();
+                        if(Math.abs(test-cam.y)<12)floor=test;
+                    }
+                    Vec3 center=new Vec3(x,floor+1.03-cam.y,z);Plane plane=basis(Y);
+                    double intensity=ease(age/13.)*ease((44-age)/10.);
+                    for(int k=0;k<3;k++){
+                        Vec3 prev=null;
+                        for(int t=0;t<=30;t++){
+                            double f=t/30.,angle=f*TAU*1.6+age*.16+k*TAU/3;
+                            double r=2.8+1.4*Math.sin(f*Math.PI)+.18*Math.sin(age*.2+f*7);
+                            Vec3 vtx=center.add(plane.point(angle,r,0)).add(0,.2+f*(5+3*intensity),0);
+                            if(prev!=null)m.beam(prev,vtx,.035+.045*Math.sin(f*Math.PI),k==1?GOLD:MINT,(float)(.75*intensity),6);
+                            prev=vtx;
+                        }
+                    }
+                    for(int i=0;i<9;i++){
+                        double a=i*TAU/9+age*.035;
+                        Vec3 mark=center.add(plane.point(a,4.05,0)).add(0,.10,0);
+                        m.beam(mark,mark.add(plane.point(a+.8,.26,0)),.065,GOLD,(float)intensity,4);
+                    }
+                }
+            });
+        });
+    }
+    public static int skyTint(int id){return switch(id){
+        case 0->0x4c1715;case 1->0x351b42;case 2->0xa9cde8;case 3->0x231936;
+        case 4->0x9ebfe2;case 5->0x63b9d0;case 6->0xdfc9a1;case 7->0x769e8e;
+        case 8->0x639d87;case 9->0x253960;default->0xa9bde1;};}
+    public static int realmFor(ClientLevel level,Vec3 camera){
+        var p=view;
+        if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return -1;
+        if(Math.hypot(camera.x-p.x(),camera.z-p.z())>4608)return -1;
+        return TreeScale.visibleRealm(camera.y-p.offset());
+    }
+    public static C9RealmCycle cycle(ClientLevel level,int id){
+        var p=view;
+        if(id<0||p==null||level!=active)return null;
+        return C9RealmCycle.sample(C9.layout.layer(id),p.x(),p.z(),level.getGameTime());
+    }
+    public static boolean sectionVisible(ClientLevel level,Vec3 camera,int sectionY){
+        var p=view;
+        if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return true;
+        if(Boolean.getBoolean("c9.auditOverview")&&Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.isSpectator())return true;
+        int eye=TreeScale.visibleRealm(camera.y-p.offset());
+        int section=TreeScale.visibleRealm(sectionY+8-p.offset());
+        return section<0||section==eye;
+    }
+    private static void horizon(C9HorizonMesh m,Vec3 eye,C9View q,double x,double z,double d,double near){
+        var projection=HorizonProjection.of(d,near);
+        double s=projection.scale();
+        Vec3 center=new Vec3(x,q.offset()-eye.y,z).scale(s);
+        int fog=0x9bbbc4;
+        for(var layer:C9.layout.layers)if(Math.abs(layer.logicalCenterDepth()+q.offset()-eye.y)<192)
+            fog=Integer.parseInt(layer.rule().fogProfile(),16);
+        double mist=.065+.34*ease(d/4608);
+        float opacity=(float)(.98*ease((4608-d)/900));
+        double logicalY=eye.y-q.offset();
+        boolean overview=Boolean.getBoolean("c9.auditOverview")&&Minecraft.getInstance().player!=null
+            &&Minecraft.getInstance().player.isSpectator();
+        int realm=TreeScale.visibleRealm(logicalY);int detail=d>2000?0:d>900?1:2;int sectors=detail==0?24:detail==1?36:72,step=detail==0?144:detail==1?96:48;
+        // Visible bole fades into the surrounding sky; do not draw far-away layer silhouettes.
+        int trunkBottom=overview?-1728:(int)Math.max(-1728,logicalY-d*1.8-800);
+        int crownTop=Math.min(14254,NineHeavens.MAX-q.offset()-10);
+        int trunkTop=overview?crownTop:(int)Math.min(crownTop,logicalY+d*1.8+800);
+        for(int y=Math.max(-1728,trunkBottom);y<Math.min(crownTop,trunkTop);y+=step){
+            if(Math.abs(y+q.offset()-eye.y)>d*2+800)continue;
+            int top=Math.min(y+step,Math.min(crownTop,trunkTop));
+            for(int i=0;i<sectors;i++){
+                double a=i*TAU/sectors,b=(i+1)*TAU/sectors,twist=y*.00047;
+                double v=twist+.00047*(top-y);
+                                double grain=.5+.5*Math.sin(a*9+twist*3+.42*Math.sin(y*.0031+a*3));
+                                double vertical=Math.abs(y-logicalY);
+                double haze=overview?mist:Math.min(.94,mist+.72*ease(vertical/(d+1000)));
+                int c=mix(mix(0x2c231c,0x947249,grain*.72+.13*Math.sin(a*27+y*.0023)),fog,haze+.07*Math.sin(a+twist));
+                m.quad(edge(center,y,a+twist,s),edge(center,top,a+v,s),edge(center,top,b+v,s),edge(center,y,b+twist,s),c,opacity,0);
+                if(i%(sectors/6)==0&&Math.sin(a*5+y*.0016)>.18){
+                    Vec3 low=edge(center,y,a+twist,s),high=edge(center,top,a+v,s);
+                    m.beam(low,high,2.4*s,i%2==0?0x987445:0x437867,opacity,4);
+                }
+            }
+        }
+        // Ground roots are part of the real tree too; show their silhouettes while keeping other realms hidden.
+        if(realm<0&&Math.abs(eye.y-q.ground())<420){
+            for(int arm=0;arm<10;arm++){
+                Vec3 prev=center.add(0,(q.ground()-q.offset()+108)*s,0);
+                double pa=arm*TAU/10+TreeScale.bend(0,0),pr=53;
+                int steps=detail==0?8:12;
+                for(int k=1;k<=steps;k++){
+                    double f=k/(double)steps,r=590*f,a=arm*TAU/10+TreeScale.bend(0,r);
+                    double width=46*(1-f)+7;
+                    Vec3 to=center.add(r*s*Math.cos(a),(q.ground()-q.offset()+108*(1-f)*(1-f)-26*f)*s,r*s*Math.sin(a));
+                    if(projection.distant(to.horizontalDistance(),width))m.branch(prev,to,pa,a,pr*s,width*s,0x674931,fog,mist,opacity,detail==2?10:6,arm);
+                    prev=to;pa=a;pr=width;
+                }
+            }
+        }
+        for(var layer:C9.layout.layers){
+            int id=layer.layerId(),y=layer.logicalCenterDepth();
+            if(!TreeScale.visibleLayer(logicalY,id,overview)||Math.abs(y+q.offset()-eye.y)>d*2+600)continue;
+            int count=id==9?12:id==0?10:8;
+            double length=TreeScale.length(id);
+            // Render the floating realm around the bole as a broken shelf with a shaded underside.
+            int tint=Integer.parseInt(layer.rule().fogProfile(),16);
+            int earth=mix(id==3?0x483266:id==0?0x802920:0x352d39,tint,.19);
+            int land=mix(switch(id){
+                case 0->0xcd5625;case 1->0x745067;case 3->0x997bac;case 4->0xd6edf4;
+                case 5->0x239ea7;case 6->0xf0d7b3;case 9->0x387965;default->0x598253;
+            },fog,mist);
+            double radius=C9.layout.settings.realmRadius();
+            if(d>radius+near*.84){
+                for(int k=0;k<11;k++){
+                    double a=k*TAU/11+id*2.9;
+                    double f=hash(k,id);
+                    if(id==3&&f<.25)continue;
+                    Vec3 island=center.add(radius*.54*s*Math.cos(a),s*(y+f*25-10),radius*.54*s*Math.sin(a));
+                    mass(m,island,(.33+f*.14)*radius*s,(id==4||id==7?105:50)*s*(1+f*.5),a,earth,land,opacity);
+                }
+            }
+            // The two real districts per branch have distant roof silhouettes at their actual coordinates.
+            for(int arm=0;arm<count;arm++)for(int site=0;site<2;site++){
+                int sx=C9BranchDistricts.siteX(id,arm,site),sz=C9BranchDistricts.siteZ(id,arm,site);
+                if((id==1||id==5||id==6)&&Math.hypot(sx-TreeScale.COURT,sz)<88)continue;
+                int rr=C9BranchDistricts.siteRadius(id,site);
+                Vec3 at=center.add(s*sx,s*(y+C9BranchDistricts.sectionY(id,rr)+5),s*sz);
+                if(!projection.distant(at.horizontalDistance(),26))continue;
+                mass(m,at,26*s,5*s,arm*1.03,mix(0x3e2824,fog,mist),mix(0x80634a,fog,mist),opacity);
+                for(int h=-1;h<=1;h+=2){
+                    Vec3 p=at.add(9*s*h,6*s,-8*s);
+                    m.beam(p,p.add(0,9*s,0),5*s,mix(0xb79b6e,fog,mist),opacity,4);
+                    mass(m,p.add(0,9*s,0),8*s,5*s,arm,0x413331,mix(id>=8?0x318680:0xb98754,fog,mist),opacity);
+                }
+            }
+            for(int arm=0;arm<count;arm++){
+                Vec3 prev=center.add(0,y*s,0);
+                Vec3 lower=center.add(0,(y-118)*s,0);
+                double previousAngle=arm*TAU/count+TreeScale.bend(id,0),previousRadius=(id==0?54:id>=8?34:23)+5,previousArchRadius=29;
+                for(int k=1;k<=12;k++){
+                    double f=k/12.,r=f*length;
+                    double a=arm*TAU/count+TreeScale.bend(id,r);
+                    Vec3 to=center.add(s*r*Math.cos(a),s*(y+(id==0?-56-65*f:55+90*f+11*Math.sin(r*.012+id))),s*r*Math.sin(a));
+                    double branchRadius=(id==0?54:id>=8?34:23)*(1-f)+5;
+                    if(projection.distant(to.horizontalDistance(),branchRadius)){
+                        m.branch(prev,to,previousAngle,a,previousRadius*s,branchRadius*s,0x483629,fog,mist,opacity,detail==0?6:detail==1?8:10,arm);
+                    }
+                    if(id>0&&f<=.68){
+                        double t=ease(Math.clamp((f-.06)/.62,0,1));
+                        double nativeY=55+90*f;
+                        Vec3 arch=center.add(s*r*Math.cos(a),s*(y-118*(1-t)+nativeY*t),s*r*Math.sin(a));
+                        double nextArchRadius=7+29*(1-t);
+                        if(projection.distant(arch.horizontalDistance(),nextArchRadius))
+                            m.branch(lower,arch,previousAngle,a,previousArchRadius*s,nextArchRadius*s,0x4a3125,fog,mist*.85,opacity,detail==0?6:9,arm+17);
+                        previousArchRadius=nextArchRadius;
+                        lower=arch;
+                    }
+                    if((id==2||id==4||id==5||id==7)&&f>.35&&f<.92&&k%2==0&&hash(arm,k)>.40&&projection.distant(to.horizontalDistance(),65)){
+                        int leaf=switch(id){case 4->0x355e53;case 5->0x64ad89;case 7->0x3e6e35;default->0x58874a;};
+                        foliage(m,to.add(0,12*s,0),47*s,a,mix(0x234b37,fog,mist),mix(leaf,fog,mist),opacity,detail);
+                    }
+                    prev=to;previousAngle=a;previousRadius=branchRadius;
+                }
+                if(id>=8)C9Canopy.draw(m,projection,center,id,-1,arm,detail,q.offset(),fog,mist,opacity);
+            }
+            if(id==9)upperCrown(m,center,projection,fog,mist,opacity,detail,q.offset());
+        }
+    }
+    // Distant tiers reproduce the shared native crown profile. Draw only from Layer9.
+    private static void upperCrown(C9HorizonMesh m,Vec3 center,HorizonProjection projection,int fog,double mist,float opacity,int detail,int offset){
+        double s=projection.scale();
+        int floor=13824,limit=Math.min(NineHeavens.MAX-offset-10,floor+490);
+        for(int tier=0;tier<TreeScale.UPPER_CROWN_TIERS;tier++){
+            int arms=TreeScale.crownArms(tier),len=TreeScale.crownLength(tier),steps=detail==0?7:detail==1?9:12;
+            if(floor+TreeScale.crownHeight(tier,0)>limit-6)continue;
+            for(int arm=0;arm<arms;arm++){
+                double a0=arm*TAU/arms+TreeScale.crownBend(tier,0);
+                Vec3 prev=center.add(0,(floor+TreeScale.crownHeight(tier,0))*s,0);
+                double pa=a0,pr=TreeScale.crownRadius(tier,0);
+                for(int k=1;k<=steps;k++){
+                    double f=k/(double)steps,r=len*f,a=arm*TAU/arms+TreeScale.crownBend(tier,r);
+                    int yy=floor+TreeScale.crownHeight(tier,r);
+                    if(yy>limit-6)break;
+                    Vec3 pos=center.add(r*s*Math.cos(a),yy*s,r*s*Math.sin(a));
+                    double radius=TreeScale.crownRadius(tier,r);
+                    if(projection.distant(pos.horizontalDistance(),radius)){
+                        m.branch(prev,pos,pa,a,pr*s,radius*s,0x594333,fog,mist,opacity,detail==0?5:8,arm+tier*31);
+                    }
+                    prev=pos;pa=a;pr=radius;
+                }
+                C9Canopy.draw(m,projection,center,9,tier,arm,detail,offset,fog,mist,opacity);
+            }
+        }
+        // Irregular volumetric crowns correspond to the same actual, indexed leaf vaults.
+        for(var g:com.everterra.next.c9.C9CrownGroves.all()){
+            int h=g.fittedHeight(offset);if(h<12)continue;
+            Vec3 p=center.add(g.x()*s,(floor+g.bottom()+h)*s,g.z()*s);
+            if(!projection.distant(p.horizontalDistance(),g.radius()+10))continue;
+            int shade=g.tier()==2?0x345147:0x1d4233;
+            int sun=g.tier()==2?0xbcc986:g.tier()==1?0x7eaa64:0x578d58;
+            double variation=hash(g.arm(),g.x()+g.z());
+            mass(m,p,g.radius()*s,h*s,g.arm()*.73+g.tier(),
+                mix(shade,fog,mist*.85),mix(mix(sun,0xc0d68c,variation*.16),fog,mist),opacity,2);
+            Vec3 stem=center.add(g.x()*s,(floor+g.branchY()+4)*s,g.z()*s);
+            m.beam(stem,p.add(0,-h*s*.72,0),9*s,mix(0x725943,fog,mist),opacity,7);
+            for(int i=0;i<3;i++){
+                double a=g.forkAngle(i),r=g.forkLength();
+                Vec3 end=center.add((g.x()+Math.cos(a)*r)*s,(floor+g.bottom()+h*.5)*s,(g.z()+Math.sin(a)*r)*s);
+                m.branch(stem,end,a,a,13*s,3*s,0x725943,fog,mist,opacity,6,g.arm()+i);
+            }
+        }
+    }
+    // Build an irregular volumetric crown out of overlapping shaded lobes, not a single flat disc.
+    private static void foliage(C9HorizonMesh m,Vec3 c,double radius,double phase,int shade,int leaf,float alpha,int detail){
+        mass(m,c,radius*.86,radius*.51,phase,shade,leaf,alpha,detail);int lobes=detail==0?2:detail==1?3:5;
+        for(int j=0;j<lobes;j++){
+            double a=phase+j*TAU/lobes;
+            double h=.5+.5*Math.sin(phase*4+j*2.7);
+            Vec3 p=c.add(Math.cos(a)*radius*.55,(-.09+.44*h)*radius,Math.sin(a)*radius*.55);
+            mass(m,p,radius*(.42+.18*h),radius*(.24+.23*h),a*.73,
+                mix(shade,leaf,.12),mix(leaf,0xd3e5a1,h*.18),alpha,detail);
+        }
+    }
+    // Four irregular rings form a volumetric lobe with underside shading, rounded shoulders
+    // and a flattened jagged crest, matching the solid/faceted Minecraft tree language.
+    private static void mass(C9HorizonMesh m,Vec3 c,double radius,double height,double phase,int base,int top,float alpha){
+        mass(m,c,radius,height,phase,base,top,alpha,1);
+    }
+    private static void mass(C9HorizonMesh m,Vec3 c,double radius,double height,double phase,int base,int top,float alpha,int detail){
+        int n=detail==0?6:detail==1?8:12;
+        double[] widths=detail==0?new double[]{.42,1,.48}:detail==1?new double[]{.28,.86,1,.43}:new double[]{.26,.73,1,.81,.34};
+        double[] heights=detail==0?new double[]{-.78,0,.79}:detail==1?new double[]{-1,-.35,.25,.82}:new double[]{-1,-.58,-.02,.44,.83};
+        int layers=widths.length;
+        Vec3[][] rings=new Vec3[layers][n];
+        for(int j=0;j<layers;j++)for(int i=0;i<n;i++){
+            double a=i*TAU/n+phase+j*.05;
+            double r=radius*widths[j]*(.91+.10*Math.sin(phase*3+a*5)+.05*Math.cos(a*9));
+            rings[j][i]=c.add(Math.cos(a)*r,height*(heights[j]+.07*Math.sin(a*3+phase)),Math.sin(a)*r);
+        }
+        for(int j=0;j<layers-1;j++)for(int i=0;i<n;i++){
+            int k=(i+1)%n;double a=i*TAU/n+phase;
+            int col=mix(base,top,.12+j*.70/Math.max(1,layers-2)+.08*Math.sin(a+phase));
+            m.q(rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k],col,alpha);
+        }
+        Vec3 low=c.add(0,-height*1.03,0),high=c.add(0,height*.88,0);
+        for(int i=0;i<n;i++){
+            int k=(i+1)%n;
+            m.q(low,rings[0][i],rings[0][k],low,base,alpha);
+            m.q(rings[layers-1][i],high,high,rings[layers-1][k],top,alpha);
+        }
+    }
+    private static Vec3 edge(Vec3 c,int y,double a,double s){
+        double r=TreeScale.radius(y,a)*s;
+        return c.add(r*Math.cos(a),y*s,r*Math.sin(a));
+    }
+}

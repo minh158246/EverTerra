@@ -1,1 +1,19 @@
-{"model":{"type":"minecraft:model","model":"everterra_next:item/polished_nephrite_regional97"}}
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "everterra_next:item/p132/polished_nephrite_relief"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "everterra_next:item/p132/polished_nephrite_flat"
+    }
+  }
+}

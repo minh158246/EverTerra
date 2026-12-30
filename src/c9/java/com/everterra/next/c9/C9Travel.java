@@ -1,0 +1,282 @@
+package com.everterra.next.c9;
+import net.minecraft.commands.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.*;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.phys.*;
+import net.minecraft.sounds.*;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import java.util.*;
+
+public final class C9Travel {
+    record Ride(int from,int to,long started){}
+    static final Map<UUID,Ride> rides=new HashMap<>();
+    static final Map<UUID,Integer> choices=new HashMap<>();
+    static final Map<UUID,Long> next=new HashMap<>();
+    static final Set<UUID> moving=new HashSet<>();
+    record Request(int id,long deadline){}
+    private static final Map<UUID,Request> pending=new HashMap<>();
+    static final Map<UUID,Long> returns=new HashMap<>();
+    static void disconnect(UUID id){pending.remove(id);returns.remove(id);rides.remove(id);choices.remove(id);next.remove(id);moving.remove(id);}
+    static void clear(){pending.clear();returns.clear();rides.clear();choices.clear();next.clear();moving.clear();}
+    public static boolean relocating(ServerPlayer p){return moving.contains(p.getUUID());}
+    private static void say(ServerPlayer p,String s){p.sendOverlayMessage(Component.literal(s));}
+    static String name(C9World w,int id){return id<0?"World Tree Heart":w.layout.layer(id).displayName();}
+    private static boolean ready(ServerPlayer p,long t){
+        if(next.getOrDefault(p.getUUID(),-1L)>t)return false;
+        next.put(p.getUUID(),t+6);return true;
+    }
+    public static BlockPos landing(C9World w,ServerLevel l,int id){
+        var origin=w.node(id);
+        if(!l.hasChunkAt(origin)||!l.getBlockState(origin).is(C9.HEART))return null;
+        for(int r=0;r<=4;r++)for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++){
+            if(Math.max(Math.abs(x),Math.abs(z))!=r)continue;
+            var base=origin.offset(x,0,z);
+            if(!l.getBlockState(base).is(C9.HEART)&&!l.getBlockState(base).is(C9.APERTURE))continue;
+            var pos=base.above();
+            if(l.getBlockState(pos).isAir()&&l.getBlockState(pos.above()).isAir()&&
+                l.getWorldBorder().isWithinBounds(pos)&&l.noCollision(null,new AABB(pos).expandTowards(0,1,0))&&
+                l.players().stream().noneMatch(p->p.isAlive()&&p.distanceToSqr(Vec3.atBottomCenterOf(pos))<1.0))return pos;
+        }
+        return null;
+    }
+    static boolean land(C9World w,ServerPlayer p,int id){
+        if(!p.isAlive()||p.isRemoved()||p.isPassenger()||p.isVehicle())return false;
+        var l=p.level();var target=landing(w,l,id);if(target==null)return false;
+        var u=p.getUUID();moving.add(u);
+        try{
+            if(!p.teleportTo(l,target.getX()+.5,target.getY(),target.getZ()+.5,Set.of(),p.getYRot(),0,false))return false;
+            w.state.put("last:"+u,id);p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);p.extinguishFire();
+            l.playSound(null,target,C9Sounds.cue("ascension_arrive"),SoundSource.PLAYERS,1.05f,.86f+Math.max(0,id)*.012f);
+            l.sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,1,.6,1,.05);
+            say(p,name(w,id));return true;
+        }finally{moving.remove(u);}
+    }
+    public static boolean begin(ServerPlayer p,int id){
+        var w=C9World.of(p.level());if(w==null||id< -1||id>9||!p.isAlive()||p.isRemoved()||p.isSpectator())return false;
+        var u=p.getUUID();int from=w.nodeAt(p.blockPosition());
+        if(from== -2||!p.level().getBlockState(w.node(from)).is(C9.HEART)){say(p,"Stand on a Yggdrasil node.");return false;}
+        if(!p.isCreative()&&w.state.last(u)!=from)return false;
+        if(id==from||rides.containsKey(u))return false;
+        if(p.isPassenger()||p.isVehicle()){say(p,"Dismount before ascension.");return false;}
+        if(id>=0&&(w.state.unlocked(u)&(1<<id))==0){
+            say(p,"Locked. Attune a Norn Sigil in "+name(w,w.layout.layer(id).rule().requiredUnlock())+".");return false;
+        }
+        if(landing(w,p.level(),id)==null){say(p,"Destination obstructed. Stay at the current node.");return false;}
+        C9View.send(w,p,1);
+        rides.put(u,new Ride(from,id,p.level().getGameTime()));
+        say(p,"Ascension to "+name(w,id)+" · stay on the dais");
+        p.level().playSound(null,p.blockPosition(),C9Sounds.cue("ascension_charge"),SoundSource.PLAYERS,.95f,.9f);
+        return true;
+    }
+    public static void interact(ServerPlayer p,BlockPos pos,boolean shrine){
+        var l=p.level();var w=C9World.of(l);if(w==null||!p.isAlive()||!ready(p,l.getGameTime()))return;
+        UUID u=p.getUUID();int id=w.layout.realm(pos.getY());
+        if(shrine){
+            if(id<0||(w.state.unlocked(u)&(1<<id))==0)return;
+            String k="sigil:"+u+":"+id;
+            if(w.state.get(k,0)>0){say(p,"Already attuned.");return;}
+            w.state.put(k,1);
+            var opened=new ArrayList<String>();
+            for(var q:w.layout.layers)if(q.rule().requiredUnlock()==id){
+                w.state.unlock(u,q.layerId());opened.add(q.displayName());
+            }
+            int health=Math.min(100,w.state.get("vitality",60)+4);
+            w.state.put("vitality",health);w.state.put("sap:"+id,Math.min(100,w.state.get("sap:"+id,35)+18));
+            if(id==9)w.state.put("ragnarok",1);
+            award(p,w);
+            p.sendSystemMessage(Component.literal("Norn Sigil · "+(opened.isEmpty()?"World Tree restored":String.join(", ",opened))+" · Vitality "+health));
+            return;
+        }
+        if(w.nodeAt(p.blockPosition())!=id)return;
+        if(p.isShiftKeyDown()){
+            int n=choices.getOrDefault(u,id);
+            for(int i=0;i<11;i++){
+                n=n==9?-1:n+1;
+                if(n!=id&&(n<0||(w.state.unlocked(u)&(1<<n))!=0))break;
+            }
+            choices.put(u,n);say(p,"Next · "+name(w,n)+" · Use to travel");return;
+        }
+        int to=choices.getOrDefault(u,id<0?2:-1);
+        if(to==id)to=id<0?2:-1;
+        choices.remove(u);begin(p,to);
+    }
+    private static void award(ServerPlayer p,C9World w){
+        UUID id=p.getUUID();int n=w.state.fragments(id);
+        if(n<9&&p.getInventory().add(new ItemStack(C9.FRAGMENT)))w.state.put("clues:"+id,n+1);
+    }
+    public static void compass(ServerPlayer p){
+        var l=p.level();var w=C9World.of(l);if(w==null||!ready(p,l.getGameTime()))return;
+        int bits=w.state.fragments(p.getUUID()),q=bits<2?4:bits<5?8:16;
+        double x=w.tree.x()-p.getX(),z=w.tree.z()-p.getZ();
+        int idx=Math.floorMod((int)Math.round(Math.atan2(x,-z)*q/Math.TAU),q)*16/q;
+        String dir="N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ")[idx];
+        say(p,"World Tree "+dir+" · "+(x*x+z*z<512*512?"Roots nearby":x*x+z*z<4096*4096?"Resonating":"Distant")+" · Fragments "+bits);
+        // Surface echoes are physical relics, not free currency from repeated compass use.
+        if(bits<5&&w.layout.realm(p.getBlockY())<0&&p.getBlockY()>=60)
+            l.sendParticles(ParticleTypes.HAPPY_VILLAGER,p.getX(),p.getY()+1,p.getZ(),4,1,1,1,.02);
+    }
+    static void tick(ServerLevel l){
+        var w=C9World.of(l);
+        if(w==null||l.players().isEmpty())return;
+        long t=l.getGameTime();
+        for(var p:l.players()){
+            UUID u=p.getUUID();var ride=rides.get(u);int y=p.getBlockY();
+            if(!p.isAlive()||p.isRemoved()){disconnect(u);continue;}
+            if((t+p.getId())%40==0)C9View.send(w,p,0);
+            if(p.isSpectator()){disconnect(u);continue;}
+            var request=pending.get(u);
+            if(request!=null){
+                if(request.deadline()<t){pending.remove(u);say(p,"The roots are busy. Try again.");}
+                else if(l.hasChunkAt(w.node(-1))){
+                    pending.remove(u);
+                    if(!land(w,p,request.id()))say(p,"Destination obstructed.");
+                    continue;
+                }else if(t%20==0)requestChunk(l,w.node(-1));
+            }
+            if(returns.containsKey(u)){
+                if(returns.get(u)<t){returns.remove(u);say(p,"The roots are busy. Try again.");}
+                else if(l.hasChunkAt(w.node(-1))){returns.remove(u);rescue(p,w);continue;}
+            }
+            if(ride!=null){
+                long age=t-ride.started();
+                if(w.nodeAt(p.blockPosition())!=ride.from()||p.isPassenger()||p.isVehicle()){
+                    rides.remove(u);C9View.send(w,p,-1);l.playSound(null,p.blockPosition(),C9Sounds.cue("ascension_cancel"),SoundSource.PLAYERS,.75f,1);say(p,"Ascension cancelled.");
+                }else if(age>=44){
+                    rides.remove(u);
+                    if(!land(w,p,ride.to()))say(p,"Destination blocked. Still at the original node.");
+                }else if(age%2==0){
+                    if(age==22)l.playSound(null,p.blockPosition(),C9Sounds.cue("ascension_flow"),SoundSource.PLAYERS,.9f,1);
+                    for(int i=0;i<3;i++){
+                        double a=age*.3+i*Math.TAU/3;
+                        l.sendParticles(ParticleTypes.END_ROD,p.getX()+Math.cos(a)*1.5,p.getY()+age*.09,p.getZ()+Math.sin(a)*1.5,1,.02,.04,.02,.012);
+                    }
+                }
+                continue;
+            }
+            if(!p.isCreative()&&!CelestialSeal.allowed(w.layout,w.state.last(u),y)){
+                p.stopRiding();p.ejectPassengers();p.resetFallDistance();
+                p.setDeltaMovement(Vec3.ZERO);p.syncVelocity=true;
+                if(l.hasChunkAt(w.node(-1))||t%20==0)rescue(p,w);
+                continue;
+            }
+            if(y>320||y< -128){
+                int id=w.layout.realm(y);
+                if(C9RealmCycle.active(w.layout.settings.realmRadius(),id,w.tree.squared(p.getBlockX(),p.getBlockZ())))
+                    C9Environment.apply(l,w,p,id,t);
+            }
+        }
+    }
+    private static void requestChunk(ServerLevel l,BlockPos dest){
+        l.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL,
+            new net.minecraft.world.level.ChunkPos(dest.getX()>>4,dest.getZ()>>4),1);
+    }
+    static boolean rescue(ServerPlayer p,C9World w){
+        if(rides.containsKey(p.getUUID())||!p.isAlive())return false;
+        var l=p.level();var dest=w.node(w.state.last(p.getUUID()));
+        if(!l.hasChunkAt(dest)){
+            requestChunk(l,dest);
+            returns.putIfAbsent(p.getUUID(),l.getGameTime()+200);
+            say(p,"Calling the roots...");return false;
+        }
+        return land(w,p,w.state.last(p.getUUID()))||land(w,p,-1);
+    }
+    private static int send(CommandSourceStack s,String line){
+        s.sendSuccess(()->Component.literal(line),false);return 1;
+    }
+    private static C9World require(CommandSourceStack s) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var w=C9World.of(s.getLevel());
+        if(w==null)throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(Component.literal("Create a new Nine Heavens (C9) world.")).create();
+        return w;
+    }
+    public static void commands(){
+        CommandRegistrationCallback.EVENT.register((d,access,env)->{
+            var root=Commands.literal("c9");
+            root.then(Commands.literal("resources").executes(c->{
+                var w=require(c.getSource());int id=w.layout.realm(BlockPos.containing(c.getSource().getPosition()).getY());
+                return send(c.getSource(),id<0?"Surface: Nephrite, Stormvein, Cloudjade and Aether in their original biomes. /c9 resources <0-9>":C9Progression.GUIDE[id]);
+            }).then(Commands.argument("id",IntegerArgumentType.integer(0,9)).executes(c->
+                send(c.getSource(),C9Progression.GUIDE[IntegerArgumentType.getInteger(c,"id")]))));
+
+            root.then(Commands.literal("return").executes(c->{
+                var p=c.getSource().getPlayerOrException();var w=require(c.getSource());
+                if(w.state.last(p.getUUID())<0)return send(c.getSource(),"Use a Norn Compass to find the Heart.");
+                return rescue(p,w)?1:0;
+            }));
+            root.then(Commands.literal("travel").then(Commands.argument("id",IntegerArgumentType.integer(-1,9)).executes(c->
+                begin(c.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(c,"id"))?1:0)));
+            root.then(Commands.literal("inspect").executes(c->{
+                var w=require(c.getSource());var here=BlockPos.containing(c.getSource().getPosition());
+                int id=w.layout.realm(here.getY());
+                String where="Surface";
+                if(id>=0){
+                    where=name(w,id);
+                    if(C9RealmCycle.active(w.layout.settings.realmRadius(),id,w.tree.squared(here.getX(),here.getZ()))){
+                        var layer=w.layout.layer(id);
+                        var local=C9RealmCycle.sample(layer,w.tree.x(),w.tree.z(),c.getSource().getLevel().getGameTime());
+                        where+=" · "+local.describe(layer);
+                    }else where+=" · outside branch region";
+                }
+                return send(c.getSource(),"C9 · "+where+" · Vitality "+w.state.get("vitality",60)+" · Shift-use to select · use to travel");
+            }));
+            java.util.function.Predicate<CommandSourceStack> op=Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+            var sites=Commands.literal("site");
+            var siteId=Commands.argument("id",IntegerArgumentType.integer(0,9));
+            for(var scale:C9Sites.Scale.values()){
+                siteId.then(Commands.literal(scale.name().toLowerCase(Locale.ROOT)).executes(c->{
+                    var w=require(c.getSource());var here=c.getSource().getPosition();
+                    int id=IntegerArgumentType.getInteger(c,"id");
+                    var nearest=w.sites.all().stream().filter(p->p.id()==id&&p.scale()==scale)
+                        .min(Comparator.comparingDouble(p->Math.hypot(w.tree.x()+p.x()-here.x,w.tree.z()+p.z()-here.z)));
+                    if(nearest.isEmpty())return send(c.getSource(),"No suitable site in this realm.");
+                    var p=nearest.get();
+                    var landing=w.node(id).offset(p.x(),p.y()+1,p.z());
+                    return send(c.getSource(),name(w,id)+" · "+scale+" · "+landing.toShortString());
+                }));
+            }
+            root.then(Commands.literal("locate").requires(op).then(sites.then(siteId))
+                .then(Commands.literal("yggdrasil").executes(c->send(c.getSource(),"Yggdrasil Heart "+require(c.getSource()).node(-1).toShortString())))
+                .then(Commands.literal("layer").then(Commands.argument("id",IntegerArgumentType.integer(0,9)).executes(c->
+                    send(c.getSource(),"C9 layer "+require(c.getSource()).node(IntegerArgumentType.getInteger(c,"id")).above().toShortString())))));
+            for(String cmd:List.of("layer","unlock"))root.then(Commands.literal(cmd).requires(op)
+              .then(Commands.argument("id",IntegerArgumentType.integer(-1,9)).executes(c->{
+                int id=IntegerArgumentType.getInteger(c,"id");var p=c.getSource().getPlayerOrException();var w=require(c.getSource());
+                if(id>=0)w.state.unlock(p.getUUID(),id);
+                if(cmd.equals("unlock"))return send(c.getSource(),"Unlocked "+name(w,id));
+                if(!p.level().hasChunkAt(w.node(id))){
+                    if(p.isSpectator())return send(c.getSource(),"Switch to Creative or Survival before travel.");
+                    pending.put(p.getUUID(),new Request(id,p.level().getGameTime()+1200));
+                    requestChunk(p.level(),w.node(id));return send(c.getSource(),"Loading Yggdrasil...");
+                }
+                return land(w,p,id)?1:0;
+              })));
+            for(String cmd:List.of("validate_geometry","validate_tree","validate_seals","test_travel"))
+                root.then(Commands.literal(cmd).requires(op).executes(c->{
+                    var s=c.getSource();var w=require(s);w.layout.validate();
+                    if(!cmd.equals("validate_geometry")){
+                        var l=s.getLevel();var t=w.tree;
+                        if(!l.hasChunkAt(w.node(-1))){requestChunk(l,w.node(-1));s.sendFailure(Component.literal("Loading Yggdrasil. Run the check again at the Heart."));return 0;}
+                        for(int id=-1;id<=9;id++){
+                            var center=w.node(id);
+                            if(!l.getBlockState(center).is(C9.HEART)||!l.getBlockState(center.above()).isAir()||
+                              !l.getBlockState(center.east(3)).is(C9.APERTURE)||id>=0&&
+                              !l.getBlockState(new BlockPos(t.x()-8,w.layout.layer(id).lowerBoundaryY(),t.z())).is(C9.SEAL)){
+                                s.sendFailure(Component.literal("Invalid C9 node "+id));return 0;}
+                        }
+                    }
+                    if(cmd.equals("test_travel")){
+                        var p=s.getPlayerOrException();return begin(p,w.nodeAt(p.blockPosition())==2?-1:2)?1:0;
+                    }
+                    return send(s,"PASS "+cmd+" · 9 tiers + Nether Root");
+                }));
+            // The original module can register an operator-only "everterra" root
+            // before this callback. A standalone root provides the same scoped
+            // commands to Survival, without weakening any legacy permissions.
+            d.register(root);
+            d.register(Commands.literal("everterra").then(root));
+        });
+    }
+}

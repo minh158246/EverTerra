@@ -95,15 +95,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "everterra_next:chaos_core"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "everterra_next:ananke_emblem"
         }
       ]

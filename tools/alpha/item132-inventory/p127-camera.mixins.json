@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "everterra.alpha.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ArenaReviewCamera"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

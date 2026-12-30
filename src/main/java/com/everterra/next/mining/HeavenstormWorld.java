@@ -1,6 +1,7 @@
 package com.everterra.next.mining;
 
 import com.everterra.next.EverTerraNext;
+import com.everterra.next.boss.OlympianMiniBossEntity;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -39,7 +40,18 @@ public final class HeavenstormWorld {
             for(ServerPlayer player:level.players())refresh(player);
         });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity,source,base,taken,blocked)->{
-            if(blocked||taken<=0||!source.is(DamageTypes.PLAYER_ATTACK)||!(source.getEntity() instanceof ServerPlayer player))return;
+            if(blocked||taken<=0)return;
+            // Zeus's electrical skills use mobAttack instead of a LightningBolt.
+            // Charge from actual successful spell contact only, not idle/melee attacks,
+            // other bosses, blocked hits or visual-only electricity. Boss damage remains intact.
+            if(entity instanceof ServerPlayer wearer&&wearer.isAlive()&&!wearer.isCreative()&&!wearer.isSpectator()
+                && source.is(DamageTypes.MOB_ATTACK)&&source.getEntity() instanceof OlympianMiniBossEntity zeus
+                && zeus.getKind()==OlympianMiniBossEntity.Kind.ZEUS&&zeus.skill()!=null
+                && zeus.attackTick()>=zeus.windupTicks()&&zeus.attackTick()<zeus.windupTicks()+zeus.activeTicks()){
+                var talisman=equipped(wearer);
+                if(!talisman.isEmpty())gain(wearer,talisman,true);
+            }
+            if(!source.is(DamageTypes.PLAYER_ATTACK)||!(source.getEntity() instanceof ServerPlayer player))return;
             var item=equipped(player);
             if(item.isEmpty())return;
             long now=player.level().getGameTime();
@@ -112,10 +124,13 @@ public final class HeavenstormWorld {
         Set<UUID> seen=SEEN.computeIfAbsent(player,k->new LinkedHashSet<>());
         if(!seen.add(bolt.getUUID()))return true; // multiple flashes of a single bolt do not stack
         if(seen.size()>32){var it=seen.iterator();it.next();it.remove();}
+        gain(player,s,((LightningStyle)bolt).everterra$isArcane());
+        return true;
+    }
+    private static void gain(ServerPlayer player,ItemStack s,boolean arcane){
         long now=player.level().getGameTime();
         var layers=activeTyped(s,now);
         if(layers.size()>=MAX_LAYERS)layers.removeFirst();
-        boolean arcane=((LightningStyle)bolt).everterra$isArcane();
         layers.add(new Layer(now+LAYER_TICKS,arcane));
         for(int i=0;i<layers.size();i++)layers.set(i,new Layer(RelicChargeTiming.deadline(now,i),layers.get(i).arcane()));
         write(s,layers,cooldown(s),now);
@@ -123,7 +138,6 @@ public final class HeavenstormWorld {
         refresh(player);
         KunlunRelicVisualPayload.send(player.level(),KunlunRelicVisualPayload.THUNDER_ABSORB,player.getId(),player.position(),player.getLookAngle(),1.30f,layers.size(),arcane?KunlunRelicVisualPayload.ARCANE:KunlunRelicVisualPayload.NATURAL,18);
         player.sendOverlayMessage(Component.translatable("message.everterra_next.heavenstorm.charge",layers.size(),MAX_LAYERS));
-        return true;
     }
     public static void refresh(ServerPlayer player){
         var item=equipped(player);long now=player.level().getGameTime();

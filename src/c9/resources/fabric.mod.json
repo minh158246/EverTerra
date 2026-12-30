@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "everterra_c9",
+  "name": "EverTerra Nine Heavens - Yggdrasil",
+  "version": "1.0.0-preview.144.14",
+  "environment": "*",
+  "mixins": [
+    "c9.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.everterra.next.c9.C9"
+    ],
+    "client": [
+      "com.everterra.next.c9.C9Client"
+    ]
+  },
+  "depends": {
+    "everterra_next": "=1.0.0-preview.132.1",
+    "everterra_world": "*",
+    "everterra_ocean_weather": "*",
+    "everterra_mythology": "*",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "everterra_height14400": "=1.0.0"
+  }
+}

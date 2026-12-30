@@ -1,6 +1,19 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "everterra_next:item/void_germ"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "everterra_next:item/p132/void_germ_relief"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "everterra_next:item/p132/void_germ_flat"
+    }
   }
 }

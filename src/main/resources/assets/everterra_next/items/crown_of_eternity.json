@@ -1,6 +1,19 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "everterra_next:item/crown_of_eternity"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "everterra_next:item/p132/crown_of_eternity_relief"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "everterra_next:item/p132/crown_of_eternity_flat"
+    }
   }
 }

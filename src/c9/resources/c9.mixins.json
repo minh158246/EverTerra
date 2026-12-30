@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.everterra.next.c9.mixin",
+  "mixins": [
+    "C9GenerationMixin",
+    "C9BiomeSection", "C9BiomeFillMixin", "C9PaletteMixin", "C9HeightAccess",
+    "C9CourtsMixin",
+    "C9ProtectionMixin",
+    "C9TeleportMixin",
+    "C9PearlMixin", "C9FastSaveMixin", "C9SaveBackpressureMixin"
+  ],
+  "client": [
+    "C9LoginMixin", "C9SkyMixin", "C9FogMixin", "C9SectionMixin", "C9LightmapMixin", "C9WeatherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,38 @@
+param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual)
+if($Shrines -and (!$Vista -or $VistaOnly)){throw 'Use -Shrines with the full -Vista run'}
+if($Run -notmatch '^[a-z0-9-]+$'){throw 'invalid run'}
+$ErrorActionPreference='Stop';$root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path;Set-Location -LiteralPath $root
+$version=(Get-Content -Raw -LiteralPath 'src/c9/resources/fabric.mod.json'|ConvertFrom-Json).version
+if($version -notmatch '^1\.0\.0-preview\.(144(?:\.[0-9]+)?)$'){throw 'Review C9 protocol and profile'}
+$revision=$Matches[1]
+$dir=Join-Path $root "build/c9-p$revision/client-$Run";if(Test-Path -LiteralPath $dir){throw 'choose fresh isolated test directory'}
+$jdk='C:\Program Files\Eclipse Adoptium\jdk-25.0.5.8-hotspot\bin';$launch=Get-Content build/alpha-client-launch.json -Raw|ConvertFrom-Json
+New-Item -ItemType Directory -Force "$dir/mods","$dir/test-classes"|Out-Null
+Copy-Item -LiteralPath 'build/alpha-client-item132-inventory-review-b/options.txt' -Destination "$dir/options.txt"
+$base=Join-Path $root 'build/preview132-inventory-a/everterra-next-1.0.0-preview-132-inventory-art.jar'
+Copy-Item "build/c9-p$revision/modules/*.jar" -Destination "$dir/mods"
+if($Sodium){Copy-Item -LiteralPath 'build/alpha-client-olympian-weapons-preview53-better-combat-sodium/mods/sodium-fabric-0.9.3-beta.5+mc26.3.jar' -Destination "$dir/mods"}
+$quote={param($s) '"'+$s.Replace('\','\\').Replace('"','\"')+'"'}
+$deps=($launch.classpath.Split(';')|Where-Object {$_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"})-join ';'
+@('-proc:none','-cp',"$root/build/c9-p$revision/modules/everterra-c9-$version.jar;$base;$deps",'-d',"$dir/test-classes","$root/src/c9/clienttest/AlphaClientTest.java")|ForEach-Object {& $quote $_}|Set-Content "$dir/compile.args" -Encoding utf8NoBOM
+& "$jdk/javac.exe" "@$dir/compile.args";if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+Copy-Item -LiteralPath "$PSScriptRoot/client.fabric.mod.json" -Destination "$dir/test-classes/fabric.mod.json"
+& "$jdk/jar.exe" --create --file "$dir/mods/alpha-client-test.jar" -C "$dir/test-classes" .
+$arguments=@($launch.jvm)+@('-Xmx4G','-XX:ActiveProcessorCount=4','-Dfabric.client.gametest','-Dfabric.client.gametest.modid=everterra_alpha_client_test','-Deverterra.alpha.profile=height14400','-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true','-Dorg.lwjgl.system.allocator=system',"-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives","-XX:ErrorFile=$dir/hs_err_pid%p.log","-Dfabric.dli.config=$root/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=client','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient')
+if($Vista -or $VistaOnly){$arguments+='-Dc9.vista=true';$arguments+='-Dc9.auditLighting=true'}
+if($VistaOnly){$arguments+='-Dc9.vistaOnly=true'}
+if($Shrines){$arguments+='-Dc9.shrines=true'}
+if($ProgressionVisual){$arguments+='-Dc9.progressionVisual=true'}
+if($Exteriors){$arguments+='-Dc9.exteriors=true';$arguments+='-Dc9.auditLighting=true'}
+if($ProfileLoad){$arguments+='-XX:StartFlightRecording=filename=load.jfr,settings=profile,dumponexit=true,maxsize=150m';$arguments+='-Xlog:gc:file=gc.log:time,uptime'}
+foreach($entry in $launch.props.PSObject.Properties){$arguments+="-D$($entry.Name)=$($entry.Value)"}
+$arguments+=@('-cp',$deps,$launch.main)+@($launch.args)+@('--gameDir',$dir,'--username','AlphaPlaytest','--accessToken','0','--width','1280','--height','720','--graphicsBackend',$(if($Sodium -or $OpenGL){'opengl'}else{'vulkan'}))
+$arguments|ForEach-Object {& $quote $_}|Set-Content "$dir/client.args" -Encoding utf8NoBOM
+$proc=Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
+Write-Host "HEIGHT14400 NATIVE CLIENT PID $($proc.Id)"
+if(!$proc.WaitForExit(600000)){$proc.Kill();throw 'Isolated native height client timeout'}
+Get-Content -LiteralPath "$dir/logs/latest.log" -Tail 35
+Write-Host "P144 CLIENT exit $($proc.ExitCode)"
+if($proc.ExitCode -ne 0){Get-Content "$dir/stderr.txt" -Tail 20;exit $proc.ExitCode}
+$expected=if($ProgressionVisual){'C9 PROGRESSION VISUAL PASS'}elseif($Exteriors){'C9 EXTERIORS PASS 10 physical landmarks'}elseif($VistaOnly){'VISTA PASS P144 C9 six camera positions'}else{'ALPHA PASS P144 C9 client all realms and return'}
+if(!(Select-String -LiteralPath "$dir/logs/latest.log" -Pattern $expected -Quiet)){throw 'Missing client PASS'}

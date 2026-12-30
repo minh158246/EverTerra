@@ -39,7 +39,7 @@
   "message.everterra_next.heavenstorm.charge": "Heavenstorm absorbed lightning: %s/%s",
   "tooltip.everterra_next.heavenstorm.base": "Equipped: +12% melee damage, +15% attack speed.",
   "tooltip.everterra_next.heavenstorm.layers": "Stormforce: %s/%s | next expiry: %ss",
-  "tooltip.everterra_next.heavenstorm.layer_effect": "Each layer: +1% damage and +1.5% attack speed.",
+  "tooltip.everterra_next.heavenstorm.layer_effect": "Lightning and damaging Zeus skills charge it. Each layer: +1% damage and +1.5% attack speed.",
   "tooltip.everterra_next.heavenstorm.burst": "Full charge: next melee strike +4 damage; consumes 1 layer.",
   "tooltip.everterra_next.thunder_decree.delay": "Lightning strikes the fixed point after 1.5 seconds.",
   "tooltip.everterra_next.thunder_decree.mark": "Melee: Storm Mark for 5s; next lightning +3 damage.",

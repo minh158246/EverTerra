@@ -2,7 +2,16 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest downloadable preview: 131 – Olympian Combat & Layered Sound
+## Latest downloadable preview: Perf419 — Nine Heavens + Performance
+
+[Download Perf419 (six matching modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-perf419). Minecraft 26.3 / Fabric Loader 0.20.1 / Java 25 / Fabric API 0.166.0+26.3. Install all six JARs from this release; never install duplicate modules or the older monolithic height mod. For existing Art418 six-module installations, replace Core and Mythology only. No Art416–418 resource pack is required.
+
+- Nine Heavens: native Overworld Y=-2032..14399, nine realms connected by Yggdrasil; standalone Height Engine 1.0.0 and C9 P144.14 are separate modules. Use a backed-up instance and the correct world preset; never load extended-height saves without the Engine.
+- P144.14 progression: regional resources, loot, recipes, temples and trophies. Art418 includes 11 native 32px and 54 premium 64px item icons, integrated into the mods.
+- Perf419: exact statue voxel collisions, 252 retired assets removed, equivalent Chaos CPU geometry optimizations. No changes to gameplay, skills, active sounds or texture resolution. [Native checks and benchmark limitations](tools/art/PERF419_RELEASE_QA.md).
+- [Architecture and third-party credits](C9_ARCHITECTURE_SOURCES.md). Current C9 source is in `src/c9`; height engine sources and build tools are in `tools/height14400`. The standard Gradle build does not by itself package the six-module height/C9 distribution. Use the Release's tested binaries for gameplay.
+
+## Previous public preview: 131 – Olympian Combat & Layered Sound
 
 [Download Preview131 (four matching modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.131). Minecraft 26.3 / Fabric / Java 25. Install all four matching JARs; never mix versions or install the monolith alongside Core.
 

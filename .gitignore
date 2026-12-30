@@ -14,6 +14,16 @@
 !/tools/
 !/EVERTERRA_PART36_58_PROGRESS.md
 !/WATER_PHENOMENA_PROGRESS.md
+!/C9_YGGDRASIL_DESIGN.md
+!/C9_GEOMETRY_REPORT.md
+!/C9_REALM_LAYER_REFERENCE.md
+!/C9_TRAVEL_SYSTEM.md
+!/C9_TEST_REPORT.md
+!/C9_PERFORMANCE_REPORT.md
+!/C9_TAKEOVER_CHECKPOINT.md
+!/C9_ACCEPTANCE_TRACKER.md
+!/C9_README_VI.txt
+!/C9_ARCHITECTURE_SOURCES.md
 
 # No generated data, binary downloads, caches, screenshots, tokens or keys.
 **/.gradle/
@@ -43,3 +53,6 @@
 **/*.key
 **/*.p12
 **/*.keystore
+
+# Imported reference archives are not part of the published source.
+/tools/art/c9-reference-*/

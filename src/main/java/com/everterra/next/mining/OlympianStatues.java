@@ -117,6 +117,7 @@ public final class OlympianStatues {
     public static Item item(God god){return ITEMS.get(god);}
     public static int parts(God god){return BLOCKS.get(god).parts.length;}
     public static void register(){
+        long start=System.nanoTime();
         for(God god:God.values()){
             var id=Identifier.fromNamespaceAndPath(EverTerraNext.MOD_ID,god.id());
             var key=ResourceKey.create(Registries.BLOCK,id);
@@ -128,6 +129,7 @@ public final class OlympianStatues {
             Registry.register(BuiltInRegistries.ITEM,ikey,item);ITEMS.put(god,item);
         }
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(o->{for(God god:God.values())if(god!=God.CRONUS)o.accept(item(god));});
+        org.slf4j.LoggerFactory.getLogger("everterra_next/statues").info("STATUE REGISTER {} gods in {} ms",God.values().length,(System.nanoTime()-start)/1_000_000L);
     }
     private static int localX(int part){return part>=250?OUTER[(part-250)%52][0]:part%5-2;}
     private static int localZ(int part){return part>=250?OUTER[(part-250)%52][1]:part<150?part/5%3-1:((part-150)%10<5?-2:2);}
@@ -189,6 +191,44 @@ public final class OlympianStatues {
         }
         return true;
     }
+    /** All generated statue boxes have integer coordinates in one 16x16x16 cell.
+     *  Fill their exact union once. Repeated Shapes.or optimized the full shape for
+     *  every tiny cuboid and blocked both client and dedicated-server startup.
+     *  Preserve the original union path for any future out-of-grid source geometry. */
+    static VoxelShape exactCollision(int[][] boxes,int turn){
+        if(boxes.length==0)return Shapes.empty();
+        for(var b:boxes)if(b.length!=6||b[0]<0||b[1]<0||b[2]<0||b[3]>16||b[4]>16||b[5]>16||b[0]>=b[3]||b[1]>=b[4]||b[2]>=b[5])return legacyCollision(boxes,turn);
+        var grid=new BitSetDiscreteVoxelShape(16,16,16);
+        int occupied=0;
+        for(var b:boxes){
+            int x1=b[0],y1=b[1],z1=b[2],x2=b[3],y2=b[4],z2=b[5];
+            int[] r=switch(turn){
+                case 1->new int[]{16-z2,x1,16-z1,x2};
+                case 2->new int[]{16-x2,16-z2,16-x1,16-z1};
+                case 3->new int[]{z1,16-x2,z2,16-x1};
+                default->new int[]{x1,z1,x2,z2};
+            };
+            for(int x=r[0];x<r[2];x++)for(int y=y1;y<y2;y++)for(int z=r[1];z<r[3];z++)
+                if(!grid.isFull(x,y,z)){grid.fill(x,y,z);occupied++;}
+        }
+        if(occupied==0)return Shapes.empty();
+        if(occupied==4096)return Shapes.block();
+        return new CubeVoxelShape(grid);
+    }
+    private static VoxelShape legacyCollision(int[][] boxes,int turn){
+        VoxelShape shape=Shapes.empty();
+        for(var b:boxes){
+            int x1=b[0],y1=b[1],z1=b[2],x2=b[3],y2=b[4],z2=b[5];
+            int[] r=switch(turn){
+                case 1->new int[]{16-z2,x1,16-z1,x2};
+                case 2->new int[]{16-x2,16-z2,16-x1,16-z1};
+                case 3->new int[]{z1,16-x2,z2,16-x1};
+                default->new int[]{x1,z1,x2,z2};
+            };
+            shape=Shapes.or(shape,Block.box(r[0],y1,r[1],r[2],y2,r[3]));
+        }
+        return shape.optimize();
+    }
     public static class StatueBlock extends Block {
         private final God god;
         private final int[] parts;
@@ -206,18 +246,7 @@ public final class OlympianStatues {
                         shapes[t][i]=geometry[i].length==0?Shapes.empty():Shapes.block();
                         continue;
                     }
-                    VoxelShape shape=Shapes.empty();
-                    for(var b:geometry[i]){
-                        int x1=b[0],y1=b[1],z1=b[2],x2=b[3],y2=b[4],z2=b[5];
-                        int[] r=switch(t){
-                            case 1->new int[]{16-z2,x1,16-z1,x2};
-                            case 2->new int[]{16-x2,16-z2,16-x1,16-z1};
-                            case 3->new int[]{z1,16-x2,z2,16-x1};
-                            default->new int[]{x1,z1,x2,z2};
-                        };
-                        shape=Shapes.or(shape,Block.box(r[0],y1,r[1],r[2],y2,r[3]));
-                    }
-                    shapes[t][i]=shape.optimize();
+                    shapes[t][i]=exactCollision(geometry[i],t);
                 }
             }
             parts=used.stream().mapToInt(Integer::intValue).toArray();

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:compass",
+    "minecraft:oak_sapling",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "everterra_next:norn_compass",
+    "count": 1
+  }
+}

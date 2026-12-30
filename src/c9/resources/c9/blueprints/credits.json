@@ -1,0 +1,83 @@
+[
+  {
+    "realm": 2,
+    "title": "viking-longhouse-survival-hall",
+    "author": "BuildSchem",
+    "license": "CC BY 4.0",
+    "source": "https://www.schemcraft.com/schematics/viking-longhouse-survival-hall",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Cropped principal structure; adapted palette; stripped all entities/unsafe blocks/source NBT/fluids and detached pieces; repaired Viking ridge, joined fences/panes, fixed door halves and Greek approach; safe center and terrain-fitted placement.",
+    "voxels": 11514,
+    "detached_removed": 80,
+    "palette": 90,
+    "columns": 2819,
+    "bounds": [
+      [
+        -35,
+        34
+      ],
+      [
+        0,
+        29
+      ],
+      [
+        -26,
+        25
+      ]
+    ]
+  },
+  {
+    "realm": 4,
+    "title": "ultimate-cherry-dragon-pagoda-survival-base",
+    "author": "BuildSchem",
+    "license": "CC BY 4.0",
+    "source": "https://www.schemcraft.com/schematics/ultimate-cherry-dragon-pagoda-survival-base",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Cropped principal structure; adapted palette; stripped all entities/unsafe blocks/source NBT/fluids and detached pieces; repaired Viking ridge, joined fences/panes, fixed door halves and Greek approach; safe center and terrain-fitted placement.",
+    "voxels": 75531,
+    "detached_removed": 16,
+    "palette": 89,
+    "columns": 5365,
+    "bounds": [
+      [
+        -40,
+        40
+      ],
+      [
+        0,
+        70
+      ],
+      [
+        -38,
+        37
+      ]
+    ]
+  },
+  {
+    "realm": 6,
+    "title": "ultimate-greek-temple-survival-base",
+    "author": "BuildSchem",
+    "license": "CC BY 4.0",
+    "source": "https://www.schemcraft.com/schematics/ultimate-greek-temple-survival-base",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Cropped principal structure; adapted palette; stripped all entities/unsafe blocks/source NBT/fluids and detached pieces; repaired Viking ridge, joined fences/panes, fixed door halves and Greek approach; safe center and terrain-fitted placement.",
+    "voxels": 87957,
+    "detached_removed": 459,
+    "palette": 49,
+    "columns": 4979,
+    "bounds": [
+      [
+        -37,
+        36
+      ],
+      [
+        0,
+        44
+      ],
+      [
+        -38,
+        34
+      ]
+    ]
+  }
+]

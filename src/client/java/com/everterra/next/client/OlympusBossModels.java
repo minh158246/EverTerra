@@ -92,6 +92,10 @@ final class OlympusBossModels {
         double scale=(.22+.78*grow)*(f.chaosShift()>0?.18+.82*Math.abs(f.chaosShift()-9)/9.:1);
         torso.scale((float)scale);
 
+        // The renderer submits these two passes separately. Partition the
+        // traversal at the same spectral boundaries used by qMapped; skip
+        // the non-matching geometry *before* any vertex or primitive work.
+        if(pass!=2){
         // Monumental, broken two-tone rings behind the back. Extruded sections
         // are separated by intentional gaps, with a thin luminous inner track.
         for(int k=0;k<2;k++){
@@ -163,11 +167,13 @@ final class OlympusBossModels {
         m.gem(head,v(0,1.64,.17),.15,.42,.09,HAIR);
         for(int side:new int[]{-1,1}){m.gem(head,v(side*.88,.91,-.05),.14,.40,.15,side<0?GOLD:VIOLET);m.gem(head,v(side*1.02,.46,-.16),.12,.29,.13,side<0?SILVER:STEEL);}
 
+        }
         // Six individually articulated arms: two solid armored, four spectral
         // continuous star-filled limbs. Main shoulders/forearms overlay the
         // energy flesh with fitted block plates; elbow/knee gaps are covered.
         for(int k=0;k<6;k++){
             int side=k%2==0?-1:1,tier=k/2;boolean creation=side<0,primary=tier==0;
+            if(pass==1&&!primary||pass==2&&primary)continue;
             m.spectral=!primary;var phrase=BossCastChoreography.chaos(f,tier);var joint=creation?phrase.left():phrase.right();
             double spectralScale=primary?1:.64+.05*(phase-1);
             double sx=side*(primary?1.72+open*.18:1.52+tier*.24),sy=primary?.84:1.06-(tier-1)*1.43,sz=primary?.03:-.75-tier*.28;
@@ -233,6 +239,7 @@ final class OlympusBossModels {
             .translate(0,1.56f,0);
         // dark fractured matter, double twisting energy ribbons and detached
         // crystalline chips; movement reads as levitation and flowing mass.
+        if(pass!=2){
         m.loft(lowerBody,STAR,18,new double[][]{{-1.62,1.11,.78,0,0},{-2.38,1.16,.74,0,0},{-3.12,.94,.63,.05,0},{-4.16,.60,.46,-.04,0},{-5.44,.21,.20,0,0}});
         for(int layer=0;layer<3;layer++){
             double radius=1.28-layer*.12;
@@ -244,7 +251,10 @@ final class OlympusBossModels {
                 m.gem(shard,v(0,.29,.04),.12,.19,.12,j%5==0?HAIR:VIOLET);
             }
         }
-        m.spectral=true;for(int k=0;k<3;k++){
+        }
+        m.spectral=true;
+        if(pass!=1){
+        for(int k=0;k<3;k++){
             Vec3 prev=null;
             int steps=m.highDetail?60:36;for(int j=0;j<=steps;j++){
                 double u=j/(double)steps,a=k*TAU/3+u*TAU*(1.45+k*.12)+age*.035*(k==1?-1:1);
@@ -279,10 +289,11 @@ final class OlympusBossModels {
                 previous=now;last=width;
             }
         }
+        }
         m.spectral=false;
         // Independent carved crystal orbit, below the waist,
         // complementing the broken rings behind the upper body.
-        for(int layer=0;layer<2;layer++){
+        if(pass!=2)for(int layer=0;layer<2;layer++){
             Matrix4f g=rt(lowerBody,v(0,-3.8-layer*.74,0),.28+layer*.41,age*.024*(layer==0?1:-1),.15*Math.sin(age*.05));
             for(int j=0;j<24;j++){
                 if((j+layer)%7==3)continue;double a=j*TAU/24,r=1.9+layer*.44+open*.16;
@@ -389,6 +400,18 @@ final class OlympusBossModels {
         final PoseStack.Pose pose;final VertexConsumer out;final int light,tint;final boolean originMaterials,highDetail;final int pass;boolean spectral;Vec3 eye;
         Mesh(PoseStack.Pose pose,VertexConsumer out,int light,int tint){this(pose,out,light,tint,false,true,0);} Mesh(PoseStack.Pose pose,VertexConsumer out,int light,int tint,boolean originMaterials,boolean highDetail,int pass){this.pose=pose;this.out=out;this.light=light;this.tint=tint;this.originMaterials=originMaterials;this.highDetail=highDetail;this.pass=pass;}
         private final Vector3f A=new Vector3f(),B=new Vector3f(),C=new Vector3f(),D=new Vector3f();
+        private final Vector3f posedPosition=new Vector3f(),posedNormal=new Vector3f();
+        // Fixed angle tables have the identical arithmetic used in shaft/loft.
+        private static final int MAX_RING_SIDE=64;
+        private static final double[][] RING_COS=new double[MAX_RING_SIDE+1][],RING_SIN=new double[MAX_RING_SIDE+1][];
+        static{
+            for(int sides=1;sides<=MAX_RING_SIDE;sides++){
+                double[] cos=new double[sides+1],sin=new double[sides+1];
+                for(int i=0;i<=sides;i++){double a=(i+.5)*TAU/sides;cos[i]=Math.cos(a);sin[i]=Math.sin(a);}
+                RING_COS[sides]=cos;RING_SIN[sides]=sin;
+            }
+        }
+        private Vec3[] ringA=new Vec3[16],ringB=new Vec3[16];
         private static void transform(Matrix4f m,Vec3 q,Vector3f out){m.transformPosition((float)q.x,(float)q.y,(float)q.z,out);}
         void q(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int material){qMapped(m,a,b,c,d,material,null);} void qMapped(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int material,float[] uv){if(originMaterials&&pass>0&&spectral!=(pass==2))return;
             transform(m,a,A);transform(m,b,B);transform(m,c,C);transform(m,d,D);
@@ -399,8 +422,10 @@ final class OlympusBossModels {
             if(mag<1e-12){vx=C.x-A.x;vy=C.y-A.y;vz=C.z-A.z;nx=uy*vz-uz*vy;ny=uz*vx-ux*vz;nz=ux*vy-uy*vx;mag=nx*nx+ny*ny+nz*nz;}
             if(mag<1e-12)return;
             double inv=1/Math.sqrt(mag);nx*=inv;ny*=inv;nz*=inv;
-            double shade=.84+.16*Math.max(-1,Math.min(1,ny*.7+nz*.4-nx*.2));
-            if(originMaterials&&!spectral){
+            boolean glow=material>=EMBER&&material<=WHITE||originMaterials&&(material==HAIR||material==VIOLET);
+            boolean forceWhite=glow||originMaterials&&material==NEBULA;
+            double shade=forceWhite?1:.84+.16*Math.max(-1,Math.min(1,ny*.7+nz*.4-nx*.2));
+            if(!forceWhite&&originMaterials&&!spectral){
                 double diffuse=Math.max(0,nx*(-.40)+ny*.63+nz*.58);
                 boolean creation=material==SILVER||material==GOLD||material==BRONZE;shade=creation?.73+.28*diffuse+.07*Math.max(0,-nx*.5+nz*.4):.49+.45*diffuse+.10*Math.max(0,-nx*.5+nz*.4);
                 if(eye!=null&&(material==SILVER||material==GOLD||material==BRONZE||material==STEEL)){
@@ -412,12 +437,12 @@ final class OlympusBossModels {
                 }
                 shade=Math.min(1.12,shade);
             }
-            int color=0xff000000|((int)Math.clamp((tint>>16&255)*shade,0,255)<<16)|((int)Math.clamp((tint>>8&255)*shade,0,255)<<8)|(int)Math.clamp((tint&255)*shade,0,255);
-            boolean glow=material>=EMBER&&material<=WHITE||originMaterials&&(material==HAIR||material==VIOLET);
-            if(glow)color=0xffffffff;if(originMaterials&&material==NEBULA)color=0xffffffff;if(originMaterials&&spectral){int alpha=material==WHITE||material==HAIR?235:material==PURPLE?188:material==EMBER?207:195;color=(color&0x00ffffff)|(alpha<<24);}
+            int color=forceWhite?0xffffffff:0xff000000|((int)Math.clamp((tint>>16&255)*shade,0,255)<<16)|((int)Math.clamp((tint>>8&255)*shade,0,255)<<8)|(int)Math.clamp((tint&255)*shade,0,255);
+            if(originMaterials&&spectral){int alpha=material==WHITE||material==HAIR?235:material==PURPLE?188:material==EMBER?207:195;color=(color&0x00ffffff)|(alpha<<24);}
             float u=(material%4*64+2.5f)/256f,U=(material%4*64+61.5f)/256f;
             float w=(material/4*64+2.5f)/256f,W=(material/4*64+61.5f)/256f;
             int packed=glow||originMaterials&&(material==SILVER||material==GOLD||material==BRONZE||material==NEBULA)?LightCoordsUtil.FULL_BRIGHT:materialLight(light,material);
+            if(originMaterials)pose.transformNormal((float)nx,(float)ny,(float)nz,posedNormal);
             if(uv==null){put(A,nx,ny,nz,u,W,color,packed);put(B,nx,ny,nz,U,W,color,packed);put(C,nx,ny,nz,U,w,color,packed);put(D,nx,ny,nz,u,w,color,packed);}else{put(A,nx,ny,nz,u+(U-u)*uv[0],w+(W-w)*uv[1],color,packed);put(B,nx,ny,nz,u+(U-u)*uv[2],w+(W-w)*uv[3],color,packed);put(C,nx,ny,nz,u+(U-u)*uv[4],w+(W-w)*uv[5],color,packed);put(D,nx,ny,nz,u+(U-u)*uv[6],w+(W-w)*uv[7],color,packed);}
         }
         private static int materialLight(int light,int material){
@@ -425,9 +450,15 @@ final class OlympusBossModels {
             return emission>0?LightCoordsUtil.pack(Math.max(emission,LightCoordsUtil.block(light)),LightCoordsUtil.sky(light)):light;
         }
         void put(Vector3f p,double nx,double ny,double nz,float u,float w,int color,int packed){
-            out.addVertex(pose,p.x,p.y,p.z).setColor(color).setUv(u,w)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed)
-                .setNormal(pose,(float)nx,(float)ny,(float)nz);
+            if(originMaterials){
+                pose.pose().transformPosition(p.x,p.y,p.z,posedPosition);
+                out.addVertex(posedPosition.x,posedPosition.y,posedPosition.z,color,u,w,
+                    OverlayTexture.NO_OVERLAY,packed,posedNormal.x,posedNormal.y,posedNormal.z);
+            }else{
+                out.addVertex(pose,p.x,p.y,p.z).setColor(color).setUv(u,w)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed)
+                    .setNormal(pose,(float)nx,(float)ny,(float)nz);
+            }
         }
         void tri(Matrix4f m,Vec3 a,Vec3 b,Vec3 c,int mat){q(m,a,b,c,c,mat);}
         void box(Matrix4f m,double x,double y,double z,double rx,double ry,double rz,int mat){
@@ -511,6 +542,21 @@ final class OlympusBossModels {
             }
         }
         void loft(Matrix4f m,int mat,int sides,double[][] sections){if(!highDetail)sides=Math.max(6,Math.min(sides,10));
+            if(originMaterials&&sides<=MAX_RING_SIDE){
+                int n=sections.length;
+                if(n>ringA.length){ringA=new Vec3[n];ringB=new Vec3[n];}
+                double[] cos=RING_COS[sides],sin=RING_SIN[sides];
+                Vec3[] a=ringA,b=ringB;
+                for(int j=0;j<n;j++)a[j]=ring(sections[j],cos[0],sin[0]);
+                Vec3 lo=v(sections[0][3],sections[0][0],sections[0][4]),hi=v(sections[n-1][3],sections[n-1][0],sections[n-1][4]);
+                for(int i=0;i<sides;i++){
+                    for(int j=0;j<n;j++)b[j]=ring(sections[j],cos[i+1],sin[i+1]);
+                    for(int j=1;j<n;j++)qMapped(m,a[j-1],a[j],b[j],b[j-1],mat,new float[]{i/(float)sides,(j-1)/(float)(n-1),i/(float)sides,j/(float)(n-1),(i+1)/(float)sides,j/(float)(n-1),(i+1)/(float)sides,(j-1)/(float)(n-1)});
+                    tri(m,lo,a[0],b[0],mat);tri(m,hi,b[n-1],a[n-1],mat);
+                    Vec3[] tmp=a;a=b;b=tmp;
+                }
+                return;
+            }
             for(int i=0;i<sides;i++){
                 double a=(i+.5)*TAU/sides,b=(i+1.5)*TAU/sides;
                 for(int j=1;j<sections.length;j++){double[] s=sections[j-1],r=sections[j];
@@ -521,8 +567,20 @@ final class OlympusBossModels {
             }
         }
         private static Vec3 ring(double[] s,double a){return v(s[3]+s[1]*Math.cos(a),s[0],s[4]+s[2]*Math.sin(a));}
+        private static Vec3 ring(double[] s,double cos,double sin){return v(s[3]+s[1]*cos,s[0],s[4]+s[2]*sin);}
         void shaft(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides){shaftImpl(m,a,b,r,s,mat,sides,true);} void shaftOpen(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides){shaftImpl(m,a,b,r,s,mat,sides,false);} void shaftImpl(Matrix4f m,Vec3 a,Vec3 b,double r,double s,int mat,int sides,boolean caps){if(!highDetail)sides=Math.min(sides,6);
             Vec3 n=b.subtract(a);if(n.lengthSqr()<.00001)return;Vec3 unit=n.normalize(),u=unit.cross(Math.abs(unit.y)>.9?v(1,0,0):v(0,1,0)).normalize(),w=unit.cross(u);
+            if(originMaterials&&sides>0&&sides<=MAX_RING_SIDE){
+                double[] cos=RING_COS[sides],sin=RING_SIN[sides];
+                Vec3 p=u.scale(cos[0]).add(w.scale(sin[0])), pa=a.add(p.scale(r)),pb=b.add(p.scale(s));
+                for(int i=0;i<sides;i++){
+                    Vec3 q=u.scale(cos[i+1]).add(w.scale(sin[i+1])),qa=a.add(q.scale(r)),qb=b.add(q.scale(s));
+                    q(m,pa,qa,qb,pb,mat);
+                    if(caps){tri(m,a,qa,pa,mat);tri(m,b,pb,qb,mat);}
+                    pa=qa;pb=qb;
+                }
+                return;
+            }
             for(int i=0;i<sides;i++){double x=(i+.5)*TAU/sides,y=(i+1.5)*TAU/sides;
                 Vec3 p=u.scale(Math.cos(x)).add(w.scale(Math.sin(x))),q=u.scale(Math.cos(y)).add(w.scale(Math.sin(y)));
                 q(m,a.add(p.scale(r)),a.add(q.scale(r)),b.add(q.scale(s)),b.add(p.scale(s)),mat);

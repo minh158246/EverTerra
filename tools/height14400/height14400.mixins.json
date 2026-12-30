@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.everterra.height14400.mixin",
+  "plugin": "com.everterra.height14400.HeightPlugin",
+  "mixins": [
+    "BlockPosMarker",
+    "ChunkDataMarker",
+    "LevelMarker",
+    "NetworkMarker",
+    "SaveGuardMixin",
+    "WorldBorderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "ConnectGuardMixin",
+    "LanGuardMixin"
+  ]
+}

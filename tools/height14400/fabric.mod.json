@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "everterra_height14400",
+  "version": "1.0.0-preview.133",
+  "name": "EverTerra Height 14400 (isolated world profile)",
+  "environment": "*",
+  "mixins": [
+    "height14400.mixins.json"
+  ],
+  "depends": {
+    "everterra_next": "=1.0.0-preview.132",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25"
+  },
+  "entrypoints": {
+    "preLaunch": [
+      "com.everterra.height14400.HeightPreLaunch"
+    ]
+  }
+}

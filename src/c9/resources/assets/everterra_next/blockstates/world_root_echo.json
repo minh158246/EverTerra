@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "everterra_next:block/world_root_echo"
+    }
+  }
+}

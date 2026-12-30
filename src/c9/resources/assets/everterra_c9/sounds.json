@@ -1,0 +1,114 @@
+{
+  "ascension_charge": {
+    "sounds": [
+      {
+        "name": "everterra_c9:ascension_charge",
+        "stream": false
+      }
+    ]
+  },
+  "ascension_flow": {
+    "sounds": [
+      {
+        "name": "everterra_c9:ascension_flow",
+        "stream": false
+      }
+    ]
+  },
+  "ascension_arrive": {
+    "sounds": [
+      {
+        "name": "everterra_c9:ascension_arrive",
+        "stream": false
+      }
+    ]
+  },
+  "ascension_cancel": {
+    "sounds": [
+      {
+        "name": "everterra_c9:ascension_cancel",
+        "stream": false
+      }
+    ]
+  },
+  "realm_0": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_0",
+        "stream": false
+      }
+    ]
+  },
+  "realm_1": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_1",
+        "stream": false
+      }
+    ]
+  },
+  "realm_2": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_2",
+        "stream": false
+      }
+    ]
+  },
+  "realm_3": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_3",
+        "stream": false
+      }
+    ]
+  },
+  "realm_4": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_4",
+        "stream": false
+      }
+    ]
+  },
+  "realm_5": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_5",
+        "stream": false
+      }
+    ]
+  },
+  "realm_6": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_6",
+        "stream": false
+      }
+    ]
+  },
+  "realm_7": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_7",
+        "stream": false
+      }
+    ]
+  },
+  "realm_8": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_8",
+        "stream": false
+      }
+    ]
+  },
+  "realm_9": {
+    "sounds": [
+      {
+        "name": "everterra_c9:realm_9",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -1,1 +1,19 @@
-{"model":{"type":"minecraft:model","model":"everterra_next:item/copper_concentrate_regional97"}}
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "everterra_next:item/p132/copper_concentrate_flat"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "everterra_next:item/p132/copper_concentrate_flat"
+    }
+  }
+}

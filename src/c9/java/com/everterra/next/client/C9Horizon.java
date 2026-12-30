@@ -42,8 +42,15 @@ public final class C9Horizon {
             if(!distant&&(age<0||age>44||d>10))return;
             if(distant){
                 boolean textured=d<1050; // no-fog textured background near; cheaper colors far
-                ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),textured?C9HorizonMesh.BACKGROUND:RenderTypes.debugQuads(),(pose,v)->
-                    horizon(new C9HorizonMesh(pose,v,textured,HorizonProjection.of(d,near),camera.depthFar),cam,packet,x,z,d,near));
+                boolean overview=Boolean.getBoolean("c9.auditOverview")&&mc.player!=null&&mc.player.isSpectator();
+                double far=camera.depthFar;
+                ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),textured?C9HorizonMesh.BACKGROUND:RenderTypes.debugQuads(),(pose,v)->{
+                    var mesh=new C9HorizonMesh(pose,v,textured,HorizonProjection.of(d,near),far);
+                    if(!mesh.replay(cam,packet,near,overview)){
+                        horizon(mesh,cam,packet,x,z,d,near,overview);
+                        mesh.finish();
+                    }
+                });
                 return;
             }
             ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),RenderTypes.debugQuads(),(pose,v)->{
@@ -98,7 +105,7 @@ public final class C9Horizon {
         int section=TreeScale.visibleRealm(sectionY+8-p.offset());
         return section<0||section==eye;
     }
-    private static void horizon(C9HorizonMesh m,Vec3 eye,C9View q,double x,double z,double d,double near){
+    private static void horizon(C9HorizonMesh m,Vec3 eye,C9View q,double x,double z,double d,double near,boolean overview){
         var projection=HorizonProjection.of(d,near);
         double s=projection.scale();
         Vec3 center=new Vec3(x,q.offset()-eye.y,z).scale(s);
@@ -108,8 +115,6 @@ public final class C9Horizon {
         double mist=.065+.34*ease(d/4608);
         float opacity=(float)(.98*ease((4608-d)/900));
         double logicalY=eye.y-q.offset();
-        boolean overview=Boolean.getBoolean("c9.auditOverview")&&Minecraft.getInstance().player!=null
-            &&Minecraft.getInstance().player.isSpectator();
         int realm=TreeScale.visibleRealm(logicalY);int detail=d>2000?0:d>900?1:2;int sectors=detail==0?24:detail==1?36:72,step=detail==0?144:detail==1?96:48;
         // Visible bole fades into the surrounding sky; do not draw far-away layer silhouettes.
         int trunkBottom=overview?-1728:(int)Math.max(-1728,logicalY-d*1.8-800);

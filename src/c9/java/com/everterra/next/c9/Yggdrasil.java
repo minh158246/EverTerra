@@ -16,8 +16,13 @@ final class Yggdrasil {
         canopyGroves(w,out,x,z);
         if(d>=53&&d<=590){
             int origin=w.layout.settings.c9_y_origin_offset();
-            double lo=TreeScale.radius(bottom-origin,angle);
-            for(int a=bottom;a<=top;a+=64){
+            short[] bounds=TrunkBounds.limits(angle);
+            double lo=0;
+            int previous=-1;
+            for(int a=bottom,i=0;a<=top;a+=64,i+=2){
+                if(a>origin+1536&&d>192)break;
+                if(d<bounds[i]||d>bounds[i+1])continue;
+                if(previous!=i)lo=TreeScale.radius(a-origin,angle);
                 double hi=TreeScale.radius(a+64-origin,angle);
                 if(d>=Math.min(lo,hi)-12&&d<=Math.max(lo,hi)){
                     for(int y=a;y<=Math.min(a+63,top);y++){
@@ -38,7 +43,7 @@ final class Yggdrasil {
                     }
                 }
                 lo=hi;
-                if(a>origin+1536&&d>192)break;
+                previous=i+2;
             }
         }
         if(d<=14){

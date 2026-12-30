@@ -337,16 +337,32 @@ final class C9Architecture {
         if(a==r-3&&c.v==-r+2)c.put(1,COMPOSTER);
     }
     private static void lighthouse(C c,int rad,int h){
-        int a=c.a(),b=c.b(),d=a+b;P p=c.p;if(c.m()>rad+1||d>2*rad-1)return;
-        if(c.m()==rad||d==2*rad-1){
-            c.fill(1,h-3,p.base);
-            for(int y=4;y<h-3;y+=5)c.put(y,p.trim);
-            if((a==0||b==0)&&h>8){c.fill(5,7,p.glass);c.put(4,p.trim);c.put(8,p.beam);}
-            c.fill(h-2,h-1,p.trim);c.fill(h+1,h+4,p.glass);
+        int a=c.a(),b=c.b(),q=a*a+b*b;P p=c.p;
+        if(c.m()>rad+1||q>(rad+1)*(rad+1)+1)return;
+        int outer=rad*rad;
+        if(q<=outer+rad)c.put(1,p.trim);
+        for(int y=2;y<=h-2;y++){
+            int radius=y>=h/2?Math.max(2,rad-1):rad;
+            int max=radius*radius+radius,inner=Math.max(0,radius-2)*Math.max(0,radius-2);
+            if(q>max||q<=inner)continue;
+            boolean entry=c.v<0&&a==0&&y<=4;
+            if(entry)continue;
+            boolean slit=(a==0||b==0)&&y%6>=3&&y%6<=4;
+            c.put(y,slit?p.glass:y%6==0?p.trim:p.base);
         }
-        if(c.m()<=rad){c.put(h,p.beam);c.put(h+5,p.trim);if(c.m()<rad){c.put(h+2,SEA_LANTERN);c.fill(h+6,h+6+rad-c.m(),p.roof);}}
-        if(c.m()==rad+1){c.slab(h-1,p.slab,true);c.put(h,p.rail);}
-        if(c.m()==0){c.put(h+8,p.accent);c.lamp(h+9);}
+        if(q<=outer+rad)c.put(h-1,p.trim);
+        if(q<=outer+rad)c.put(h,p.beam);
+        if(q>=outer-1&&q<=outer+rad&&(a+b)%2==0)c.put(h+1,p.rail);
+        int lantern=Math.max(2,rad-1),sq=lantern*lantern;
+        if(q<=sq+lantern&&q>=Math.max(1,(lantern-1)*(lantern-1))){
+            c.fill(h+1,h+4,(a==0||b==0)?p.pier:p.glass);
+        }
+        if(q<=1)c.fill(h+2,h+3,SEA_LANTERN);
+        if(q<=outer+rad)c.put(h+5,p.trim);
+        if(q<=outer)c.put(h+6,p.roof);
+        if(q<=sq)c.put(h+7,p.roof);
+        if(q<=Math.max(1,(lantern-1)*(lantern-1)))c.put(h+8,p.trim);
+        if(q==0){c.put(h+9,p.accent);c.lamp(h+10);}
     }
     private static void beast(C c,int r,int t,int style){
         if(c.m()>r)return;P p=c.p;int a=c.a(),b=c.b();

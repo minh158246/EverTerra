@@ -2,8 +2,7 @@ package com.everterra.next.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import com.everterra.next.c9.C9View;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import static com.everterra.next.client.ApeironGeometry.*;
@@ -37,9 +36,45 @@ final class C9HorizonMesh {
     C9HorizonMesh(PoseStack.Pose pose,VertexConsumer vertices,boolean textured,HorizonProjection projection,double farPlane){
         this.pose=pose;this.vertices=vertices;this.textured=textured;this.projection=projection;this.farPlane=farPlane;
     }
-    private Vec3 background(Vec3 p){
-        double len=p.length();
-        return len<1e-6?p:p.scale(projection.skyDepth(len,farPlane)/len);
+    // Positions are eye-relative, before the current frame's pose. An exact
+    // hit can reuse them even when the player turns. Never cache world, pose,
+    // buffer, or transit animation. Overflow falls back to immediate drawing.
+    private record Key(Vec3 eye,C9View view,double near,double far,boolean textured,boolean overview){}
+    private static final class Batch {
+        Key ready;
+        int used;
+        int[] data=new int[6*4096];
+        void append(float x,float y,float z,float u,float v,int color){
+            if(used<0)return;
+            if(used==data.length){
+                if(used>=6*262144){used=-1;return;}
+                data=java.util.Arrays.copyOf(data,used*2);
+            }
+            data[used++]=Float.floatToRawIntBits(x);data[used++]=Float.floatToRawIntBits(y);
+            data[used++]=Float.floatToRawIntBits(z);data[used++]=Float.floatToRawIntBits(u);
+            data[used++]=Float.floatToRawIntBits(v);data[used++]=color;
+        }
+    }
+    private static final ThreadLocal<Batch> LAST=ThreadLocal.withInitial(Batch::new);
+    private final Batch batch=LAST.get();
+    private Key key;
+    boolean replay(Vec3 eye,C9View view,double near,boolean overview){
+        key=new Key(eye,view,near,farPlane,textured,overview);
+        if(!key.equals(batch.ready)){
+            batch.ready=null;
+            batch.used=0;
+            return false;
+        }
+        int[] a=batch.data;
+        for(int i=0;i<batch.used;i+=6)
+            submit(Float.intBitsToFloat(a[i]),Float.intBitsToFloat(a[i+1]),Float.intBitsToFloat(a[i+2]),
+                Float.intBitsToFloat(a[i+3]),Float.intBitsToFloat(a[i+4]),a[i+5]);
+        return true;
+    }
+    void finish(){if(batch.used>=0)batch.ready=key;}
+    private void submit(float x,float y,float z,float u,float v,int color){
+        if(textured)vertices.addVertex(pose,x,y,z).setUv(u,v).setColor(color);
+        else vertices.addVertex(pose.pose(),x,y,z).setColor(color>>16&255,color>>8&255,color&255,color>>>24);
     }
     private static int tile(int color){
         int r=color>>16&255,g=color>>8&255,b=color&255;
@@ -48,17 +83,14 @@ final class C9HorizonMesh {
         if(Math.abs(r-g)<12&&Math.abs(g-b)<16)return 2;
         return 0;
     }
-    private void point(Vec3 p,int rgb,float alpha,int tile,double u,double v,Vec3 n){
-        p=background(p);
-        if(!textured){
-            vertices.addVertex(pose.pose(),(float)p.x,(float)p.y,(float)p.z)
-                .setColor(rgb>>16&255,rgb>>8&255,rgb&255,Math.round(255*Math.clamp(alpha,0,1)));
-            return;
-        }
+    private void point(Vec3 p,int rgb,float alpha,int tile,double u,double v){
+        double len=p.length(),k=len<1e-6?1:projection.skyDepth(len,farPlane)/len;
+        float x=(float)(p.x*k),y=(float)(p.y*k),z=(float)(p.z*k);
         int tx=tile&1,ty=tile>>1;
         float U=(float)((tx+.020+.960*u)*.5),V=(float)((ty+.020+.960*v)*.5);
-        vertices.addVertex(pose,(float)p.x,(float)p.y,(float)p.z)
-            .setUv(U,V).setColor((Math.round(255*Math.clamp(alpha,0,1))<<24)|rgb);
+        int color=(Math.round(255*Math.clamp(alpha,0,1))<<24)|(rgb&0xffffff);
+        batch.append(x,y,z,U,V,color);
+        submit(x,y,z,U,V,color);
     }
     void q(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float alpha){quad(a,b,c,d,color,alpha,tile(color));}
     void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float alpha,int tile){
@@ -74,8 +106,8 @@ final class C9HorizonMesh {
         if(n.y<-.2)light*=.94;
         int tint=mix(0x242019,color,light);
         if(textured)tint=mix(tint,0xf5e4cc,.24);
-        point(a,tint,alpha,tile,0,1,n);point(b,tint,alpha,tile,0,0,n);
-        point(c,tint,alpha,tile,1,0,n);point(d,tint,alpha,tile,1,1,n);
+        point(a,tint,alpha,tile,0,1);point(b,tint,alpha,tile,0,0);
+        point(c,tint,alpha,tile,1,0);point(d,tint,alpha,tile,1,1);
         // Both debug quads and the textured background pipeline are two-sided.
         // Do not emit the same face twice. This frees budget for rounded foliage.
     }

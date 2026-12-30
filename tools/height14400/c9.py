@@ -30,6 +30,8 @@ def jar(file,folder,resources=None):
         if resources:
             for p in sorted(resources.rglob('*')):
                 if p.is_file():z.write(p,p.relative_to(resources).as_posix())
+            from c9_materials import emit
+            emit(z)
         else:z.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='everterra_c9_test',version='1',environment='server',entrypoints={'server':['com.everterra.next.c9.C9Audit']})))
 def build():
     out.mkdir(exist_ok=True,parents=True)

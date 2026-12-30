@@ -55,8 +55,13 @@ public final class C9Terrain {
         if((long)x0*x0+(long)z0*z0<=Math.pow(w.layout.settings.realmRadius()+24,2))for(var layer:w.layout.layers){
             int id=layer.layerId();
             Holder<Biome> biome=palettes[id].biome;
-            for(int y=layer.lowerBoundaryY();y<=layer.upperBoundaryY();y+=16)
-                c.getSection(c.getSectionIndex(y)).fillBiomesFromNoise((qx,qy,qz)->biome,p.x()*4,y>>2,p.z()*4);
+            // All 24 sections in a stratum have the same biome. Resolve it once
+            // but give each section its own writable palette (including /fillbiome).
+            int first=c.getSectionIndex(layer.lowerBoundaryY());
+            var sample=c.getSection(first);
+            sample.fillBiomesFromNoise((qx,qy,qz)->biome,p.x()*4,layer.lowerBoundaryY()>>2,p.z()*4);
+            for(int i=first+1;i<=c.getSectionIndex(layer.upperBoundaryY());i++)
+                ((com.everterra.next.c9.mixin.C9BiomeSection)(Object)c.getSection(i)).c9$setBiomes(sample.getBiomes().copy());
             var veins=C9Progression.plan(w.seed,id,x0,z0);
             for(int x=x0;x<x0+16;x++)for(int z=z0;z<z0+16;z++)column(writer,id,x,z,veins);
         }
@@ -166,10 +171,15 @@ public final class C9Terrain {
         }
         int natural=C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z);
         var site=w.sites.at(id,x,z);
+        var field=w.fields.at(id,x,z);
         if(C9Progression.pad(w.seed,site,x,z)){C9Progression.drawPad(w,out,site,x,z);return;}
         boolean wet=id==0||id==5;
         boolean footprint=site!=null&&Math.max(Math.abs(x-site.x()),Math.abs(z-site.z()))<=site.radius();
         int delta=site==null?natural:C9Landmarks.terrace(site,x,z,natural);
+        if(field!=null&&natural!=C9Land.VOID){
+            double excess=Math.max(Math.abs(x-field.x()),Math.abs(z-field.z()))-field.radius();
+            delta=(int)Math.round(field.y()+(natural-field.y())*smooth(excess/5.));
+        }
         if(delta==C9Land.VOID)return;
         boolean path=(x>0&&x<=TreeScale.COURT&&Math.abs(z)<=4)||d<=35;
         double fine=noise(seed+1,x,z,28),mix=noise(seed,x,z,98)+.32*fine;
@@ -185,6 +195,10 @@ public final class C9Terrain {
             return;
         }
         out.span(x,base,top-1,z,p.base);
+        if(field!=null&&Math.max(Math.abs(x-field.x()),Math.abs(z-field.z()))<=field.radius()){
+            C9Landmarks.field(out,field,x,top,z,p.top);
+            return;
+        }
         if(site==null&&!path&&!(Math.abs(x-48)<=9&&Math.abs(z)<=9))C9Progression.minerals(out,veins,x,z,base,top,p.base);
         Block floor=path?(Math.abs(z)==4?POLISHED_TUFF:ROOTED_DIRT):C9Landscape.surface(id,delta,fine,ridge,p.top);
         if(id==4&&delta>32&&(hash(seed,x,z)&127)==0&&StormveinWorld.ORE!=null)
@@ -198,7 +212,7 @@ public final class C9Terrain {
             out.span(x,top+1,y,z,id==0?LAVA:WATER);
             return;
         }
-        if(site==null&&d>63)C9Landscape.grow(out,w,id,x,top,z);
+        if(site==null&&field==null&&d>63)C9Landscape.grow(out,w,id,x,top,z);
     }
 }
 

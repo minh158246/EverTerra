@@ -7,6 +7,9 @@ import static net.minecraft.world.level.block.Blocks.*;
 /** Ground cover and silhouettes. Reconstruct a single jittered origin on both sides of a chunk edge. */
 final class C9Landscape {
     static Block surface(int id,int delta,double fine,double ridge,Block fallback){
+        // Retain water beds, summit snow, fertile soils and steep mineral ridges.
+        if(fine>.14&&fine<.49&&ridge<.55&&((id!=0&&id!=5)||delta>2)&&(id!=4||delta<53))
+            return C9Materials.GROUND[id];
         return switch(id){
             case 0 -> fine>.45?BASALT:delta<2?BLACKSTONE:fallback;
             case 1 -> ridge>.78?SOUL_SAND:fine<-.43?DEEPSLATE:fallback;
@@ -38,7 +41,7 @@ final class C9Landscape {
         int cz=gz*cell+4+(int)Math.floorMod(key>>>8,cell-8);
         int dx=x-cx,dz=z-cz,r2=dx*dx+dz*dz;
         if(r2>16||((key>>>14)&7)<(id==2?4:id==6?5:1))return;
-        if(w.sites.at(id,cx,cz)!=null||Math.hypot(cx,cz)<68||cx>0&&cx<304&&Math.abs(cz)<10)return;
+        if(w.sites.at(id,cx,cz)!=null||w.fields.at(id,cx,cz)!=null||Math.hypot(cx,cz)<68||cx>0&&cx<304&&Math.abs(cz)<10)return;
         if(id==8&&Math.abs(C9Land.noise(seed+800,cx,cz,67))<.075||
            id==7&&Math.abs(C9Land.noise(seed+800,cx,cz,67))<.05)return;
         int base=C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,cx,cz);

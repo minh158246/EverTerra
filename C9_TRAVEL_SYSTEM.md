@@ -2,12 +2,35 @@
 
 ## Khởi động an toàn
 
-1. Tạo **thư mục game riêng hoàn toàn trống** dùng Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1 và Fabric API 0.166.0+26.3. Giải nén gói P144.6 vào thư mục đó rồi thêm Fabric API vào `mods`. Nếu cài từ project, đặt Fabric API cùng **cả 5 JAR** trong `build/c9-p144.6/modules` vào `mods`. Không mở save của bản khác trong profile này. Không trộn với bản gộp P132, addon Height14400 P133, JAR test hoặc các mod thay đổi chiều cao. Bốn module nền có số phiên bản P132, trong đó có dữ liệu world cao từ nhánh P133.
-2. Nếu cài từ project, chép `build/c9-p144.6/everterra-height14400.profile` vào **gốc thư mục game mới** cạnh thư mục mods. Thêm JVM argument `-Deverterra.height14400=true`. Cấu hình client thử dùng thêm `-Xmx4G -Deverterra.alpha.headOnly=true -Deverterra.alpha.lightweightStatues=true`. Giảm tầm nhìn ban đầu xuống 2–4 chunk. Dedicated thử cần thêm `-Deverterra.c9.dedicated=true` và `level-type=everterra_next:nine_heavens`.
-3. Tạo **world mới** với preset **Nine Heavens**. Không bật thêm pack tùy chọn để thử C9. Không chép save cũ hoặc tự thêm marker cho bất kỳ save nào. Bản này đổi định dạng tọa độ trên toàn tiến trình. Mở lại world C9 bằng đúng profile, phiên bản và bộ JAR đã tạo nó.
-4. Nếu profile không khớp, dừng ở lỗi chặn. Không xóa marker để ép mở. Đây là bản thử nghiệm có thể thay đổi định dạng. Cấu hình vị trí được tạo ở `config/everterra-c9.json`.
+1. Dùng một thư mục game trống dành riêng cho Cửu Thiên. Cài Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1 và Fabric API 0.166.0+26.3.
+2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.18 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
+3. Chọn preset **Nine Heavens**, world mới, ban đầu đặt tầm nhìn 2 chunk. Height Engine tự tạo tệp nhận diện cho thư mục mới. Client không cần thêm cờ chiều cao hoặc chép tệp nhận diện. Máy chủ riêng cần `-Deverterra.c9.dedicated=true` và `level-type=everterra_next:nine_heavens`.
+4. Giữ save chơi chính ở profile riêng. Dùng lại đúng bộ mod khi mở world thử. Nếu có cảnh báo sai định dạng, giữ nguyên tệp nhận diện. Không sửa marker để mở ép. Đường và nhà mới được sinh ở chunk mới, chỗ tiếp giáp chunk cũ có thể không liền mạch.
 
-Bản P144.6 giữ nguyên dấu nhận diện chiều cao P144 và giao thức mạng. Tệp `everterra-height14400.profile` trong ZIP đã đúng. Không đổi chuỗi nhận diện theo tên bản vá. Dùng đúng bộ 5 JAR của cùng một ZIP trên client và server.
+## Đến bên ngoài cây từ P144.15
+
+Dùng **`/c9 vista`** trong Overworld Nine Heavens với quyền lệnh ở Creative hoặc Spectator. Lệnh tìm cây của world hiện tại, đợi vùng đích nạp rồi đặt bạn cách trục cây 450 block về phía đông, nhìn về phía tây. Ở Creative, lệnh bật bay để bạn đứng yên trên không. Không mở khóa tầng hoặc đổi chế độ chơi. Nếu đang đi thang hoặc gọi rễ, đợi chuyến đi kết thúc.
+
+Trên các bản cũ, `/c9 locate yggdrasil` chỉ báo tọa độ Heart và `/c9 layer -1` đưa bạn vào sảnh bên trong. Seed 42 mặc định có thể dùng `/tp @s -14742 192 8712 90 4` ở Spectator.
+
+## Các khu trên cành từ P144.15
+
+Bật lệnh trong world thử. Gõ `/c9 locate district 5 2` để lấy tọa độ giữa sân hải đăng. Chuyển sang Spectator rồi dùng `/tp @s X Y Z` với tọa độ trả về. Bay lên khoảng 30 block để nhìn đường đi vào hai đầu sân. Số đầu là tầng, số sau là nhánh đánh từ 0. Tầng 0 có 10 nhánh, tầng 9 có 12, các tầng khác có 8. Lệnh tính vị trí theo seed nên không ép sinh chunk ở xa.
+
+| Tầng | Khu trên cành | Lô xây dựng trong 4 lô |
+| --- | --- | --- |
+| 0 Nether Root | Lò luyện đá đen | 2 |
+| 1 Root Underworld | Sân bia và đèn hồn | 2 |
+| 2 Mortal Midgard | Chợ mái sọc và nhà dân | 4 |
+| 3 End Taixu | Vòm pha lê | 1 |
+| 4 Kunlun Jotun | Tháp canh | 2 |
+| 5 Penglai Alfheim | Hải đăng | 3 |
+| 6 Olympus Heavenly Court | Sảnh cột thạch anh | 4 |
+| 7 Shanhai Beast Frontier | Trại lều | 1 |
+| 8 Immortal Spirit Forest | Vườn anh đào | 2 |
+| 9 Yggdrasil Crown | Đài thiên văn | 1 |
+
+Các lô còn lại là sân vườn, đá hoặc cụm tinh thể. Vòm và đài là kiến trúc cảnh quan. Để thử công trình trên đảo, dùng `/c9 locate site 2 great`, thay `2` bằng tầng 0–9 và `great` bằng `small`, `medium` hoặc `large`. Mật độ trên đảo độc lập với số lô trên cành. Bán kính đảo tùy chỉnh nhỏ có thể thiếu chỗ cho công trình rất lớn.
 
 ## Xem nhanh trong world thử
 
@@ -29,5 +52,6 @@ Vào đường xuyên rễ tới Heart. Đứng trong vòng 7 block quanh trục
 
 Máy chủ kiểm tra sàn, hai ô không khí, va chạm, biên thế giới và vị trí của người chơi khác. Đi khỏi đài khi đang chờ sẽ hủy chuyến. Nếu điểm đến bị chặn, nhân vật ở lại. Trạng thái quyền mở tầng, mảnh, điện đã dùng và điểm đến cuối lưu theo UUID. Chuyến đang đếm giờ được hủy khi thoát. Khi cứu hộ, máy chủ thử trạm gần nhất đã ghi rồi thử sảnh mặt đất. Hành khách phải xuống trước khi đi. Chỉ thử trong world riêng.
 
-## Ghi chú lịch sử của P144.4
-Bản thử P144.4 có 5 JAR và tệp marker `everterra-height14400.profile` (cùng profile kỹ thuật P144). Dùng **instance mới, world mới**, không thay thế 4 JAR của instance đang chơi hoặc mở save thử từ revision trước. Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1, Fabric API tương ứng 26.3. Thêm `-Deverterra.height14400=true` vào JVM arguments, marker nằm cạnh thư mục `mods`, không nằm trong `mods`. Mặc định render distance 2–4 chunk khi thử trên MSI 16 GiB. Không trộn bản monolithic hoặc Height14400 cũ. Chọn preset Nine Heavens. Với người chơi Survival, thao tác chuột phải Heart đã được kiểm chứng qua TCP. `/c9 travel <id>` và `/c9 return` là lệnh độc lập không yêu cầu OP, các lệnh `layer`, `unlock`, `locate`, `validate_*` vẫn dành cho OP. Các lệnh `/c9 ...` cũ giữ nguyên nhưng root EverTerra có thể bị yêu cầu OP, nên ưu tiên `/c9`.
+## P144.18: công trình trên mặt đất và khu chuyên biệt trên cành
+
+Dùng `/c9 vista 2` cho chợ Midgard, `/c9 vista 5` cho hải đăng Penglai. Có thể thêm số thứ tự, ví dụ `/c9 vista 2 4`. Lệnh yêu cầu Creative/Spectator có quyền. Seed 42 bán kính 736 có 411 vị trí cũ và 62 điểm mới. C9 tích hợp 30 block riêng, không cần resourcepack. Giữ nguyên Nether và End portal theo yêu cầu hiện tại.

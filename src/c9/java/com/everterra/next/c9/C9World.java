@@ -16,6 +16,7 @@ public final class C9World {
     public final long seed;
     public final C9Terrain terrain;
     public final C9Sites sites;
+    public final C9FieldSites fields;
     public final int originX,originZ;
     public static C9World of(ServerLevel l){return ACTIVE.get(l);}
     public static void close(ServerLevel l){ACTIVE.remove(l);}
@@ -39,6 +40,7 @@ public final class C9World {
             if(tree.ground()<72||tree.ground()>215)throw new IllegalStateException("Missing C9 tree record");
         }
         sites=new C9Sites(seed,g.settings.realmRadius());
+        fields=new C9FieldSites(seed,g.settings.realmRadius(),sites);
         terrain=new C9Terrain(this,level);
     }
     private static double height(ServerLevel l,int x,int z){

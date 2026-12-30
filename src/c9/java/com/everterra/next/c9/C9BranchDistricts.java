@@ -17,20 +17,33 @@ public final class C9BranchDistricts {
     // Two sites per arm: shrine/fortified trial on the inner bough, village/garden on the outer.
     public static int siteRadius(int id,int district){return (int)(TreeScale.length(id)*(district==0?.46:.74));}
     private static double smooth(double x){x=Math.clamp(x,0,1);return x*x*(3-2*x);}
-    public static int sectionY(int id,double d){
+    private static double grade(int id,double d){
         int len=TreeScale.length(id);double f=d/len;
         double nativeY=id==0?-56-f*65:55+f*90+11*Math.sin(d*.012+id);
         double s=smooth((d-28)/168);
-        return (int)Math.round(nativeY*s);
+        return nativeY*s;
     }
-    public static int roadY(int id,double d){
-        int offset=sectionY(id,d);
+    public static int sectionY(int id,double d){return (int)Math.round(grade(id,d));}
+    // A 28-block deck is flat and its two entrances are radial. Ease onto
+    // that tangent before the fence, then return to the original limb.
+    private static double approach(double distance){return 1-smooth((distance-31)/48);}
+    static double roadBend(int id,double d){
+        double bend=TreeScale.bend(id,d);
         for(int n=0;n<2;n++){
             int site=siteRadius(id,n);
-            double weight=1-smooth((Math.abs(d-site)-21)/24);
-            offset=(int)Math.round(offset+(sectionY(id,site)+4-offset)*weight);
+            double w=approach(Math.abs(d-site));
+            if(w>0)return bend+(TreeScale.bend(id,site)-bend)*w;
         }
-        return offset;
+        return bend;
+    }
+    public static int roadY(int id,double d){
+        double offset=grade(id,d);
+        for(int n=0;n<2;n++){
+            int site=siteRadius(id,n);
+            double weight=approach(Math.abs(d-site));
+            if(weight>0)offset+=(sectionY(id,site)+4-offset)*weight;
+        }
+        return (int)Math.round(offset);
     }
     public static int siteX(int id,int arm,int district){
         double r=siteRadius(id,district),a=arm*Math.TAU/arms(id)+TreeScale.bend(id,r);
@@ -59,7 +72,7 @@ public final class C9BranchDistricts {
             if(d>len+24)continue;
             if(Math.abs(x-48)<=11&&Math.abs(z)<=11)continue;
             if(C9Terrain.courtKind(id)!=null&&Math.abs(x-TreeScale.COURT)<=56&&Math.abs(z)<=50)continue;
-            double step=Math.TAU/arms(id),curve=TreeScale.bend(id,d);
+            double step=Math.TAU/arms(id),curve=roadBend(id,d);
             int arm=Math.floorMod((int)Math.round((theta-curve)/step),arms(id));
             double a=arm*step+curve;
             // Perpendicular distance to the actual curved primary branch.
@@ -91,18 +104,22 @@ public final class C9BranchDistricts {
                 int y=w.floor(id)+sectionY(id,r)+4;
                 int sign=side<0?-1:1;
                 boolean vault=x==sx+(int)Math.round(-Math.sin(b)*sign*14)&&z==sz+(int)Math.round(Math.cos(b)*sign*14);
-                district(out,id,site,x,z,along,side,y,vault,eastern(w.seed,id,arm,w.layout.layer(id).rule().eastWestRatio()));
+                district(out,id,site,x,z,along,side,y,vault,eastern(w.seed,id,arm,w.layout.layer(id).rule().eastWestRatio()),arm,w.seed);
             }
         }
     }
-    private static void district(C9Terrain.Writer out,int id,int site,int x,int z,int u,int v,int y,boolean vault,boolean eastern){
+    private static void district(C9Terrain.Writer out,int id,int site,int x,int z,int u,int v,int y,boolean vault,boolean eastern,int arm,long seed){
         double r=Math.hypot(u,v);
         var f=floor(id);var b=beam(id);var roof=roof(id);
-        // Roofs need an open pocket in the living canopy, not a roof built inside
-        // solid foliage. Trim leaves only, never branch support or neighbor chunks.
+        // Yggdrasil writes the hollow bough first. Its upper shell can be
+        // 5–30 blocks above a walkable street. Open the courtyard vertically
+        // before building, leaving the whole underside and unrelated materials.
         for(int dy=5;dy<=64&&y+dy<=NineHeavens.MAX;dy++){
             var state=out.get(x,y+dy,z);
-            if(state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock||state.is(HANGING_ROOTS)||state.is(SHROOMLIGHT))
+            if(state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock
+                ||state.is(HANGING_ROOTS)||state.is(SHROOMLIGHT)||state.is(C9.BARK)
+                ||state.is(C9.CROWN_BARK)||state.is(C9.ROOT_BARK)||state.is(C9.SAPWOOD)
+                ||state.is(STRIPPED_SPRUCE_LOG)||id>=8&&(state.is(WARPED_HYPHAE)||state.is(CHERRY_WOOD)))
                 out.set(x,y+dy,z,AIR);
         }
         // Floating deck with tapered wooden ribs, reinforced rim and rim lamps.
@@ -111,7 +128,7 @@ public final class C9BranchDistricts {
         out.set(x,y,z,r>25?b:f);
         out.span(x,y+1,y+4,z,AIR);
         if(r>25&&Math.abs(v)>5){out.set(x,y+1,z,SPRUCE_FENCE);if((u+v)%8==0)out.set(x,y+2,z,SHROOMLIGHT);}
-                if(Math.abs(v)<=4){
+        if(Math.abs(v)<=4){
             if(Math.abs(u)%8<=1&&Math.abs(v)<=1)out.set(x,y,z,id==5?SEA_LANTERN:OCHRE_FROGLIGHT);
             return;
         } // unobstructed main road through each district.
@@ -147,12 +164,18 @@ public final class C9BranchDistricts {
                 if((u==4||u==-4)&&localV==1)out.set(x,y+1,z,CHISELED_TUFF);
             }
         }else{
-            // Outer branch districts feature walkable houses around a garden plaza.
+            // Four plots. The north-east anchor retains a residence/workstation
+            // in inhabited districts. Other plots depend on the local community.
             int side=v<0?-1:1;int localV=v-side*14;int localU=u<0?u+12:u-12;
             int m=Math.max(Math.abs(localU),Math.abs(localV));
             if(m<=7){
+                var plot=C9Outposts.plot(seed,id,arm,u,v);
+                if(plot!=C9Outposts.Plot.HOUSE){
+                    C9Outposts.draw(new C9Shrines.Column(out,x,y,z),id,plot,localU,side*localV,eastern);
+                    return;
+                }
                 boolean door=Math.abs(localU)<=1&&localV==-side*6;
-                                if(m==6&&!door){
+                if(m==6&&!door){
                     out.span(x,y+1,y+5,z,Math.abs(localU)==6&&Math.abs(localV)==6?b:f);
                     if(Math.abs(localU)==6&&Math.abs(localV)<=2||Math.abs(localV)==6&&Math.abs(localU)>=2&&Math.abs(localU)<=3){
                         out.set(x,y+2,z,GLASS);out.set(x,y+3,z,GLASS);out.set(x,y+4,z,b);
@@ -179,7 +202,7 @@ public final class C9BranchDistricts {
                         out.span(x,y+1,y+5,z,b);
                     if(m==7&&localV==-side*7)out.set(x,y+5,z,b);
                 }
-                                if(m==6&&Math.abs(localU)==6&&Math.abs(localV)==6)out.set(x,y+5,z,SHROOMLIGHT);
+                if(m==6&&Math.abs(localU)==6&&Math.abs(localV)==6)out.set(x,y+5,z,SHROOMLIGHT);
                 if(localU==0&&localV==0)out.set(x,y+5,z,id==5?SEA_LANTERN:SHROOMLIGHT);
                 if(m==6&&Math.abs(localU)==3&&localV==-side*6)out.set(x,y+3,z,C9.SAPWOOD);
                 if(localU==0&&localV==0)out.set(x,y+1,z,switch(id){case 2->COMPOSTER;case 4->SMITHING_TABLE;case 5->CARTOGRAPHY_TABLE;default->LODESTONE;});
@@ -192,7 +215,8 @@ public final class C9BranchDistricts {
                         out.span(x,y+2,y+4,z,b);out.set(x,y+5,z,roof);
                     }
                 }
-                if(m==7&&Math.abs(localU)==7&&Math.abs(localV)%3==0||m==7&&Math.abs(localV)==7&&Math.abs(localU)%3==0){
+                boolean entry=localV==-side*7&&Math.abs(localU)<=1;
+                if(!entry&&m==7&&(Math.abs(localU)==7&&localV%3==0||Math.abs(localV)==7&&localU%3==0)){
                     out.set(x,y+1,z,f);out.set(x,y+2,z,b);out.set(x,y+3,z,b);out.set(x,y+4,z,b);out.set(x,y+5,z,LANTERN);
                 }
                 if(m==5&&Math.abs(localU)==5&&Math.abs(localV)==3)out.set(x,y+1,z,BOOKSHELF);

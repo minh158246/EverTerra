@@ -482,6 +482,8 @@ public final class C9Audit implements DedicatedServerModInitializer {
     }finally{C9Vaults.cancel(actor.getUUID()); l.removePlayerImmediately(actor,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);}
     branch(l,w,0,1024);branch(l,w,4,611);branch(l,w,9,2048); if(!load)codecAudit(l,w.node(9).east(2045));
       checkSites(l,w,load);
+      OutpostAudit.run(l,w,load);
+      OutpostAudit.fields(l,w,load);
     System.out.println("C9 AUDIT PASS "+(load?"reload":"create"));
   }
   public void onInitializeServer(){ServerLifecycleEvents.SERVER_STARTED.register(s->{try{guard(s);boolean load=Boolean.getBoolean("c9.reload");if(Boolean.getBoolean("c9.safetyOnly")){travelSafety(s.overworld(),C9World.of(s.overworld()),load);System.out.println("C9 AUDIT PASS "+(load?"reload":"create"));}else if(Boolean.getBoolean("c9.ecoOnly")){ecoAudit(s.overworld(),C9World.of(s.overworld()),load);System.out.println("C9 AUDIT PASS "+(load?"reload":"create"));}else if(Boolean.getBoolean("c9.progressOnly")){progression(s.overworld(),C9World.of(s.overworld()),load);System.out.println("C9 AUDIT PASS "+(load?"reload":"create"));}else if(Boolean.getBoolean("c9.echoOnly")){echoAudit(s.overworld(),C9World.of(s.overworld()),load);System.out.println("C9 AUDIT PASS "+(load?"reload":"create"));}else test(s.overworld(),load);}catch(Throwable e){System.err.println("C9 FAIL "+e);e.printStackTrace();}finally{s.halt(false);}});}

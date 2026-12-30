@@ -17,7 +17,8 @@ public final class C9Travel {
     static final Map<UUID,Integer> choices=new HashMap<>();
     static final Map<UUID,Long> next=new HashMap<>();
     static final Set<UUID> moving=new HashSet<>();
-    record Request(int id,long deadline){}
+    record Viewpoint(BlockPos pos,float yaw,float pitch){}
+    record Request(int id,long deadline,Viewpoint vista){}
     private static final Map<UUID,Request> pending=new HashMap<>();
     static final Map<UUID,Long> returns=new HashMap<>();
     static void disconnect(UUID id){pending.remove(id);returns.remove(id);rides.remove(id);choices.remove(id);next.remove(id);moving.remove(id);}
@@ -127,8 +128,18 @@ public final class C9Travel {
             UUID u=p.getUUID();var ride=rides.get(u);int y=p.getBlockY();
             if(!p.isAlive()||p.isRemoved()){disconnect(u);continue;}
             if((t+p.getId())%40==0)C9View.send(w,p,0);
-            if(p.isSpectator()){disconnect(u);continue;}
             var request=pending.get(u);
+            if(request!=null&&request.vista()!=null){
+                var dest=request.vista().pos();
+                if(!canView(p)||request.deadline()<t){
+                    pending.remove(u);say(p,"Yggdrasil view cancelled.");
+                }else if(l.hasChunkAt(dest)){
+                    pending.remove(u);
+                    if(!viewTree(p,w,request.vista()))say(p,"No clear viewpoint.");
+                }else if(t%20==0)requestChunk(l,dest);
+                continue;
+            }
+            if(p.isSpectator()){disconnect(u);continue;}
             if(request!=null){
                 if(request.deadline()<t){pending.remove(u);say(p,"The roots are busy. Try again.");}
                 else if(l.hasChunkAt(w.node(-1))){
@@ -169,6 +180,54 @@ public final class C9Travel {
                     C9Environment.apply(l,w,p,id,t);
             }
         }
+    }
+    private static BlockPos lookout(C9World w){
+        return new BlockPos(w.tree.x()+450,Math.max(192,w.tree.ground()+92),w.tree.z());
+    }
+    private static int vista(CommandSourceStack source,int id,int number) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p=source.getPlayerOrException();var w=require(source);
+        if(!canView(p)){
+            source.sendFailure(Component.literal("Use Creative or Spectator for the aerial view."));return 0;
+        }
+        if(rides.containsKey(p.getUUID())||returns.containsKey(p.getUUID())){
+            source.sendFailure(Component.literal("Finish the current journey first."));return 0;
+        }
+        Viewpoint view;
+        if(id<0)view=new Viewpoint(lookout(w),90,4);
+        else{
+            var places=w.fields.in(id);
+            if(number>places.size()){
+                source.sendFailure(Component.literal(name(w,id)+" · land sites: "+places.size()));return 0;
+            }
+            var s=places.get(number-1);
+            var at=w.node(id).offset(s.x()-8*s.v(1,0),s.y()+6,s.z()-8*s.v(0,1));
+            view=new Viewpoint(at,s.turn()*90f,15);
+            send(source,name(w,id)+" · "+C9Outposts.name(id)+" · "+number+"/"+places.size()+" · "+at.toShortString());
+        }
+        pending.remove(p.getUUID());
+        if(p.level().hasChunkAt(view.pos()))return viewTree(p,w,view)?1:0;
+        pending.put(p.getUUID(),new Request(id,p.level().getGameTime()+1200,view));
+        requestChunk(p.level(),view.pos());
+        return send(source,"Loading viewpoint...");
+    }
+    private static boolean canView(ServerPlayer p){
+        return p.isAlive()&&!p.isRemoved()&&(p.isSpectator()||p.isCreative()&&p.getAbilities().mayfly);
+    }
+    private static boolean viewTree(ServerPlayer p,C9World w,Viewpoint camera){
+        var dest=camera.pos();
+        var l=p.level();
+        if(!l.getWorldBorder().isWithinBounds(dest))return false;
+        for(int y=dest.getY();y<=dest.getY()+96;y++){
+            var at=dest.atY(y);
+            if(!l.getBlockState(at).isAir()||!l.getBlockState(at.above()).isAir()||!l.getBlockState(at.above(2)).isAir())continue;
+            if(!p.teleportTo(l,at.getX()+.5,y,at.getZ()+.5,Set.of(),camera.yaw(),camera.pitch(),false))return false;
+            p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);
+            if(p.isCreative()){p.getAbilities().flying=true;p.onUpdateAbilities();}
+            C9View.send(w,p,0);
+            say(p,"Yggdrasil · "+at.toShortString());
+            return true;
+        }
+        return false;
     }
     private static void requestChunk(ServerLevel l,BlockPos dest){
         l.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL,
@@ -223,6 +282,11 @@ public final class C9Travel {
                 return send(c.getSource(),"C9 · "+where+" · Vitality "+w.state.get("vitality",60)+" · Shift-use to select · use to travel");
             }));
             java.util.function.Predicate<CommandSourceStack> op=Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+            root.then(Commands.literal("vista").requires(op).executes(c->vista(c.getSource(),-1,1))
+                .then(Commands.argument("id",IntegerArgumentType.integer(0,9))
+                    .executes(c->vista(c.getSource(),IntegerArgumentType.getInteger(c,"id"),1))
+                    .then(Commands.argument("number",IntegerArgumentType.integer(1))
+                        .executes(c->vista(c.getSource(),IntegerArgumentType.getInteger(c,"id"),IntegerArgumentType.getInteger(c,"number"))))));
             var sites=Commands.literal("site");
             var siteId=Commands.argument("id",IntegerArgumentType.integer(0,9));
             for(var scale:C9Sites.Scale.values()){
@@ -237,7 +301,18 @@ public final class C9Travel {
                     return send(c.getSource(),name(w,id)+" · "+scale+" · "+landing.toShortString());
                 }));
             }
+            var district=Commands.argument("id",IntegerArgumentType.integer(0,9));
+            district.then(Commands.argument("arm",IntegerArgumentType.integer(0,11)).executes(c->{
+                var w=require(c.getSource());
+                int id=IntegerArgumentType.getInteger(c,"id"),arm=IntegerArgumentType.getInteger(c,"arm");
+                if(arm>=C9BranchDistricts.arms(id))return send(c.getSource(),"Last arm here is "+(C9BranchDistricts.arms(id)-1));
+                int radius=C9BranchDistricts.siteRadius(id,1);
+                var at=w.node(id).offset(C9BranchDistricts.siteX(id,arm,1),
+                    C9BranchDistricts.sectionY(id,radius)+5,C9BranchDistricts.siteZ(id,arm,1));
+                return send(c.getSource(),name(w,id)+" · "+C9Outposts.name(id)+" · "+at.toShortString());
+            }));
             root.then(Commands.literal("locate").requires(op).then(sites.then(siteId))
+                .then(Commands.literal("district").then(district))
                 .then(Commands.literal("yggdrasil").executes(c->send(c.getSource(),"Yggdrasil Heart "+require(c.getSource()).node(-1).toShortString())))
                 .then(Commands.literal("layer").then(Commands.argument("id",IntegerArgumentType.integer(0,9)).executes(c->
                     send(c.getSource(),"C9 layer "+require(c.getSource()).node(IntegerArgumentType.getInteger(c,"id")).above().toShortString())))));
@@ -248,7 +323,7 @@ public final class C9Travel {
                 if(cmd.equals("unlock"))return send(c.getSource(),"Unlocked "+name(w,id));
                 if(!p.level().hasChunkAt(w.node(id))){
                     if(p.isSpectator())return send(c.getSource(),"Switch to Creative or Survival before travel.");
-                    pending.put(p.getUUID(),new Request(id,p.level().getGameTime()+1200));
+                    pending.put(p.getUUID(),new Request(id,p.level().getGameTime()+1200,null));
                     requestChunk(p.level(),w.node(id));return send(c.getSource(),"Loading Yggdrasil...");
                 }
                 return land(w,p,id)?1:0;

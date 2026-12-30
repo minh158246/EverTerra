@@ -39,6 +39,7 @@ public final class C9 implements ModInitializer {
         return Registry.register(BuiltInRegistries.BLOCK,key,block);
     }
     @Override public void onInitialize(){
+        C9Materials.register();
         try{layout=NineHeavens.load(FabricLoader.getInstance().getConfigDir().resolve("everterra-c9.json"));}
         catch(IOException e){throw new IllegalStateException("C9 settings",e);}
         SEAL=register("celestial_seal",6);HEART=register("yggdrasil_heart",15);

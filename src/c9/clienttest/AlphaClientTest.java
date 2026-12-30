@@ -1,6 +1,6 @@
 package everterra.alpha;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.*;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode;
 import net.minecraft.core.BlockPos;
@@ -18,9 +18,108 @@ import java.util.concurrent.CompletableFuture;
 public final class AlphaClientTest implements FabricClientGameTest {
  static void check(boolean ok,String msg){if(!ok)throw new IllegalStateException(msg);}
  static void shot(ClientGameTestContext c,String name){var f=new CompletableFuture<Void>();c.runOnClient(mc->Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),img->{try(img){img.writeToFile(Path.of(name));f.complete(null);}catch(Exception e){f.completeExceptionally(e);}}));c.waitFor(mc->f.isDone(),200);f.join();}
+
+ record ReviewSpot(BlockPos center,double angle,double distance,double height,double target){}
+ record ReviewFrame(byte[] rgba,int width,int height){}
+ static ReviewFrame frame(ClientGameTestContext c){
+     var f=new CompletableFuture<ReviewFrame>();
+     c.runOnClient(mc->Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),img->{
+         try(img){
+             int w=img.getWidth(),h=img.getHeight();
+             var raw=img.getPixelBytes();raw.rewind();
+             check(raw.remaining()==w*h*4,"review RGBA dimensions");
+             byte[] b=new byte[raw.remaining()];raw.get(b);f.complete(new ReviewFrame(b,w,h));
+         }catch(Throwable e){f.completeExceptionally(e);}
+     }));
+     c.waitFor(mc->f.isDone(),200);return f.join();
+ }
+ static double[] orbit(ReviewSpot sp,double t){
+     double a=sp.angle()+(-.32+.64*t),r=sp.distance()*(1.04-.08*t);
+     double cx=Math.cos(a)*r,cz=Math.sin(a)*r;
+     var q=sp.center();
+     return new double[]{q.getX()+.5+cx,q.getY()+sp.height()+1.5*Math.sin(Math.PI*t),q.getZ()+.5+cz,
+         Math.toDegrees(Math.atan2(cx,-cz)),Math.toDegrees(Math.atan2(sp.height()+1.5*Math.sin(Math.PI*t)-sp.target(),r))};
+ }
+ static void jump(TestServerContext server,double[] v){
+     server.computeOnServer(s->{
+         var l=s.overworld();var p=l.players().getFirst();
+         check(p.teleportTo(l,v[0],v[1],v[2],Set.of(),(float)v[3],(float)v[4],false),"review teleport");
+         return true;
+     });
+ }
+ static void review(ClientGameTestContext c,TestServerContext server,String group){
+     check(java.util.List.of("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great").contains(group),"review group");
+     server.runCommand("gamerule minecraft:send_command_feedback false");
+     server.runCommand("gamemode spectator @a");
+     final int scale=group.startsWith("legacy-")?java.util.List.of("small","medium","large","great").indexOf(group.substring(7)):0;
+     final int frames=48,fps=12;
+     java.io.OutputStream sink=null; Process encoder=null;int width=0,height=0,total=0;
+     try(var timeline=java.nio.file.Files.newBufferedWriter(Path.of("review-"+group+"-timeline.csv"))){
+        timeline.write("realm,first_frame,frames,center_x,center_y,center_z\n");
+        for(int id=0;id<10;id++){
+            final int i=id;
+            var sp=server.computeOnServer(s->{
+                var l=s.overworld();var w=C9World.of(l);
+                if(group.equals("branch")){
+                    int d=C9BranchDistricts.siteRadius(i,1);
+                    var q=w.node(i).offset(C9BranchDistricts.siteX(i,2,1),
+                        C9BranchDistricts.sectionY(i,d)+4,C9BranchDistricts.siteZ(i,2,1));
+                    double a=2*Math.TAU/C9BranchDistricts.arms(i)+TreeScale.bend(i,d);
+                    return new ReviewSpot(q,a+.5,29,40,5);
+                }
+                var site=group.equals("land")?w.fields.in(i).getFirst():
+                    w.sites.all().stream().filter(p->p.id()==i&&p.scale()==C9Sites.Scale.values()[scale]).findFirst().orElseThrow();
+                var q=w.node(i).offset(site.x(),site.y(),site.z());
+                int vx=site.v(1,0),vz=site.v(0,1),ux=site.u(1,0),uz=site.u(0,1);
+                double a=Math.atan2(-vz+.5*uz,-vx+.5*ux);
+                if(group.equals("land"))return new ReviewSpot(q,a, i==4||i==5?23:19, i==4?33:i==5?26:19,i==4||i==5?11:5);
+                int r=site.radius();
+                return new ReviewSpot(q,a,Math.max(11,r*1.25+6),Math.max(12,r*.9+14),Math.max(3,r*.32));
+            });
+            var first=orbit(sp,0);jump(server,first);
+            c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(first[0],first[1],first[2])<4
+                &&!mc.level.getBlockState(sp.center()).isAir(),2400);
+            c.waitTicks(90);
+            int start=total;
+            for(int k=0;k<frames;k++){
+                double[] v=orbit(sp,k/(double)(frames-1));
+                // Move the actual spectator camera along a small, smooth native path.
+                // Client sends normal spectator movement; repair any position correction.
+                c.runOnClient(mc->{mc.player.setPos(v[0],v[1],v[2]);mc.player.setYRot((float)v[3]);mc.player.setXRot((float)v[4]);});
+                c.waitTicks(1);
+                if(!c.computeOnClient(mc->mc.player.distanceToSqr(v[0],v[1],v[2])<4)){
+                    jump(server,v);c.waitFor(mc->mc.player.distanceToSqr(v[0],v[1],v[2])<4,400);
+                }
+                var f=frame(c);
+                if(encoder==null){
+                    width=f.width();height=f.height();
+                    encoder=new ProcessBuilder("C:/ffmpeg/bin/ffmpeg.exe","-y","-v","error","-f","rawvideo","-pix_fmt","rgba",
+                         "-s",width+"x"+height,"-r",""+fps,"-i","pipe:0","-an","-c:v","libx264","-preset","ultrafast",
+                         "-crf","20","-threads","2","-pix_fmt","yuv420p","-movflags","+faststart","review-"+group+"-native.mp4")
+                         .redirectError(Path.of("review-"+group+"-encoder.log").toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+                    sink=new java.io.BufferedOutputStream(encoder.getOutputStream(),1<<20);
+                }
+                check(f.width()==width&&f.height()==height,"review framebuffer changed");
+                sink.write(f.rgba());total++;
+            }
+            timeline.write(i+","+start+","+frames+","+sp.center().getX()+","+sp.center().getY()+","+sp.center().getZ()+"\n");
+            timeline.flush();
+            System.out.println("C9 REVIEW CLIP group="+group+" realm="+i+" frames="+frames+" center="+sp.center());
+        }
+        sink.close();sink=null;
+        check(encoder.waitFor(80,java.util.concurrent.TimeUnit.SECONDS)&&encoder.exitValue()==0,"review encoder failed");
+        check(total==480&&java.nio.file.Files.size(Path.of("review-"+group+"-native.mp4"))>10000,"review frames missing");
+        System.out.println("C9 REVIEW PASS "+group+" frames="+total+" fps="+fps+" size="+width+"x"+height);
+     }catch(Exception e){throw new RuntimeException("C9 native review "+group,e);}
+     finally{
+        if(sink!=null)try{sink.close();}catch(Exception ignored){}
+        if(encoder!=null&&encoder.isAlive())encoder.destroy();
+     }
+ }
+
  @Override public void runTest(ClientGameTestContext c){
   var key=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse("everterra_next:nine_heavens"));
-  c.runOnClient(mc->{mc.options.renderDistance().set(Boolean.getBoolean("c9.exteriors")?4:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);});
+  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);});
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Nine Heavens P144 isolated");s.setSeed("42");s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,4800);
    check(c.computeOnClient(mc->mc.level.getMinY()==-2032&&mc.level.getMaxY()==14399&&mc.level.getHeight()==16432),"client dimension sync");
@@ -32,9 +131,11 @@ public final class AlphaClientTest implements FabricClientGameTest {
        return true;
    }),"14 custom sound definitions");
    System.out.println("C9 CLIENT PASS all 14 custom sound events loaded");
-   if(Boolean.getBoolean("c9.vista"))server.runCommand("gamerule minecraft:send_command_feedback false");
+   if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts"))server.runCommand("gamerule minecraft:send_command_feedback false");
    server.runCommand("time set 6000");server.runCommand("weather clear");server.runCommand("gamerule minecraft:spawn_mobs false");
    server.runCommand("execute as @a at @s run everterra c9 locate yggdrasil");
+   String reviewGroup=System.getProperty("c9.reviewGroup");
+   if(reviewGroup!=null){review(c,server,reviewGroup);return;}
    if(Boolean.getBoolean("c9.progressionVisual")){
       for(String name:java.util.List.of("materials","accessories","blocks","boss_rituals","armor")){
          c.runOnClient(mc->{
@@ -81,6 +182,71 @@ public final class AlphaClientTest implements FabricClientGameTest {
       }
       System.out.println("C9 PROGRESSION VISUAL PASS 5 inventory tabs, 2 armor views and 4 native caches");
       return;
+   }
+   if(Boolean.getBoolean("c9.districts")){
+       server.runCommand("execute as @a at @s run c9 vista");
+       c.waitFor(mc->mc.player.blockPosition().equals(new BlockPos(-14742,192,8712))
+           &&mc.player.getAbilities().flying,2400);
+       c.waitTicks(120);
+       check(c.computeOnClient(mc->mc.level.getBlockState(mc.player.blockPosition()).isAir()
+           &&Math.abs(mc.player.getYRot()-90)<1),"vista outside, looking west");
+       shot(c,"outside-tree.png");
+       System.out.println("C9 VISTA COMMAND PASS creative flight and orientation");
+       server.runCommand("gamemode spectator @a");
+       if(Boolean.getBoolean("c9.land")){
+           for(int id:new int[]{2,5,4,1,3,6,7,8,9,0}){
+               var site=server.computeOnServer(s->C9World.of(s.overworld()).fields.in(id).getFirst());
+               var center=server.computeOnServer(s->C9World.of(s.overworld()).node(id).offset(site.x(),site.y(),site.z()));
+               int vx=site.v(1,0),vz=site.v(0,1),ux=site.u(1,0),uz=site.u(0,1);
+               var dest=center.offset(-8*vx,6,-8*vz);
+               var pillar=center.offset(ux*4-vx*6,3,uz*4-vz*6);
+               var earth=center.offset(ux*5-vx*5,0,uz*5-vz*5);
+               server.runCommand("execute as @a at @s run c9 vista "+id);
+               c.waitFor(mc->mc.player.blockPosition().equals(dest)&&mc.level.getBlockState(pillar).is(C9Materials.SKY[id])
+                   &&mc.level.getBlockState(earth).is(C9Materials.GROUND[id])
+                   &&mc.level.getBlockState(dest.below(6)).is(C9Materials.MASONRY[id]),2400);
+               int cx=ux*9-vx*16,cz=uz*9-vz*16;
+               var eye=center.offset(cx, id==5||id==4?25:19,cz);
+               server.computeOnServer(s->{
+                   var l=s.overworld();var p=l.players().getFirst();
+                   return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),
+                       (float)Math.toDegrees(Math.atan2(cx,-cz)),31,false);
+               });
+               c.waitFor(mc->mc.player.blockPosition().equals(eye)&&mc.level.getBlockState(center.offset(7,0,7)).isAir()==false
+                   &&!mc.level.getBlockState(center.offset(-7,0,-7)).isAir()
+                   &&!mc.level.getBlockState(center.offset(-7,0,7)).isAir()
+                   &&!mc.level.getBlockState(center.offset(7,0,-7)).isAir(),1800);
+               c.waitTicks(95);
+               shot(c,"land-"+id+".png");
+               System.out.println("C9 LAND VIEW "+id+" "+center+" locations="+server.computeOnServer(s->C9World.of(s.overworld()).fields.in(id).size()));
+           }
+           System.out.println("C9 LAND PASS");
+           return;
+       }
+       for(int id:new int[]{2,4,5,6,8,9,7,3,1,0}){
+           server.runCommand("c9 locate district "+id+" 2");
+           var at=server.computeOnServer(s->{
+               var l=s.overworld();var w=C9World.of(l);var p=l.players().getFirst();
+               int d=C9BranchDistricts.siteRadius(id,1);
+               var center=w.node(id).offset(C9BranchDistricts.siteX(id,2,1),
+                   C9BranchDistricts.sectionY(id,d)+4,C9BranchDistricts.siteZ(id,2,1));
+               double a=2*Math.TAU/C9BranchDistricts.arms(id)+TreeScale.bend(id,d);
+               double cx=24*Math.cos(a)-16*Math.sin(a),cz=24*Math.sin(a)+16*Math.cos(a);
+               float yaw=(float)Math.toDegrees(Math.atan2(cx,-cz));
+               check(p.teleportTo(l,center.getX()+.5+cx,center.getY()+42,center.getZ()+.5+cz,
+                   Set.of(),yaw,53,false),"district camera "+id);
+               return center;
+           });
+           c.waitFor(mc->mc.player!=null&&mc.player.getBlockY()==at.getY()+42
+               &&mc.level.getBlockState(at).getLightEmission()>0,2400);
+           c.waitTicks(id==2?205:85);
+           check(c.computeOnClient(mc->mc.level.getBlockState(at.above()).isAir()
+               &&mc.level.getBlockState(at.above(2)).isAir()),"district center "+id);
+           shot(c,"district-"+id+".png");
+           System.out.println("C9 DISTRICT VIEW "+id+" "+at.above());
+       }
+       System.out.println("C9 DISTRICTS PASS");
+       return;
    }
    if(Boolean.getBoolean("c9.exteriors")){
        server.runCommand("gamerule minecraft:send_command_feedback false");

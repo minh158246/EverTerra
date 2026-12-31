@@ -5,6 +5,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.npc.villager.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -157,10 +160,15 @@ final class C9Market {
     static void traders(ServerLevel l,C9World w){
         if(!l.getGameRules().get(GameRules.SPAWN_MOBS))return;
         for(var p:l.players()){
+            if(w.livingStreets&&p.isAlive())bough(l,w,p.blockPosition());
             if(!p.isAlive()||Math.abs(p.getY()-w.floor(2))>55)continue;
             var s=w.fields.at(2,p.getBlockX()-w.tree.x(),p.getBlockZ()-w.tree.z());
             if(s==null||s.radius()<19)continue;
             populate(l,w,s);
+            if(w.livingStreets){
+                var center=w.node(2).offset(s.x(),s.y()+1,s.z());
+                visitors(l,w,"square_"+s.x()+"_"+s.z(),center,7,8,0);
+            }
         }
     }
     static int populate(ServerLevel l,C9World w,C9Sites.Site s){
@@ -172,26 +180,107 @@ final class C9Market {
             int u=switch(slot){case 0->-8;case 1->8;case 2->-n;default->n;};
             int v=slot<2?-n:0;
             BlockPos at=origin.offset(s.u(1,0)*u+s.v(1,0)*v,1,s.u(0,1)*u+s.v(0,1)*v);
-            if(!l.hasChunkAt(at)||!l.getBlockState(at.below()).isSolidRender()||
-               !l.getBlockState(at).isAir()||!l.getBlockState(at.above()).isAir())continue;
-            var entity=BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:villager")).create(l,EntitySpawnReason.STRUCTURE);
-            if(!(entity instanceof Villager trader))continue;
-            trader.snapTo(Vec3.atBottomCenterOf(at));
-            if(!l.noCollision(trader,trader.getBoundingBox()))continue;
-            var job=switch(slot){
-                case 0->VillagerProfession.FARMER;case 1->VillagerProfession.SHEPHERD;
-                case 2->VillagerProfession.FLETCHER;default->VillagerProfession.FISHERMAN;
-            };
-            var data=trader.getVillagerData().withProfession(l.registryAccess(),job);
-            if(w.expeditions.length>0)data=data.withType(l.registryAccess(),C9Residents.outfit(2));
-            trader.setVillagerData(data);
-            trader.setVillagerDataFinalized(true);
-            // A zero-XP villager can relinquish its profession before locating a workstation.
-            // Lock the assigned profession at novice level and materialize native offers now.
+            if(arrive(l,w,at,prefix+slot,slot,null))added++;
+        }
+        return added;
+    }
+
+    private static BlockPos local(BlockPos center,double angle,int u,int v){
+        return center.offset((int)Math.round(Math.cos(angle)*u-Math.sin(angle)*v),0,
+            (int)Math.round(Math.sin(angle)*u+Math.cos(angle)*v));
+    }
+    // The two bough bazaars are well above the lowland market's height
+    // check. Claims are per stall across visits, players and restarts.
+    static int bough(ServerLevel l,C9World w,BlockPos player){
+        int d=C9BranchDistricts.siteRadius(2,1);
+        int h=C9BranchDistricts.sectionY(2,d)+5;
+        if(!w.livingStreets||Math.abs(player.getY()-w.floor(2)-h)>46)return 0;
+        var base=w.node(2).above(h);
+        double x=player.getX()-base.getX(),z=player.getZ()-base.getZ();
+        if(Math.abs(Math.hypot(x,z)-d)>100)return 0;
+        double step=Math.TAU/C9BranchDistricts.arms(2),bend=TreeScale.bend(2,d);
+        int arm=Math.floorMod((int)Math.round((Math.atan2(z,x)-bend)/step),C9BranchDistricts.arms(2));
+        var center=base.offset(C9BranchDistricts.siteX(2,arm,1),0,C9BranchDistricts.siteZ(2,arm,1));
+        int count=0;
+        if(center.distSqr(player)<=54*54){
+            String key="bough_"+arm;
+            int occupation=0;
+            for(int u:new int[]{-12,12})for(int side:new int[]{-1,1}){
+                if(C9Outposts.plot(w.seed,2,arm,u,side)!=C9Outposts.Plot.MARKET)continue;
+                for(int bay=0;bay<2;bay++){
+                    int slot=(u<0?4:0)+(side<0?2:0)+bay;
+                    var at=local(center,arm*step+bend,u+(bay==0?-4:4),side*(bay==0?10:17));
+                    // The angle can round a booth back onto a counter.
+                    if(arrive(l,w,at,key+":"+slot,occupation,null)||
+                        arrive(l,w,local(center,arm*step+bend,u+(bay==0?-5:5),side*(bay==0?10:17)),
+                            key+":"+slot,occupation,null))count++;
+                    occupation++;
+                }
+            }
+            count+=visitors(l,w,key,center,10,1,arm*step+bend);
+        }
+        if(w.expeditions.length>2){
+            var hall=w.expeditions[2];
+            var gate=new BlockPos(w.tree.x()+hall.x(),hall.top()+1,w.tree.z()+hall.z());
+            if(gate.distSqr(player)<=42*42){
+                for(int slot=0;slot<4;slot++){
+                    int u=slot<2?-10:10,v=(slot&1)==0?-7:7;
+                    if(arrive(l,w,gate.offset(u*hall.side(),0,v*hall.side()),"hall:"+slot,slot,null))count++;
+                }
+                count+=visitors(l,w,"hall",gate,2,6,0);
+            }
+        }
+        return count;
+    }
+    private static boolean open(ServerLevel l,BlockPos at){
+        return l.hasChunkAt(at)&&l.getBlockState(at.below()).isSolidRender()
+            &&l.getBlockState(at).isAir()&&l.getBlockState(at.above()).isAir();
+    }
+    private static boolean arrive(ServerLevel l,C9World w,BlockPos at,String key,int slot,String shopper){
+        if(w.state.get(key,0)!=0||!open(l,at))return false;
+        var type=BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:villager"));
+        if(!(type.create(l,EntitySpawnReason.STRUCTURE) instanceof Villager trader))return false;
+        trader.snapTo(Vec3.atBottomCenterOf(at));
+        if(!l.noCollision(trader,trader.getBoundingBox())||!l.getEntities(trader,trader.getBoundingBox()).isEmpty())return false;
+        var job=switch(slot){
+            case 0->VillagerProfession.FARMER;case 1->VillagerProfession.SHEPHERD;
+            case 2->VillagerProfession.FLETCHER;case 3->VillagerProfession.FISHERMAN;
+            default->VillagerProfession.NITWIT;
+        };
+        var data=trader.getVillagerData().withProfession(l.registryAccess(),job);
+        if(w.expeditions.length>0)data=data.withType(l.registryAccess(),C9Residents.outfit(2));
+        trader.setVillagerData(data);
+        trader.setVillagerDataFinalized(true);
+        if(shopper==null){
             trader.setVillagerXp(1);
-            if(trader.getOffers().isEmpty())continue;
-            trader.setPersistenceRequired();
-            if(l.addFreshEntity(trader)){w.state.put(prefix+slot,1);added++;}
+            if(trader.getOffers().isEmpty())return false;
+            trader.addTag("c9_vendor");
+        }else trader.addTag(shopper);
+        trader.setPersistenceRequired();
+        if(!l.addFreshEntity(trader))return false;
+        w.state.put(key,1);
+        return true;
+    }
+    private static int visitors(ServerLevel l,C9World w,String key,BlockPos center,int x,int z,double angle){
+        String tag="c9_browse_"+key;
+        int added=0;
+        for(int i=0;i<2;i++){
+            String claim=tag+":"+i;
+            if(w.state.get(claim,0)!=0)continue;
+            int sign=i==0?-1:1;
+            if(arrive(l,w,local(center,angle,x*sign,z*sign),claim,-1,tag)
+                ||arrive(l,w,local(center,angle,x*sign,0),claim,-1,tag)
+                ||arrive(l,w,local(center,angle,(x+1)*sign,-z*sign),claim,-1,tag))added++;
+        }
+        // Occasional short walks for our own customers only. Keep normal AI,
+        // trading, panic, sleep and collision handling under vanilla control.
+        if(l.getGameTime()%120==0){
+            for(var v:l.getEntitiesOfClass(Villager.class,new AABB(center).inflate(21,4,21),t->t.entityTags().contains(tag))){
+                if(v.isSleeping()||v.isTrading()||v.getLastHurtByMob()!=null)continue;
+                int stop=Math.floorMod((int)(l.getGameTime()/120)+v.getId(),4);
+                var dest=local(center,angle,stop<2?-x:x,(stop==0||stop==3)?-z:z);
+                if(open(l,dest))v.getBrain().setMemory(MemoryModuleType.WALK_TARGET,new WalkTarget(dest,.54f,1));
+            }
         }
         return added;
     }

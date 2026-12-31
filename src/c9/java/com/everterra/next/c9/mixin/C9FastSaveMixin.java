@@ -17,6 +17,10 @@ import java.util.*;
  */
 @Mixin(SerializableChunkData.class)
 abstract class C9FastSaveMixin {
+    @Redirect(method="copyOf",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/chunk/LevelChunkSection;copy()Lnet/minecraft/world/level/chunk/LevelChunkSection;"))
+    private static net.minecraft.world.level.chunk.LevelChunkSection c9$copy(net.minecraft.world.level.chunk.LevelChunkSection section){
+        return com.everterra.next.c9.C9ChunkSnapshot.copy(section);
+    }
     @Unique private static final ThreadLocal<Map<String,Map<Object,Tag>>> C9_PALETTE_CACHE=new ThreadLocal<>();
     @Inject(method="write",at=@At("HEAD"))
     private void c9$beginWrite(CallbackInfoReturnable<CompoundTag> ci){
@@ -31,13 +35,16 @@ abstract class C9FastSaveMixin {
             out.store(key,codec,value);return;
         }
         Object first=pal.get(0,0,0);
-        if(first==null||pal.maybeHas(v->!Objects.equals(v,first))){
+        if(first==null){
             out.store(key,codec,value);return;
         }
+        // A repeated, read-only edge biome palette may contain multiple
+        // biomes. It is valid to reuse the encoding only by identity then.
+        Object token=pal.maybeHas(v->!Objects.equals(v,first))?pal:first;
         var byValue=cache.computeIfAbsent(key,k->new HashMap<>());
-        Tag prior=byValue.get(first);
+        Tag prior=byValue.get(token);
         if(prior!=null){out.put(key,prior.copy());return;}
         out.store(key,codec,value);Tag encoded=out.get(key);
-        if(encoded!=null&&byValue.size()<128)byValue.put(first,encoded.copy());
+        if(encoded!=null&&byValue.size()<128)byValue.put(token,encoded.copy());
     }
 }

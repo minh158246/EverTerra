@@ -96,6 +96,12 @@ public final class C9ExpeditionAudit {
             for(int cx=x1>>4;cx<=x2>>4;cx++)for(int cz=z1>>4;cz<=z2>>4;cz++)l.getChunk(cx,cz);
             int cells=route(l,w,s);reached+=cells;
             canopyLights(l,w,s);
+            if(id==2&&w.livingStreets){
+                var square=pos(w,s,0,1,0);
+                int spawned=C9Market.bough(l,w,square);
+                ck(spawned==(reload?0:6)&&C9Market.bough(l,w,square)==0,"hall vendor count "+spawned);
+                System.out.println("C9 MARKET HALL PASS added="+spawned+" reload="+reload);
+            }
             var marks=new BlockPos[3];BlockPos altar=null,cache=null;
             for(int i=-1;i<3;i++){
                 var point=i<0?plan.altar():plan.station(i);var base=pos(w,s,point.u(),C9DungeonPlan.FLOOR+1,point.v());

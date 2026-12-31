@@ -10,8 +10,8 @@ import verified_c9
 
 def run(name,label,phases):
     # Preserve old labels while allowing an explicit newer packaging prefix.
-    version='24' if name.startswith('p24-') else '22'
-    candidate = c9.project/'build'/('c9-verified-'+(name if version=='24' else 'p22-'+name))
+    version=name[1:3] if name.startswith(('p24-','p25-')) else '22'
+    candidate = c9.project/'build'/('c9-verified-'+(name if version!='22' else 'p22-'+name))
     modules = verified_c9.verify(candidate)
     for phase in phases:
         task,_,seed=phase.partition(':')
@@ -22,7 +22,7 @@ def run(name,label,phases):
             c9.root.mkdir(exist_ok=False)
             c9.base=';'.join(map(str,modules.values()))
             audits=['C9BranchExpeditionAudit']
-            if version=='24':audits.insert(0,'C9BearerShapeAudit')
+            if version!='22':audits.insert(0,'C9BearerShapeAudit')
             c9.compile_to(c9.root/'test',[c9.src/('test/'+n+'.java') for n in audits])
             for test in ['C9DungeonPlan','C9ExpeditionChallenge','C9EcologyPlan',*audits]:
                 args=c9.root/'check.args'

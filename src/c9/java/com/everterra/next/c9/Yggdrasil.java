@@ -135,7 +135,15 @@ final class Yggdrasil {
                     out.span(x,y-thick,y-thick+3,z,wood);
                     out.set(x,y-thick,z,grain);
                     out.span(x,y+thick-3,y+thick,z,wood);
-                    out.set(x,y+thick,z,grain);
+                    // Districts clear bark above decks before adding their own
+                    // masonry. A basalt or dark-oak cap used to survive that
+                    // pass as a floating strip. Leave the upper face as bark
+                    // through both deck bands and the expedition approach.
+                    if(grain!=wood
+                        &&Math.abs(d-C9BranchDistricts.siteRadius(id,0))>34
+                        &&Math.abs(d-C9BranchDistricts.siteRadius(id,1))>34
+                        &&C9ExpeditionSupport.protectedTop(w,id,x,z)==Integer.MIN_VALUE)
+                        out.set(x,y+thick,z,grain);
                     out.set(x,y,z,off<3?STRIPPED_SPRUCE_LOG:wood);
                     if(off<4)out.span(x,y+1,y+4,z,AIR);
                 }else out.span(x,y-thick,y+thick,z,wood);

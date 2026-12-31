@@ -3,6 +3,8 @@ import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
+import com.everterra.next.c9.C9ChunkSnapshot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
@@ -29,12 +31,19 @@ abstract class C9SaveBackpressureMixin {
     }
     @Inject(method="tick(Ljava/util/function/BooleanSupplier;)V",at=@At("RETURN"))
     private void c9$end(java.util.function.BooleanSupplier time,CallbackInfo ci){c9Tick=false;}
-    // A large teleport can exceed the vanilla forced-drain limit, bypassing its
-    // time supplier. Keep the jobs on the original queue. Under extreme pressure
-    // use the original synchronous safety cap instead of retaining more chunks.
+    // A waiting column contains 1027 sections. Drain while the IO worker
+    // has room, even if the usual tick time allowance is already depleted.
+    // Leave the vanilla flush and shutdown paths completely unsliced.
+    @ModifyConstant(method="processUnloads",constant=@Constant(intValue=2000))
+    private int c9$tail(int original){return c9Tick?32:original;}
+
+    @Redirect(method="save",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/chunk/storage/SerializableChunkData;copyOf(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/world/level/chunk/storage/SerializableChunkData;"))
+    private SerializableChunkData c9$snapshot(ServerLevel world,ChunkAccess chunk){
+        return C9ChunkSnapshot.capture(world,chunk);
+    }
     @Redirect(method="processUnloads",at=@At(value="INVOKE",target="Ljava/util/Queue;poll()Ljava/lang/Object;"))
     private Object c9$next(java.util.Queue<?> queue){
-        if(c9Tick && activeChunkWrites.get()>=16 && queue.size()<=2600){
+        if(c9Tick && activeChunkWrites.get()>=16 && queue.size()<=1800){
             if((++c9Pauses&127)==1 && Boolean.getBoolean("c9.auditLighting"))
                 System.out.println("C9 SAVE SLICE queued="+queue.size()+" pauses="+c9Pauses);
             return null;
@@ -55,9 +64,13 @@ abstract class C9SaveBackpressureMixin {
         c9HighWater=Math.max(c9HighWater,pending);
         if(pending<16)return;
         long t=System.nanoTime();
-        ((SimpleRegionStorage)(Object)this).synchronize(false).join();
+        // On a mandatory drain one completed write frees a slot. Avoid
+        // forcing the IO worker to finish all 16 on every stall.
+        while(activeChunkWrites.get()>=16 && System.nanoTime()-t<50_000_000L)
+            java.util.concurrent.locks.LockSupport.parkNanos(500_000L);
+        if(activeChunkWrites.get()>=16)((SimpleRegionStorage)(Object)this).synchronize(false).join();
         c9WaitNanos+=System.nanoTime()-t;c9Batches++;
-        if(c9Batches==1||c9Batches%16==0)
+        if(c9Batches==1||c9Batches%256==0)
             System.out.printf("C9 SAVE QUEUE peak=%d batches=%d totalWaitMs=%.1f%n",c9HighWater,c9Batches,c9WaitNanos/1e6);
     }
 }

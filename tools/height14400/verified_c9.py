@@ -50,9 +50,11 @@ def candidate(modules, folder):
     """Compile the C9 sources only. Preserve embedded Art418 resources and the other five JARs."""
     source = modules['everterra_c9']
     preserve_art = c9.digest(source) in {'03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690','25af343c4e7e9f62100dee4c30959f39fd8830299f3ac93707825fd60108bf78'}
-    complete_art = c9.digest(source)=='16428494203a736dd4478cac7bc22c783cea74b8df319c956c93aadef17801f9'
+    complete_art = c9.digest(source) in {
+        '16428494203a736dd4478cac7bc22c783cea74b8df319c956c93aadef17801f9',
+        'c25995dd92337d11c39fb4782e2ad3ccc4807fa7cec389c243632071b7178a24'}
     if not (complete_art or preserve_art or c9.digest(source)=='4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77'):
-        raise ValueError('Expected verified P144.19 H, P144.20 G, P144.21 J or P144.23 B base')
+        raise ValueError('Expected verified P144.19 H, P144.20 G, P144.21 J, P144.23 B or P144.24 K base')
     preserve_art |= complete_art
     c9.root = folder
     out = folder / 'modules'
@@ -186,7 +188,7 @@ def main():
         tests=c9.project/'src/c9frontier/test' if args.action=='frontier-server' else c9.src/'test'
         c9.compile_to(c9.root / 'test', sorted(tests.glob('*.java')))
         if args.action == 'survey':
-            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision in ('144.21','144.22','144.23','144.24') else [])):
+            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision in ('144.21','144.22','144.23','144.24','144.25') else [])):
                 c9.args(c9.root / 'survey.args', ['-cp', f'{c9.root}/test;{c9.base};{c9.deps}',
                         'com.everterra.next.c9.' + name, c9.root / 'geometry.md'])
                 subprocess.run([c9.jdk/'java.exe', '@'+str(c9.root/'survey.args')], check=True)

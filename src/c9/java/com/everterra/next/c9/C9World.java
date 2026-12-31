@@ -15,6 +15,7 @@ public final class C9World {
     public final C9State state;
     public final long seed;
     public final boolean realmBearer;
+    public final boolean livingStreets;
     public final C9Terrain terrain;
     public final C9Sites sites;
     public final C9FieldSites fields;
@@ -37,6 +38,7 @@ public final class C9World {
             state.put("format",1);
             state.put(C9ExpeditionSupport.FORMAT,1);
             state.put("realmBearerV1",1);
+            state.put("livingStreetsV1",1);
         }else{
             if(version!=1||state.get("offset",Integer.MIN_VALUE)!=g.settings.c9_y_origin_offset()||
                state.get("radius",0)!=g.settings.realmRadius())throw new IllegalStateException("C9 save geometry mismatch");
@@ -44,6 +46,7 @@ public final class C9World {
             if(tree.ground()<72||tree.ground()>215)throw new IllegalStateException("Missing C9 tree record");
         }
         realmBearer=state.get("realmBearerV1",0)==1;
+        livingStreets=state.get("livingStreetsV1",0)==1;
         sites=new C9Sites(seed,g.settings.realmRadius());
         fields=new C9FieldSites(seed,g.settings.realmRadius(),sites);
         expeditions=C9ExpeditionSupport.build(this);

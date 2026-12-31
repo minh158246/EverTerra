@@ -4,6 +4,7 @@
   "package": "com.everterra.next.c9.mixin",
   "mixins": [
     "C9GenerationMixin",
+    "C9LightIndexMixin", "C9LightStorageMixin", "C9LightPublishMixin",
     "C9BiomeSection", "C9BiomeFillMixin", "C9PaletteMixin", "C9HeightAccess",
     "C9CourtsMixin",
     "C9ProtectionMixin",

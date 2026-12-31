@@ -95,8 +95,16 @@ public final class C9Horizon {
         var p=view;
         if(p==null||!p.bearer()||active!=level||!level.dimension().equals(Level.OVERWORLD))return false;
         int realm=realmFor(level,camera);
-        return realm>=0&&Math.abs(camera.y-p.offset()-C9SkyStyle.center(realm))>208
-            &&Math.hypot(camera.x-p.x(),camera.z-p.z())<6500;
+        if(realm<0)return false;
+        double x=camera.x-p.x(),z=camera.z-p.z(),d=Math.hypot(x,z);
+        if(d>=6500)return false;
+        double dy=camera.y-p.offset()-C9SkyStyle.center(realm);
+        if(Math.abs(dy)>208)return true;
+        // Towns sit on the playable boughs. Keep their exit roads visible
+        // through the last loaded ring too. Away from the tree use normal fog.
+        return d>=110&&d<TreeScale.length(realm)+72
+            &&Math.abs(dy-C9BranchDistricts.roadY(realm,d))<76
+            &&TreeScale.branch(realm,(int)Math.round(x),(int)Math.round(z),d)<80;
     }
     public static int cloudHeight(int id){var p=view;return C9SkyStyle.cloudHeight(id,p==null?0:p.offset());}
     public static C9RealmCycle cycle(ClientLevel level,int id){
@@ -214,12 +222,20 @@ public final class C9Horizon {
                 Vec3 prev=center.add(0,y*s,0);
                 Vec3 lower=center.add(0,(y-118)*s,0);
                 double previousAngle=arm*TAU/count+TreeScale.bend(id,0),previousRadius=(id==0?54:id>=8?34:23)+5,previousArchRadius=29;
-                for(int k=1;k<=12;k++){
-                    double f=k/12.,r=f*length;
+                // A coarse ring used to skip up to 170 blocks whenever the far
+                // endpoint landed inside the view radius. Refine the near arm
+                // only, then let native blocks depth-test across the overlap.
+                double heading=arm*TAU/count+TreeScale.bend(id,d);
+                boolean local=q.bearer()&&Math.cos(heading-Math.atan2(-z,-x))>.84&&d<length+near+220;
+                int divisions=local?(int)Math.ceil(length/120.):1;
+                int steps=12*divisions;
+                for(int k=1;k<=steps;k++){
+                    double f=(double)k/steps,r=f*length;
                     double a=arm*TAU/count+TreeScale.bend(id,r);
                     Vec3 to=center.add(s*r*Math.cos(a),s*(y+(id==0?-56-65*f:55+90*f+11*Math.sin(r*.012+id))),s*r*Math.sin(a));
                     double branchRadius=(id==0?54:id>=8?34:23)*(1-f)+5;
-                    if(projection.distant(to.horizontalDistance(),branchRadius)){
+                    if(local?Math.max(prev.horizontalDistance(),to.horizontalDistance())>s*Math.max(near*.48,branchRadius+5):
+                        projection.distant(to.horizontalDistance(),branchRadius)){
                         m.branch(prev,to,previousAngle,a,previousRadius*s,branchRadius*s,switch(id){case 0->0x55342b;case 1->0x41403c;case 4->0x56534a;case 8,9->0x3b4d3e;default->0x483629;},fog,mist,opacity,detail==0?6:detail==1?8:10,arm);
                     }
                     if(id>0&&f<=.68){
@@ -227,12 +243,13 @@ public final class C9Horizon {
                         double nativeY=55+90*f;
                         Vec3 arch=center.add(s*r*Math.cos(a),s*(y-118*(1-t)+nativeY*t),s*r*Math.sin(a));
                         double nextArchRadius=7+29*(1-t);
-                        if(projection.distant(arch.horizontalDistance(),nextArchRadius))
+                        if(local?Math.max(lower.horizontalDistance(),arch.horizontalDistance())>s*Math.max(near*.48,nextArchRadius+5):
+                            projection.distant(arch.horizontalDistance(),nextArchRadius))
                             m.branch(lower,arch,previousAngle,a,previousArchRadius*s,nextArchRadius*s,0x4a3125,fog,mist*.85,opacity,detail==0?6:9,arm+17);
                         previousArchRadius=nextArchRadius;
                         lower=arch;
                     }
-                    if((id==2||id==4||id==5||id==7)&&f>.35&&f<.92&&k%2==0&&hash(arm,k)>.40&&projection.distant(to.horizontalDistance(),65)){
+                    if((id==2||id==4||id==5||id==7)&&f>.35&&f<.92&&k%(2*divisions)==0&&hash(arm,k/divisions)>.40&&projection.distant(to.horizontalDistance(),65)){
                         int leaf=switch(id){case 4->0x355e53;case 5->0x64ad89;case 7->0x3e6e35;default->0x58874a;};
                         foliage(m,to.add(0,12*s,0),47*s,a,mix(0x234b37,fog,mist),mix(leaf,fog,mist),opacity,detail);
                     }

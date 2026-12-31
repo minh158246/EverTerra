@@ -619,6 +619,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
            return;
        }
        for(int id:new int[]{2,4,5,6,8,9,7,3,1,0}){
+           long start=System.nanoTime();
+           if(id==2)server.runCommand("gamerule minecraft:spawn_mobs true");
            server.runCommand("c9 locate district "+id+" 2");
            var at=server.computeOnServer(s->{
                var l=s.overworld();var w=C9World.of(l);var p=l.players().getFirst();
@@ -634,6 +636,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
            });
            c.waitFor(mc->mc.player!=null&&mc.player.getBlockY()==at.getY()+42
                &&mc.level.getBlockState(at).getLightEmission()>0,2400);
+           System.out.println("C9 ARRIVAL realm="+id+" centerVisibleMs="+(System.nanoTime()-start)/1_000_000);
            c.waitTicks(id==2?205:85);
            check(c.computeOnClient(mc->mc.level.getBlockState(at.above()).isAir()
                &&mc.level.getBlockState(at.above(2)).isAir()),"district center "+id);
@@ -648,6 +651,43 @@ public final class AlphaClientTest implements FabricClientGameTest {
            });
            c.waitFor(mc->mc.player.getBlockY()==at.getY()+6,1800);c.waitTicks(36);
            shot(c,"district-street-"+id+".png");
+           if(id==2){
+               var box=new net.minecraft.world.phys.AABB(at).inflate(32,6,32);
+               int[] visitors=server.computeOnServer(s->{
+                   var people=s.overworld().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,box);
+                   int jobs=0,buyers=0;
+                   for(var person:people){
+                       if(person.entityTags().contains("c9_vendor")&&!person.getOffers().isEmpty())jobs++;
+                       if(person.entityTags().contains("c9_browse_bough_2"))buyers++;
+                   }
+                   return new int[]{jobs,buyers};
+               });
+               check(visitors[0]==4&&visitors[1]==2,"bough bazaar server population");
+               var expected=server.computeOnServer(s->{
+                   var l=s.overworld();var p=l.players().getFirst();
+                   var people=l.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,box);
+                   var ids=new java.util.HashSet<java.util.UUID>();
+                   for(var person:people){
+                       if(person.entityTags().contains("c9_vendor")&&!person.getOffers().isEmpty() || person.entityTags().contains("c9_browse_bough_2")){
+                           ids.add(person.getUUID());
+                           System.out.println("C9 BAZAAR SERVER NPC "+person.getUUID()+" "+person.blockPosition());
+                       }
+                   }
+                   check(p.teleportTo(l,at.getX()+.5,at.getY()+6,at.getZ()+.5,Set.of(),0,20,false),"bazaar central camera");
+                   return ids;
+               });
+               check(expected.size()==6,"six distinct persistent market NPCs");
+               c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(at.getX()+.5,at.getY()+6,at.getZ()+.5)<4,800);
+               // Check exact UUIDs from the centre, not an edge camera at the 3-chunk tracking boundary.
+               c.waitFor(mc->mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,box)
+                   .stream().map(v->v.getUUID()).collect(java.util.stream.Collectors.toSet()).containsAll(expected),400);
+               var visible=c.computeOnClient(mc->mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,box)
+                   .stream().map(v->v.getUUID()).collect(java.util.stream.Collectors.toSet()));
+               System.out.println("C9 STREET MARKET vendors="+visitors[0]+" buyers="+visitors[1]+" client="+visible.size()+" matched="+expected.stream().filter(visible::contains).count());
+               check(visible.containsAll(expected),"bough bazaar exact client population");
+               shot(c,"district-market-center-2.png");
+               server.runCommand("gamerule minecraft:spawn_mobs false");
+           }
            System.out.println("C9 DISTRICT VIEW "+id+" "+at.above());
        }
        if(Boolean.getBoolean("c9.auditLighting"))skyIsolation(c,world);

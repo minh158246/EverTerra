@@ -2,7 +2,13 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest downloadable preview: Perf419 — Nine Heavens + Performance
+## Latest downloadable playtest: C9 P144.25 — Living Streets
+
+[Download P144.25 Living Streets](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25) for Minecraft 26.3 / Fabric Loader 0.20.1 / Java 25 / compatible Fabric API. Six matching modules; existing P144.24 users replace only C9. Create a new Nine Heavens world for updated generation; back up your saves. Native realm districts, improved routes, bazaar merchants/visitors, scoped lighting and save optimization. Still a playtest: cold chunk loading can hitch.
+
+**Vietnamese player documentation:** [Full guide](EVERTERRA_GUIDE_VI.md) · [All recipe JSON references](EVERTERRA_RECIPES_VI.md) · [Loot and ID reference](EVERTERRA_LOOT_VI.md) · [Exact native QA and limitations](C9_P144_25_RELEASE_QA.md).
+
+## Earlier public preview: Perf419 - Nine Heavens + Performance
 
 [Download Perf419 (six matching modules)](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-perf419). Minecraft 26.3 / Fabric Loader 0.20.1 / Java 25 / Fabric API 0.166.0+26.3. Install all six JARs from this release; never install duplicate modules or the older monolithic height mod. For existing Art418 six-module installations, replace Core and Mythology only. No Art416–418 resource pack is required.
 

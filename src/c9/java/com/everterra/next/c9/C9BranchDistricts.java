@@ -208,7 +208,7 @@ public final class C9BranchDistricts {
                 int y=w.floor(id)+sectionY(id,r)+4;
                 int sign=side<0?-1:1;
                 boolean vault=x==sx+(int)Math.round(-Math.sin(b)*sign*14)&&z==sz+(int)Math.round(Math.cos(b)*sign*14);
-                district(out,id,site,x,z,along,side,y,vault,eastern(w.seed,id,arm,w.layout.layer(id).rule().eastWestRatio()),arm,w.seed);
+                district(out,id,site,x,z,along,side,y,vault,eastern(w.seed,id,arm,w.layout.layer(id).rule().eastWestRatio()),arm,w);
             }
         }
     }
@@ -256,7 +256,7 @@ public final class C9BranchDistricts {
     private static boolean rim(int id,int site,int u,int v){
         return !deck(id,site,u+1,v)||!deck(id,site,u-1,v)||!deck(id,site,u,v+1)||!deck(id,site,u,v-1);
     }
-    private static void district(C9Terrain.Writer out,int id,int site,int x,int z,int u,int v,int y,boolean vault,boolean eastern,int arm,long seed){
+    private static void district(C9Terrain.Writer out,int id,int site,int x,int z,int u,int v,int y,boolean vault,boolean eastern,int arm,C9World w){
         double r=Math.hypot(u,v);
         var f=floor(id);var b=beam(id);var roof=roof(id);
         // Yggdrasil writes the hollow bough first. Its upper shell can be
@@ -327,7 +327,15 @@ public final class C9BranchDistricts {
             int side=v<0?-1:1;int localV=v-side*14;int localU=u<0?u+12:u-12;
             int m=Math.max(Math.abs(localU),Math.abs(localV));
             if(m<=7){
-                var plot=C9Outposts.plot(seed,id,arm,u,v);
+                var plot=C9Outposts.plot(w.seed,id,arm,u,v);
+                if(w.livingStreets && C9Dwellings.residential(plot,id,u,v)){
+                    C9Dwellings.build(new C9Shrines.Column(out,x,y,z),id,localU,side*localV,u<0,side);
+                    return;
+                }
+                if(w.livingStreets && plot==C9Outposts.Plot.MARKET){
+                    C9Dwellings.stalls(new C9Shrines.Column(out,x,y,z),localU,side*localV,u<0);
+                    return;
+                }
                 if(plot!=C9Outposts.Plot.HOUSE){
                     int turn=quarter(id,arm,site);
                     C9Outposts.draw(new C9Shrines.Column(out,x,y,z),id,plot,localU,side*localV,eastern,turn);

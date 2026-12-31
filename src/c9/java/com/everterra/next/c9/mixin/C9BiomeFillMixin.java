@@ -25,11 +25,14 @@ abstract class C9BiomeFillMixin {
         int lower=chunk.getSectionIndex(-256),upper=chunk.getSectionIndex(511);
         for(int i=lower;i<=upper;i++)
             sections[i].fillBiomesFromNoise(source,x,(chunk.getMinSectionY()+i)*4,z);
+        // LevelChunkSection reads a PalettedContainerRO. Both readBiomes and
+        // fillBiomesFromNoise call recreate() before writing and replace the
+        // field. Detach the two edge palettes from the live climate band.
+        var below=sections[lower].getBiomes().copy();
+        var above=sections[upper].getBiomes().copy();
         for(int i=0;i<sections.length;i++){
             if(i>=lower&&i<=upper)continue;
-            var edge=sections[i<lower?lower:upper];
-            // Keep all sections individually writable and independently serializable.
-            ((C9BiomeSection)(Object)sections[i]).c9$setBiomes(edge.getBiomes().copy());
+            ((C9BiomeSection)(Object)sections[i]).c9$setBiomes(i<lower?below:above);
         }
         ci.cancel();
     }

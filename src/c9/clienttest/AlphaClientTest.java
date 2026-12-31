@@ -47,6 +47,135 @@ public final class AlphaClientTest implements FabricClientGameTest {
          return true;
      });
  }
+ static void nature(ClientGameTestContext c,TestServerContext server){
+    server.runCommand("gamerule minecraft:send_command_feedback false");server.runCommand("gamemode spectator @a");
+    for(int id:new int[]{7,9,1,5,8,2,4,3,6,0}){
+        for(int mode=0;mode<2;mode++){
+            boolean close=mode==1;
+            var a=server.computeOnServer(s->{
+                var l=s.overworld();var q=C9NatureClientProbe.camera(l,id,close);var p=l.players().getFirst();
+                check(p.teleportTo(l,q.x(),q.y(),q.z(),Set.of(),q.yaw(),q.pitch(),false),"nature camera "+id);return q;
+            });
+            c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(a.x(),a.y(),a.z())<5&&!mc.level.getBlockState(a.probe()).isAir(),2400);
+            c.waitTicks(close?60:110);
+            shot(c,"nature-"+(close?"ground":"landscape")+"-"+id+".png");
+        }
+        System.out.println("C9 NATURE CLIENT VIEW "+id);
+    }
+    System.out.println("C9 NATURE CLIENT PASS 10 realms");
+ }
+ static String overlay(net.minecraft.client.Minecraft mc){
+    try{
+        var field=net.minecraft.client.gui.Hud.class.getDeclaredField("overlayMessageString");
+        field.setAccessible(true);
+        var text=(net.minecraft.network.chat.Component)field.get(mc.gui.hud);
+        return text==null?"":text.getString();
+    }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+ }
+ static void compass(ClientGameTestContext c,TestServerContext server){
+    var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+    var before=server.computeOnServer(s->{
+        var p=s.overworld().players().getFirst();
+        p.setItemInHand(hand,new net.minecraft.world.item.ItemStack(C9.COMPASS));
+        return p.blockPosition();
+    });
+    c.waitFor(mc->mc.player.getMainHandItem().is(C9.COMPASS),300);
+    for(boolean crouched:new boolean[]{true,false}){
+        try{
+            c.runOnClient(mc->mc.options.keyShift.setDown(crouched));
+            c.waitTicks(15);
+            check(server.computeOnServer(s->s.overworld().players().getFirst().isShiftKeyDown())==crouched,"compass posture");
+            c.runOnClient(mc->mc.gameMode.useItem(mc.player,hand));
+            // The previous altar notification starts with the same task title.
+            // Wait for the compass packet, including the actual direction and distance.
+            c.waitFor(mc->crouched?overlay(mc).matches("Waystation supplies.* [NSEW]{1,3} [0-9]+ blocks.*")
+                :overlay(mc).startsWith("World Tree "),300);
+            String result=c.computeOnClient(AlphaClientTest::overlay);
+            check(!crouched||result.contains(" blocks"),"missing bearing "+result);
+            check(server.computeOnServer(s->s.overworld().players().getFirst().blockPosition().equals(before)),"compass moved player");
+            System.out.println("C9 NORN INPUT PASS sneak="+crouched+" "+result);
+        }finally{c.runOnClient(mc->mc.options.keyShift.setDown(false));}
+    }
+ }
+ static void expeditions(ClientGameTestContext c,TestServerContext server){
+    server.runCommand("gamerule minecraft:send_command_feedback false");
+    server.runCommand("gamemode spectator @a");
+    // Finish beside the Midgard trial so the Survival player never has to
+    // wait for another long teleport into a cold chunk after the photo tour.
+    for(int id:new int[]{7,9,1,5,8,4,3,6,0,2}){
+        for(int inside=0;inside<2;inside++){
+            var interior=inside==1;
+            long started=System.nanoTime();
+            var a=server.computeOnServer(s->{
+                var l=s.overworld();var p=l.players().getFirst();
+                var q=interior?C9ExpeditionClientProbe.interior(l,id):C9ExpeditionClientProbe.exterior(l,id);
+                check(p.teleportTo(l,q.x(),q.y(),q.z(),Set.of(),q.yaw(),q.pitch(),false),"expedition camera "+id);
+                return q;
+            });
+            c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(a.x(),a.y(),a.z())<5&&!mc.level.getBlockState(a.probe()).isAir(),2400);
+            long arrived=System.nanoTime();
+            c.waitTicks(inside==0?105:60);
+            System.out.printf(java.util.Locale.ROOT,"C9 EXPEDITION ROUTE realm=%d interior=%s ackMs=%.1f settleMs=%.1f capped40=%d%n",
+                id,interior,(arrived-started)/1e6,(System.nanoTime()-arrived)/1e6,c.computeOnClient(mc->mc.getFps()));
+            if(interior)c.runOnClient(mc->{
+                var eye=mc.player.getEyePosition();
+                var ray=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(0,9,0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,mc.player));
+                check(mc.level.getBlockState(net.minecraft.core.BlockPos.containing(eye)).isAir()
+                    &&ray.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
+                    &&mc.level.getBlockState(ray.getBlockPos()).isSolidRender(),"expedition roof "+id+" "+ray);
+                System.out.println("C9 INTERIOR ROOF PASS realm="+id+" roof="+ray.getBlockPos());
+            });
+            shot(c,"expedition-"+(interior?"interior":"exterior")+"-"+id+".png");
+        }
+        System.out.println("C9 EXPEDITION CLIENT VIEW "+id);
+        if(Boolean.getBoolean("c9.portraits")){
+            var pair=server.computeOnServer(s->C9NatureClientProbe.portrait(s.overworld(),id));
+            c.waitFor(mc->C9NatureClientProbe.synced(mc.level,pair,id)&&mc.player.distanceToSqr(Vec3.atCenterOf(pair.floor()))<40,1600);
+            c.waitTicks(35);
+            c.runOnClient(mc->{
+                for(String path:new String[]{pair.asset(),"villager/type/realm_"+id}){
+                    var texture=Identifier.parse("everterra_c9:textures/entity/"+path+".png");
+                    check(mc.getResourceManager().getResource(texture).isPresent(),"missing "+texture);
+                }
+            });
+            shot(c,"residents-"+id+".png");
+            server.computeOnServer(s->{var l=s.overworld();l.getEntity(pair.predator()).discard();l.getEntity(pair.resident()).discard();return true;});
+            System.out.println("C9 PORTRAIT PASS realm="+id+" "+pair.asset());
+        }
+    }
+    // A real client interaction packet for the Midgard survey, not direct invocation of the server helper.
+    server.computeOnServer(s->{C9ExpeditionClientProbe.enableSurvivalTest(s.overworld());return true;});
+    server.runCommand("gamemode survival @a");
+    for(int station:new int[]{0,1,2,-1}){
+        var a=server.computeOnServer(s->{
+            var l=s.overworld();var p=l.players().getFirst();var q=C9ExpeditionClientProbe.clickTarget(l,station);
+            check(p.teleportTo(l,q.feet().getX()+.5,q.feet().getY(),q.feet().getZ()+.5,Set.of(),q.yaw(),24,false),"station approach");
+            return q;
+        });
+        c.waitFor(mc->mc.player!=null&&mc.player.blockPosition().equals(a.feet())&&!mc.level.getBlockState(a.stone()).isAir(),1600);
+        c.waitTicks(12);
+        c.runOnClient(mc->{
+            var hit=Vec3.atCenterOf(a.stone()).add(a.face().getStepX()*.499,0,a.face().getStepZ()*.499);
+            mc.gameMode.useItemOn(mc.player,net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(hit,a.face(),a.stone(),false));
+        });
+        int expected=station==0?1:station==1?3:station==2?7:127;
+        boolean accepted=false;
+        for(int n=0;n<30&&!accepted;n++){c.waitTicks(4);accepted=server.computeOnServer(s->C9ExpeditionClientProbe.progress(s.overworld())==expected);}
+        check(accepted,"native expedition interaction packet "+station);
+    }
+    System.out.println("C9 EXPEDITION CLIENT PACKET PASS real station/altar clicks");
+    compass(c,server);
+    var walk=server.computeOnServer(s->C9ExpeditionClientProbe.walkStart(s.overworld()));
+    c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(walk.x(),walk.y(),walk.z())<2,1600);
+    try{
+        c.runOnClient(mc->mc.options.keyUp.setDown(true));
+        c.waitTicks(85);
+    }finally{c.runOnClient(mc->mc.options.keyUp.setDown(false));}
+    check(c.computeOnClient(mc->mc.player.isAlive()&&Math.abs(mc.player.getZ()-walk.z())>=4&&mc.player.getY()<=walk.y()-3),"actual survival stair descent");
+    System.out.println("C9 EXPEDITION CLIENT WALK PASS native movement down stairs");
+    System.out.println("C9 EXPEDITION CLIENT PASS 10 realms");
+ }
  static void review(ClientGameTestContext c,TestServerContext server,String group){
      check(java.util.List.of("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great").contains(group),"review group");
      server.runCommand("gamerule minecraft:send_command_feedback false");
@@ -227,8 +356,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
  }
  @Override public void runTest(ClientGameTestContext c){
   var key=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse("everterra_next:nine_heavens"));
-  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:(Boolean.getBoolean("c9.land")||Boolean.getBoolean("c9.outerSites"))?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);if(Boolean.getBoolean("c9.auditLighting")||Boolean.getBoolean("c9.outerSites"))mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST);});
-  try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Nine Heavens P144 isolated");s.setSeed("42");s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
+  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:(Boolean.getBoolean("c9.land")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature")||Boolean.getBoolean("c9.outerSites"))?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);if(Boolean.getBoolean("c9.auditLighting")||Boolean.getBoolean("c9.outerSites"))mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST);});
+  try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Nine Heavens P144 isolated");s.setSeed(System.getProperty("c9.testSeed","42"));s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,4800);
    check(c.computeOnClient(mc->mc.level.getMinY()==-2032&&mc.level.getMaxY()==14399&&mc.level.getHeight()==16432),"client dimension sync");
    check(c.computeOnClient(mc->{
@@ -239,9 +368,12 @@ public final class AlphaClientTest implements FabricClientGameTest {
        return true;
    }),"14 custom sound definitions");
    System.out.println("C9 CLIENT PASS all 14 custom sound events loaded");
-   if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts"))server.runCommand("gamerule minecraft:send_command_feedback false");
+   if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature"))server.runCommand("gamerule minecraft:send_command_feedback false");
    server.runCommand("time set 6000");server.runCommand("weather clear");server.runCommand("gamerule minecraft:spawn_mobs false");
    server.runCommand("execute as @a at @s run everterra c9 locate yggdrasil");
+   if(Boolean.getBoolean("c9.isolationOnly")){skyIsolation(c,world);return;}
+   if(Boolean.getBoolean("c9.nature")){nature(c,server);return;}
+   if(Boolean.getBoolean("c9.expeditions")){expeditions(c,server);return;}
    if(Boolean.getBoolean("c9.outerSites")){outerSites(c,world);if(Boolean.getBoolean("c9.frontierRoute"))frontierRoute(c,world);skyIsolation(c,world);return;}
     if(Boolean.getBoolean("c9.frontierRoute")&&!Boolean.getBoolean("c9.vistaOnly")){frontierRoute(c,world);return;}
    String reviewGroup=System.getProperty("c9.reviewGroup");

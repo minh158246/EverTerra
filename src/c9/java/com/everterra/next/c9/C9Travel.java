@@ -111,6 +111,19 @@ public final class C9Travel {
     }
     public static void compass(ServerPlayer p){
         var l=p.level();var w=C9World.of(l);if(w==null||!ready(p,l.getGameTime()))return;
+        int realm=w.layout.realm(p.getBlockY());
+        // Sneak + right-click gives a physical expedition bearing, never teleport.
+        if(p.isShiftKeyDown()&&realm>=0&&(w.state.unlocked(p.getUUID())&(1<<realm))!=0){
+            for(var e:w.expeditions)if(e.realm()==realm){
+                double ex=w.tree.x()+e.worldX(0)-p.getX(),ez=w.tree.z()+e.worldZ(-C9BranchExpedition.R)-p.getZ();
+                int compass=Math.floorMod((int)Math.round(Math.atan2(ex,-ez)*16/Math.TAU),16);
+                String heading="N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ")[compass];
+                int vertical=e.top()+1-p.getBlockY();
+                String step=vertical>8?" · up "+vertical:vertical< -8?" · down "+(-vertical):"";
+                say(p,C9ExpeditionChallenge.task(realm,e.seed()).profile().title()+" · "+heading+" "+Math.round(Math.hypot(ex,ez))+" blocks"+step);
+                return;
+            }
+        }
         int bits=w.state.fragments(p.getUUID()),q=bits<2?4:bits<5?8:16;
         double x=w.tree.x()-p.getX(),z=w.tree.z()-p.getZ();
         int idx=Math.floorMod((int)Math.round(Math.atan2(x,-z)*q/Math.TAU),q)*16/q;
@@ -314,6 +327,14 @@ public final class C9Travel {
             }));
             root.then(Commands.literal("locate").requires(op).then(sites.then(siteId))
                  .then(Commands.literal("district").then(district))
+                .then(Commands.literal("expedition").then(Commands.argument("id",IntegerArgumentType.integer(0,9)).executes(c->{
+                    var w=require(c.getSource());int id=IntegerArgumentType.getInteger(c,"id");
+                    for(var s:w.expeditions)if(s.realm()==id){
+                        var at=new BlockPos(w.tree.x()+s.worldX(0),s.top()+1,w.tree.z()+s.worldZ(-C9BranchExpedition.R));
+                        return send(c.getSource(),C9ExpeditionChallenge.task(id,s.seed()).profile().title()+" - "+at.toShortString());
+                    }
+                    return send(c.getSource(),"Expeditions require a new P144.22 Nine Heavens world.");
+                })))
                 .then(Commands.literal("frontier").then(Commands.argument("id",IntegerArgumentType.integer(1,9)).executes(c->{
                     var w=require(c.getSource());var pos=c.getSource().getPosition();
                     int id=IntegerArgumentType.getInteger(c,"id");

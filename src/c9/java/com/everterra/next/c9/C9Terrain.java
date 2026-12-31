@@ -70,8 +70,10 @@ public final class C9Terrain {
             {
                 Yggdrasil.grow(w,writer,x,z);
                 C9BranchDistricts.grow(w,writer,x,z);
+                if(w.expeditions.length!=0)C9ExpeditionSupport.column(w,writer,x,z);
             }
         }
+        writer.finishCover(w);
         if(writer.count>0){
             // Prime once after direct palette writes, before light initialization.
             prime(c);
@@ -114,6 +116,26 @@ public final class C9Terrain {
         final ChunkAccess c;
         final int x0,z0;
         int count;
+        private record Cover(int id,int x,int top,int z,Block floor,boolean water){}
+        private final List<Cover> cover=new ArrayList<>();
+        void queueCover(C9World w,int id,int x,int top,int z,boolean water){
+            if(C9GroundCover.selected(w,id,x,z,water))cover.add(new Cover(id,x,top,z,get(x,top,z).getBlock(),water));
+        }
+        void finishCover(C9World w){
+            for(var r:cover){
+                int protect=C9ExpeditionSupport.protectedTop(w,r.id,r.x,r.z);
+                if(protect!=Integer.MIN_VALUE&&r.top>=protect-20&&r.top<=protect+24)continue;
+                // Yggdrasil, villages, pools and other landscape features are now
+                // final for this initial chunk; never place a plant on replaced soil.
+                if(get(r.x,r.top,r.z).getBlock()!=r.floor)continue;
+                var above=get(r.x,r.top+1,r.z);
+                if(r.water){
+                    if(!above.getFluidState().is(r.id==0?net.minecraft.tags.FluidTags.LAVA:net.minecraft.tags.FluidTags.WATER))continue;
+                    C9GroundCover.water(this,w,r.id,r.x,r.top,r.z);
+                }else if(above.isAir())C9GroundCover.dry(this,w,r.id,r.x,r.top,r.z,r.floor);
+            }
+            cover.clear();
+        }
         Writer(ChunkAccess c,int x0,int z0){this.c=c;this.x0=x0;this.z0=z0;}
         BlockState get(int x,int y,int z){return c.getSection(c.getSectionIndex(y)).getBlockState(x-x0,y&15,z-z0);}
         public void set(int x,int y,int z,Block b){set(x,y,z,b.defaultBlockState());}
@@ -213,9 +235,13 @@ public final class C9Terrain {
         if(path)return;
         if(wet&&top<y){
             out.span(x,top+1,y,z,id==0?LAVA:WATER);
+            if(w.expeditions.length!=0&&site==null&&field==null)out.queueCover(w,id,x,top,z,true);
             return;
         }
-        if(site==null&&field==null&&d>63)C9Landscape.grow(out,w,id,x,top,z);
+        if(site==null&&field==null&&d>63){
+            if(w.expeditions.length!=0)out.queueCover(w,id,x,top,z,false);
+            C9Landscape.grow(out,w,id,x,top,z);
+        }
     }
 }
 

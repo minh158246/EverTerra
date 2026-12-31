@@ -49,9 +49,9 @@ def stage(modules, dest):
 def candidate(modules, folder):
     """Compile the C9 sources only. Preserve embedded Art418 resources and the other five JARs."""
     source = modules['everterra_c9']
-    preserve_art = c9.digest(source) == '03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690'
-    if c9.digest(source) not in {'4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77','03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690'}:
-        raise ValueError('Expected a verified P144.19 H or P144.20 G base')
+    preserve_art = c9.digest(source) in {'03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690','25af343c4e7e9f62100dee4c30959f39fd8830299f3ac93707825fd60108bf78'}
+    if c9.digest(source) not in {'4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77','03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690','25af343c4e7e9f62100dee4c30959f39fd8830299f3ac93707825fd60108bf78'}:
+        raise ValueError('Expected verified P144.19 H, P144.20 G or P144.21 J base')
     c9.root = folder
     out = folder / 'modules'
     out.mkdir(parents=True, exist_ok=False)
@@ -77,9 +77,15 @@ def candidate(modules, folder):
         for asset in sorted((c9.src / 'resources/assets/everterra_c9/textures/environment/celestial').glob('c9_*')):
             target=asset.relative_to(c9.src/'resources').as_posix()
             if target not in before.namelist(): after.write(asset,target)
+        for asset in sorted((c9.src/'resources/data/everterra_next/loot_table/chests/c9/expedition').glob('realm_*.json')):
+            target=asset.relative_to(c9.src/'resources').as_posix()
+            if target not in before.namelist():after.write(asset,target)
         if not preserve_art:
             from c9_materials import emit
             emit(after)
+        if c9.revision=='144.22':
+            import c9_creatures
+            c9_creatures.emit(after)
     (folder / 'SHA256.txt').write_text(''.join(c9.digest(p)+'  '+p.name+'\n' for p in sorted(out.glob('*.jar'))))
     verify(folder)
 
@@ -154,6 +160,7 @@ def main():
     parser.add_argument('--client')
     parser.add_argument('--districts')
     parser.add_argument('--land')
+    parser.add_argument('--seed',type=int,default=42)
     args = parser.parse_args()
     modules = verify(args.release.resolve())
     if args.action == 'bundle':
@@ -174,14 +181,14 @@ def main():
         tests=c9.project/'src/c9frontier/test' if args.action=='frontier-server' else c9.src/'test'
         c9.compile_to(c9.root / 'test', sorted(tests.glob('*.java')))
         if args.action == 'survey':
-            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision=='144.21' else [])):
+            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision in ('144.21','144.22') else [])):
                 c9.args(c9.root / 'survey.args', ['-cp', f'{c9.root}/test;{c9.base};{c9.deps}',
                         'com.everterra.next.c9.' + name, c9.root / 'geometry.md'])
                 subprocess.run([c9.jdk/'java.exe', '@'+str(c9.root/'survey.args')], check=True)
             return
         c9.jar(c9.root / 'audit.jar', c9.root / 'test')
         for reload in [False, True]:
-            c9.server('native', reload)
+            c9.server('native', reload,seed=args.seed)
 
 
 if __name__ == '__main__':

@@ -40,6 +40,8 @@ public final class C9 implements ModInitializer {
     }
     @Override public void onInitialize(){
         C9Materials.register();
+        C9Residents.register();
+        C9Wildling.register();
         try{layout=NineHeavens.load(FabricLoader.getInstance().getConfigDir().resolve("everterra-c9.json"));}
         catch(IOException e){throw new IllegalStateException("C9 settings",e);}
         SEAL=register("celestial_seal",6);HEART=register("yggdrasil_heart",15);
@@ -60,6 +62,7 @@ public final class C9 implements ModInitializer {
         Frontier.register();
         ServerTickEvents.END_LEVEL_TICK.register(C9Travel::tick);
         C9Vaults.register();
+        C9ExpeditionInteraction.register();
         UseBlockCallback.EVENT.register((player,l,hand,hit)->{
             BlockPos pos=hit.getBlockPos();var b=l.getBlockState(pos).getBlock();
             if(Boolean.getBoolean("c9.auditNetwork")&&player instanceof ServerPlayer&&b==HEART)

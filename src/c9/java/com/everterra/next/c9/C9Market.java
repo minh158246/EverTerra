@@ -182,7 +182,9 @@ final class C9Market {
                 case 0->VillagerProfession.FARMER;case 1->VillagerProfession.SHEPHERD;
                 case 2->VillagerProfession.FLETCHER;default->VillagerProfession.FISHERMAN;
             };
-            trader.setVillagerData(trader.getVillagerData().withProfession(l.registryAccess(),job));
+            var data=trader.getVillagerData().withProfession(l.registryAccess(),job);
+            if(w.expeditions.length>0)data=data.withType(l.registryAccess(),C9Residents.outfit(2));
+            trader.setVillagerData(data);
             trader.setVillagerDataFinalized(true);
             // A zero-XP villager can relinquish its profession before locating a workstation.
             // Lock the assigned profession at novice level and materialize native offers now.

@@ -11,6 +11,7 @@ public final class C9Client implements ClientModInitializer {
         Collections.newSetFromMap(new WeakHashMap<>()));
     public static boolean consume(ClientHandshakePacketListenerImpl listener){return confirmed.contains(listener);}
     public void onInitializeClient(){
+        C9WildlingRenderer.register();
         com.everterra.next.client.C9Horizon.register();
         ClientLoginNetworking.registerGlobalReceiver(C9.HELLO,(client,handler,buf,send)->{
             if(buf.readableBytes()!=4||buf.readInt()!=C9.PROTOCOL)return CompletableFuture.completedFuture(null);

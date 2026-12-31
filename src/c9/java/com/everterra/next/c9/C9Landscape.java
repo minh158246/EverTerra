@@ -47,7 +47,12 @@ final class C9Landscape {
         int cx=gx*cell+4+(int)Math.floorMod(key,cell-8);
         int cz=gz*cell+4+(int)Math.floorMod(key>>>8,cell-8);
         int dx=x-cx,dz=z-cz,r2=dx*dx+dz*dz;
-        if(r2>16||((key>>>14)&7)<(id==2?4:id==6?5:1))return;
+        if(r2>16)return;
+        boolean sparse=((key>>>14)&7)<(id==2?4:id==6?5:1);
+        // Open meadow cells gain an occasional low shrub thicket, not another
+        // identical tall tree. Keep the same seed grid, natural floor and site guards.
+        boolean shrub=w.expeditions.length!=0&&(id==2||id==6||id==8)&&sparse&&(key&4096)!=0&&r2<=5;
+        if(sparse&&!shrub)return;
         if(outer){
             var site=Frontier.siteAt(id,cx,cz);
             if(site!=null&&site.distance(cx,cz)<=site.radius()+5)return;
@@ -59,8 +64,85 @@ final class C9Landscape {
         if(base==C9Land.VOID||(id==5||id==0)&&base<0)return;
         int h=5+(int)((key>>>19)&3);
         int y=floor+base;
+        if(shrub){
+            Block leaves=id==8?FLOWERING_AZALEA_LEAVES:id==6?AZALEA_LEAVES:OAK_LEAVES;
+            var state=leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+            if(r2==0)out.set(x,top+1,z,id==8?CHERRY_LOG:OAK_LOG);
+            else out.set(x,top+1,z,state);
+            if(r2<=1)out.set(x,top+2,z,state);
+            return;
+        }
         int u=(key&512)==0?dx:dz,v=(key&512)==0?dz:dx;
         int a=Math.abs(u),b=Math.abs(v);
+        if(id==9&&w.expeditions.length!=0){ // Faceted mineral outcrops, not isolated straight rods.
+            // The central geode and two asymmetrical satellite crystals grow on the
+            // real top surface. Each cross-section narrows towards its peak.
+            boolean broad=(key&1024)==0;
+            int reach=broad?3:2;
+            int peak=y+h+(broad?8:5),core=peak-2;
+            int start=top+1;
+            if(a+b<=reach){
+                int tip=peak-2*(a+b)-(Math.abs(u-v)>1?1:0);
+                if(start<=tip){
+                    int transition=Math.max(start,Math.min(tip-1,core-5));
+                    if(start<transition)out.span(x,start,transition-1,z,C9Materials.STRATA[id]);
+                    if(transition<tip)out.span(x,transition,tip-1,z,(a+b==reach)?CALCITE:AMETHYST_BLOCK);
+                    out.set(x,tip,z,a+b==0?C9Materials.SKY[id]:AMETHYST_BLOCK);
+                }
+            }else if(broad&&r2<=16&&b==0&&a==4){
+                int tip=y+h-2+(u>0?1:-1);
+                if(start<=tip){out.span(x,start,tip,z,C9Materials.STRATA[id]);out.set(x,tip,z,AMETHYST_BLOCK);}
+            }else if(!broad&&r2<=10&&b<=1&&a==3){
+                int tip=y+h+2-b-2*(u<0?1:0);
+                if(start<=tip){out.span(x,start,tip,z,AMETHYST_BLOCK);out.set(x,tip,z,CALCITE);}
+            }
+            return;
+        }
+        if(id==7&&w.expeditions.length!=0&&(key&1024)==0){ // Ancient fossil rib remnants and ochre scree.
+            // All arch centerline columns must be real terrain and outside sites.
+            // Otherwise keep this cell's normal tree path (no disconnected ribs).
+            boolean complete=true;
+            for(int i=-3;i<=3;i++){
+                int fx=cx+((key&512)==0?i:0),fz=cz+((key&512)==0?0:i);
+                int eh=elevation(w,id,fx,fz,outer);
+                if(eh==C9Land.VOID||Math.abs(eh-base)>6||w.sites.at(id,fx,fz)!=null||w.fields.at(id,fx,fz)!=null){complete=false;break;}
+                if(outer){var site=Frontier.siteAt(id,fx,fz);if(site!=null&&site.distance(fx,fz)<=site.radius()+5){complete=false;break;}}
+            }
+            if(!complete)return;
+            if(b<=1&&a<=3){
+                int foot=top+1;
+                if(a==3){
+                    int tip=y+h;
+                    if(foot<=tip){out.span(x,foot,tip,z,b==0?BONE_BLOCK:C9Materials.STRATA[id]);out.set(x,tip+1,z,BONE_BLOCK);}
+                }else if(b==0&&a<=2){
+                    // Verify both anchored end columns before placing the arch. Height
+                    // falls towards the ends, with two overlapping native full blocks.
+                    int sign=u>=0?1:-1;
+                    int fx=cx+((key&512)==0?3*sign:0),fz=cz+((key&512)==0?0:3*sign);
+                    int sideBase=elevation(w,id,fx,fz,outer);
+                    int otherBase=elevation(w,id,2*cx-fx,2*cz-fz,outer);
+                    if(sideBase!=C9Land.VOID&&otherBase!=C9Land.VOID&&sideBase<=base+h&&otherBase<=base+h
+                        &&Math.abs(sideBase-base)<=6&&Math.abs(otherBase-base)<=6
+                        &&w.sites.at(id,fx,fz)==null&&w.fields.at(id,fx,fz)==null
+                        &&w.sites.at(id,2*cx-fx,2*cz-fz)==null&&w.fields.at(id,2*cx-fx,2*cz-fz)==null){
+                        int tip=y+h+3-a;
+                        if(foot<=tip)out.span(x,Math.max(foot,tip-2),tip,z,BONE_BLOCK);
+                    }
+                }
+            }
+            return;
+        }
+        if(w.expeditions.length!=0&&id==3&&(key&2048)!=0&&(key&1024)!=0){
+            // Split obsidian geode: paler crystalline core, asymmetric shoulders.
+            if(a+b>3||a==0&&b==0)return;
+            int tip=y+h+4-2*(a+b)+(u>0?2:0);
+            int foot=top+1;
+            if(foot<=tip){
+                out.span(x,foot,Math.max(foot,tip-2),z,OBSIDIAN);
+                if(tip>foot)out.span(x,Math.max(foot+1,tip-1),tip,z,b==0?AMETHYST_BLOCK:CRYING_OBSIDIAN);
+            }
+            return;
+        }
         if(id==0||id==1||id==3||id==9){
             int tip;
             // Every facet grows from its own bed. The peak group rotates per cell.
@@ -107,7 +189,12 @@ final class C9Landscape {
             return;
         }
         if(id==4&&base>48){
-            if(r2<=6)out.span(x,top+1,y+h+4-r2,z,PACKED_ICE);
+            if(r2<=6){
+                int peak=y+h+4-r2;
+                if(w.expeditions.length!=0&&(key&2048)!=0){
+                    if(peak>top+2){out.span(x,top+1,peak-2,z,PACKED_ICE);out.span(x,peak-1,peak,z,r2<=1?BLUE_ICE:SNOW_BLOCK);}
+                }else out.span(x,top+1,peak,z,PACKED_ICE);
+            }
             return;
         }
         Block log=switch(id){case 8->CHERRY_LOG;case 7->ACACIA_LOG;case 4,6->SPRUCE_LOG;case 5->JUNGLE_LOG;default->OAK_LOG;};
@@ -115,6 +202,31 @@ final class C9Landscape {
             case 5->JUNGLE_LEAVES;default->OAK_LEAVES;};
         int crown=y+h+(id==8||id==7?5:id==6?5:0);
         int bend=((key>>>25)&1)==0?1:-1;
+        if(w.expeditions.length!=0&&id==2&&(key&2048)!=0){
+            // Secondary oak silhouette: knotted trunk, two broad canopy lobes.
+            int high=crown+3;
+            if(r2==0)out.span(x,top+1,high-1,z,OAK_LOG);
+            if(v==0&&u==bend)out.span(x,Math.max(top+1,high-4),high-2,z,OAK_LOG);
+            var leaves=OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+            for(int j=-3;j<=2;j++)if(high+j>top&&!(r2==0&&j<0)
+                &&Math.min((u-bend)*(u-bend)+v*v+j*j*1.7,(u+bend)*(u+bend)+(v-1)*(v-1)+(j+1)*(j+1)*1.7)<11)
+                out.set(x,high+j,z,leaves);
+            return;
+        }
+        if(w.expeditions.length!=0&&id==5&&(key&2048)!=0){
+            // Wind-shaped island palm. Elbow logs overlap, fronds droop from the attached crown.
+            if(r2==0)out.span(x,top+1,crown-3,z,JUNGLE_LOG);
+            if(v==0&&u==bend)out.span(x,Math.max(top+1,crown-3),crown,z,JUNGLE_LOG);
+            int off=u-bend,dist=Math.max(Math.abs(off),Math.abs(v));
+            if(dist<=3&&(off==0||v==0||Math.abs(off)==Math.abs(v))){
+                int tip=crown+1-Math.max(0,dist-1);
+                var leaves=JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+                if(tip>top)out.set(x,tip,z,leaves);
+                if(dist>=2&&tip-1>top)out.set(x,tip-1,z,leaves);
+            }
+            return;
+        }
+        if(w.expeditions.length!=0&&id==8&&(key&2048)!=0)crown-=2;
         if(r2==0)out.span(x,y+1,crown-1,z,log);
         if(id==5||id==6||id==7){
             var leaves=leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);

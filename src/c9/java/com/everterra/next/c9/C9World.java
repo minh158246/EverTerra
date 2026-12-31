@@ -17,6 +17,7 @@ public final class C9World {
     public final C9Terrain terrain;
     public final C9Sites sites;
     public final C9FieldSites fields;
+    final C9BranchExpedition.Site[] expeditions;
     public final int originX,originZ;
     public static C9World of(ServerLevel l){return ACTIVE.get(l);}
     public static void close(ServerLevel l){ACTIVE.remove(l);}
@@ -33,6 +34,7 @@ public final class C9World {
             state.put("spawnX",originX);state.put("spawnZ",originZ);
             state.put("offset",g.settings.c9_y_origin_offset());state.put("radius",g.settings.realmRadius());
             state.put("format",1);
+            state.put(C9ExpeditionSupport.FORMAT,1);
         }else{
             if(version!=1||state.get("offset",Integer.MIN_VALUE)!=g.settings.c9_y_origin_offset()||
                state.get("radius",0)!=g.settings.realmRadius())throw new IllegalStateException("C9 save geometry mismatch");
@@ -41,6 +43,7 @@ public final class C9World {
         }
         sites=new C9Sites(seed,g.settings.realmRadius());
         fields=new C9FieldSites(seed,g.settings.realmRadius(),sites);
+        expeditions=C9ExpeditionSupport.build(this);
         terrain=new C9Terrain(this,level);
     }
     private static double height(ServerLevel l,int x,int z){

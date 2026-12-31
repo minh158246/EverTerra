@@ -130,7 +130,9 @@ public final class C9Horizon {
                                 double grain=.5+.5*Math.sin(a*9+twist*3+.42*Math.sin(y*.0031+a*3));
                                 double vertical=Math.abs(y-logicalY);
                 double haze=overview?mist:Math.min(.94,mist+.72*ease(vertical/(d+1000)));
-                int c=mix(mix(0x2c231c,0x947249,grain*.72+.13*Math.sin(a*27+y*.0023)),fog,haze+.07*Math.sin(a+twist));
+                int dark=realm==0?0x352321:realm>=8?0x283b35:0x2c231c;
+                int bark=realm==0?0x875b43:realm==1?0x68615b:realm>=8?0x756b53:0x947249;
+                int c=mix(mix(dark,bark,grain*.72+.13*Math.sin(a*27+y*.0023)),fog,haze+.07*Math.sin(a+twist));
                 m.quad(edge(center,y,a+twist,s),edge(center,top,a+v,s),edge(center,top,b+v,s),edge(center,y,b+twist,s),c,opacity,0);
                 if(i%(sectors/6)==0&&Math.sin(a*5+y*.0016)>.18){
                     Vec3 low=edge(center,y,a+twist,s),high=edge(center,top,a+v,s);
@@ -199,7 +201,7 @@ public final class C9Horizon {
                     Vec3 to=center.add(s*r*Math.cos(a),s*(y+(id==0?-56-65*f:55+90*f+11*Math.sin(r*.012+id))),s*r*Math.sin(a));
                     double branchRadius=(id==0?54:id>=8?34:23)*(1-f)+5;
                     if(projection.distant(to.horizontalDistance(),branchRadius)){
-                        m.branch(prev,to,previousAngle,a,previousRadius*s,branchRadius*s,0x483629,fog,mist,opacity,detail==0?6:detail==1?8:10,arm);
+                        m.branch(prev,to,previousAngle,a,previousRadius*s,branchRadius*s,switch(id){case 0->0x55342b;case 1->0x41403c;case 4->0x56534a;case 8,9->0x3b4d3e;default->0x483629;},fog,mist,opacity,detail==0?6:detail==1?8:10,arm);
                     }
                     if(id>0&&f<=.68){
                         double t=ease(Math.clamp((f-.06)/.62,0,1));

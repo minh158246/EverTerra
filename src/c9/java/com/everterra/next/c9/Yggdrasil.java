@@ -123,8 +123,19 @@ final class Yggdrasil {
                 int thick=(int)Math.sqrt(r*r-off*off);
                 Block wood=id==0?C9.ROOT_BARK:id>=8?C9.CROWN_BARK:C9.BARK;
                 if(thick>8){
+                    // Coherent longitudinal grain instead of one flat bark surface. The
+                    // existing hollow shell and all transport/settlement cells stay intact.
+                    Block grain=wood;
+                    if(w.expeditions.length!=0){
+                        double groove=Math.cos(off*.80+Math.sin(d*.034+id)*1.8);
+                        double knot=Math.sin(d*.043+off*.19+id)*Math.cos(d*.011-id);
+                        if(groove<-.72)grain=id==0?POLISHED_BASALT:id>=8?C9.BARK:DARK_OAK_WOOD;
+                        else if(groove>.86&&knot>.30)grain=id==0?C9.BARK:id>=8?C9.SAPWOOD:STRIPPED_DARK_OAK_WOOD;
+                    }
                     out.span(x,y-thick,y-thick+3,z,wood);
+                    out.set(x,y-thick,z,grain);
                     out.span(x,y+thick-3,y+thick,z,wood);
+                    out.set(x,y+thick,z,grain);
                     out.set(x,y,z,off<3?STRIPPED_SPRUCE_LOG:wood);
                     if(off<4)out.span(x,y+1,y+4,z,AIR);
                 }else out.span(x,y-thick,y+thick,z,wood);
@@ -148,13 +159,60 @@ final class Yggdrasil {
             var occupied=w.sites.at(id,x,z);
             boolean clearCourt=occupied!=null&&Math.max(Math.abs(x-occupied.x()),Math.abs(z-occupied.z()))<=occupied.radius()||C9Progression.pad(w.seed,occupied,x,z);
             if(clearCourt)continue;
-            // Sparse living side foliage on the middle realms, not only the upper crown.
-            if((id==2||id==4||id==5||id==7)&&f>.31&&off<r+12&&C9Terrain.noise(w.seed+id*93,x,z,45)>.16){
-                var leaves=(id==4?SPRUCE_LEAVES:id==5?FLOWERING_AZALEA_LEAVES:id==7?JUNGLE_LEAVES:OAK_LEAVES)
-                    .defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
-                int foliageTop=Math.min(floor+186,y+15+(int)(14*C9Terrain.noise(w.seed+id,x,z,20)));
-
-                for(int k=0;k<4;k++)out.set(x,foliageTop-k,z,leaves);
+            // Sparse tapering wooden buttress ridges beneath the original shell.
+            // Limit to natural mid/outer boughs, outside all expedition and branch
+            // district radial bands. The ribs are attached, never free voxels.
+            if(w.expeditions.length!=0&&id>0&&f>.30&&f<.86&&off<r*.75){
+                int thick=(int)Math.sqrt(r*r-off*off);
+                double crest=Math.cos(off*.66+1.2*Math.sin(d*.027+id));
+                double knot=Math.sin(d*.038+id)*Math.cos(d*.009+off*.13);
+                if(thick>9&&crest>.55&&knot>.18&&Math.abs(d-C9BranchDistricts.siteRadius(id,0))>62&&Math.abs(d-C9BranchDistricts.siteRadius(id,1))>62){
+                    boolean clear=true;
+                    for(var e:w.expeditions)if(e.realm()==id&&Math.hypot(x-e.x(),z-e.z())<70){clear=false;break;}
+                    if(clear){
+                        int rib=Math.max(1,(int)Math.round(4*(crest-.55)*knot));
+                        Block bark=id>=8?C9.CROWN_BARK:C9.BARK;
+                        out.span(x,y-thick-rib,y-thick,z,bark);
+                        if(rib>=2)out.set(x,y-thick-rib,z,id>=8?C9.BARK:DARK_OAK_WOOD);
+                    }
+                }
+            }
+            // Fresh P144.22 worlds get coherent supported clusters, not sheets
+            // of leaf pixels left hanging when an expedition cuts a vista.
+            if((id==2||id==4||id==5||id==7)&&f>.31){
+                if(w.expeditions.length==0){
+                    if(off<r+12&&C9Terrain.noise(w.seed+id*93,x,z,45)>.16){
+                        var leaves=(id==4?SPRUCE_LEAVES:id==5?FLOWERING_AZALEA_LEAVES:id==7?JUNGLE_LEAVES:OAK_LEAVES)
+                            .defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+                        int foliageTop=Math.min(floor+186,y+15+(int)(14*C9Terrain.noise(w.seed+id,x,z,20)));
+                        for(int k=0;k<4;k++)out.set(x,foliageTop-k,z,leaves);
+                    }
+                }else{
+                    int segment=(int)d/34,center=segment*34+17,arms=C9BranchDistricts.arms(id);
+                    double step=Math.TAU/arms;
+                    int arm=Math.floorMod((int)Math.round((angle-TreeScale.bend(id,d))/step),arms);
+                    double a=arm*step+TreeScale.bend(id,center);
+                    int cx=(int)Math.round(center*Math.cos(a)),cz=(int)Math.round(center*Math.sin(a));
+                    long key=C9Terrain.hash(w.seed+id*93,segment,arm);
+                    boolean settled=Math.abs(center-C9BranchDistricts.siteRadius(id,0))<45||Math.abs(center-C9BranchDistricts.siteRadius(id,1))<45;
+                    for(var site:w.expeditions)if(site.realm()==id&&Math.hypot(cx-site.x(),cz-site.z())<48)settled=true;
+                    double width=Math.min(24,Math.max(11,r+7)),along=d-center;
+                    double rho=along*along/196+off*off/(width*width);
+                    if(!settled&&(key&7)>=2&&rho<1){
+                        var leaves=(id==4?SPRUCE_LEAVES:id==5?FLOWERING_AZALEA_LEAVES:id==7?JUNGLE_LEAVES:OAK_LEAVES)
+                            .defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+                        int canopy=Math.min(floor+186,y+Math.max(8,(int)(r*.75))+3+(int)Math.round(8*Math.sqrt(1-rho)));
+                        for(int k=0;k<4;k++)out.set(x,canopy-k,z,leaves);
+                        if(Math.abs(along)<1.6&&off<width*.82){
+                            int rib=canopy-5;
+                            out.span(x,rib-1,canopy-3,z,C9.BARK);
+                            if(off<2.5&&off<r){
+                                int branchTop=y+(int)Math.sqrt(r*r-off*off);
+                                out.span(x,Math.min(branchTop,rib),rib,z,C9.BARK);
+                            }
+                        }
+                    }
+                }
             }
             if(id>=8&&f>.22&&off<fringe){
                 var leaves=(id==9?OAK_LEAVES:AZALEA_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);

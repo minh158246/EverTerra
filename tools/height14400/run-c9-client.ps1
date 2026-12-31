@@ -1,4 +1,4 @@
-param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup,[switch]$FrontierRoute,[string]$FrontierJar,[switch]$PrismCompatibility,[switch]$OuterSites)
+param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup,[switch]$FrontierRoute,[string]$FrontierJar,[switch]$PrismCompatibility,[switch]$OuterSites,[switch]$Expeditions,[switch]$Nature,[switch]$Isolation,[long]$Seed=42)
 if($Shrines -and (!$Vista -or $VistaOnly)){throw 'Use -Shrines with the full -Vista run'}
 if($Run -notmatch '^[a-z0-9-]+$'){throw 'invalid run'}
 $ErrorActionPreference='Stop';$root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path;Set-Location -LiteralPath $root
@@ -30,7 +30,7 @@ if($FrontierJar){
 if($Sodium){Copy-Item -LiteralPath 'build/alpha-client-olympian-weapons-preview53-better-combat-sodium/mods/sodium-fabric-0.9.3-beta.5+mc26.3.jar' -Destination "$dir/mods"}
 $quote={param($s) '"'+$s.Replace('\','\\').Replace('"','\"')+'"'}
 $deps=($launch.classpath.Split(';')|Where-Object {$_ -notlike "$root\build\classes\*" -and $_ -notlike "$root\build\resources\*"})-join ';'
-@('-proc:none','-cp',"$mods;$deps",'-d',"$dir/test-classes","$root/src/c9/clienttest/AlphaClientTest.java")|ForEach-Object {& $quote $_}|Set-Content "$dir/compile.args" -Encoding utf8NoBOM
+@('-proc:none','-cp',"$mods;$deps",'-d',"$dir/test-classes","$root/src/c9/clienttest/AlphaClientTest.java","$root/src/c9/clienttest/C9ExpeditionClientProbe.java","$root/src/c9/clienttest/C9NatureClientProbe.java")|ForEach-Object {& $quote $_}|Set-Content "$dir/compile.args" -Encoding utf8NoBOM
 & "$jdk/javac.exe" "@$dir/compile.args";if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
 Copy-Item -LiteralPath "$PSScriptRoot/client.fabric.mod.json" -Destination "$dir/test-classes/fabric.mod.json"
 & "$jdk/jar.exe" --create --file "$dir/mods/alpha-client-test.jar" -C "$dir/test-classes" .
@@ -44,6 +44,10 @@ if($Exteriors){$arguments+='-Dc9.exteriors=true';$arguments+='-Dc9.auditLighting
 if($Districts){$arguments+='-Dc9.districts=true'}
 if($Land){$arguments+='-Dc9.districts=true';$arguments+='-Dc9.land=true';$arguments+='-Dc9.auditLighting=true'}
 if($OuterSites){$arguments+='-Dc9.outerSites=true';$arguments+='-Dc9.auditLighting=true'}
+if($Expeditions){$arguments+='-Dc9.expeditions=true';$arguments+='-Dc9.auditLighting=true';$arguments+='-Dc9.portraits=true'}
+if($Nature){$arguments+='-Dc9.nature=true';$arguments+='-Dc9.auditLighting=true'}
+if($Isolation){$arguments+='-Dc9.isolationOnly=true';$arguments+='-Dc9.auditLighting=true'}
+$arguments+="-Dc9.testSeed=$Seed"
 if($ReviewGroup){$arguments+="-Dc9.reviewGroup=$ReviewGroup"}
 if($ProfileLoad){$arguments+='-XX:StartFlightRecording=filename=load.jfr,settings=profile,dumponexit=true,maxsize=150m';$arguments+='-Xlog:gc:file=gc.log:time,uptime'}
 foreach($entry in $launch.props.PSObject.Properties){$arguments+="-D$($entry.Name)=$($entry.Value)"}
@@ -51,7 +55,7 @@ $arguments+=@('-cp',$deps,$launch.main)+@($launch.args)+@('--gameDir',$dir,'--us
 $arguments|ForEach-Object {& $quote $_}|Set-Content "$dir/client.args" -Encoding utf8NoBOM
 $proc=Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
 Write-Host "HEIGHT14400 NATIVE CLIENT PID $($proc.Id)"
-if(!$proc.WaitForExit($(if($ReviewGroup -or $OuterSites -or $Land -or $Districts){1200000}else{600000}))){$proc.Kill();throw 'Isolated native height client timeout'}
+if(!$proc.WaitForExit($(if($ReviewGroup -or $OuterSites -or $Expeditions -or $Nature -or $Land -or $Districts){1200000}else{600000}))){$proc.Kill();throw 'Isolated native height client timeout'}
 Get-Content -LiteralPath "$dir/logs/latest.log" -Tail 35
 Write-Host "P144 CLIENT exit $($proc.ExitCode)"
 if($proc.ExitCode -ne 0){Get-Content "$dir/stderr.txt" -Tail 20;exit $proc.ExitCode}
@@ -61,4 +65,7 @@ if($Land){$expected='C9 LAND PASS'}
 if($ReviewGroup){$expected="C9 REVIEW PASS $ReviewGroup"}
 if($FrontierRoute){$expected='C9 FRONTIER ROUTE PASS'}
 if($OuterSites){$expected='C9 OUTER SITES PASS 9'}
+if($Expeditions){$expected='C9 EXPEDITION CLIENT PASS 10 realms'}
+if($Nature){$expected='C9 NATURE CLIENT PASS 10 realms'}
+if($Isolation){$expected='C9 SKY ISOLATION RENDER PASS'}
 if(!(Select-String -LiteralPath "$dir/logs/latest.log" -Pattern $expected -Quiet)){throw 'Missing client PASS'}

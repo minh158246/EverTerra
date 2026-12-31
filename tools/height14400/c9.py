@@ -32,6 +32,9 @@ def jar(file,folder,resources=None):
                 if p.is_file():z.write(p,p.relative_to(resources).as_posix())
             from c9_materials import emit
             emit(z)
+            if revision=='144.22':
+                import c9_creatures
+                c9_creatures.emit(z)
         else:z.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='everterra_c9_test',version='1',environment='server',entrypoints={'server':['com.everterra.next.c9.C9Audit']})))
 def build():
     out.mkdir(exist_ok=True,parents=True)
@@ -73,7 +76,7 @@ def server(run,reload,echo=False,eco=False,safety=False,seed=42):
         if not dest.exists() or p.name in (addon,'audit.jar'):shutil.copyfile(p,dest)
     mode='reload' if reload else 'create'
     realcp=next(s for s in (fixture/'create.args').read_text(encoding='utf-8-sig').splitlines() if len(s)>1000)
-    args(d/'server.args',['-Deverterra.c9.dedicated=true','-Dc9.reload='+str(reload).lower(),'-Dc9.progressOnly='+os.environ.get('C9_PROGRESS_ONLY','false'),'-Dc9.echoOnly='+str(echo).lower(),'-Dc9.ecoOnly='+str(eco).lower(),'-Dc9.safetyOnly='+str(safety).lower(),'-Xmx3400M','-XX:+ExitOnOutOfMemoryError','-XX:ActiveProcessorCount=4','-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true','-Dfabric.dli.config='+str(project/'.gradle/loom-cache/launch.cfg'),'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer','-cp',json.loads(realcp),'net.fabricmc.devlaunchinjector.Main','nogui'])
+    args(d/'server.args',['-Deverterra.c9.dedicated=true','-Dc9.reload='+str(reload).lower(),'-Dc9.progressOnly='+os.environ.get('C9_PROGRESS_ONLY','false'),'-Dc9.expeditionOnly='+os.environ.get('C9_EXPEDITION_ONLY','false'),'-Dc9.nativeEcoOnly='+os.environ.get('C9_NATIVE_ECO_ONLY','false'),'-Dc9.oldP21='+os.environ.get('C9_OLD_P21','false'),'-Dc9.echoOnly='+str(echo).lower(),'-Dc9.ecoOnly='+str(eco).lower(),'-Dc9.safetyOnly='+str(safety).lower(),'-Xmx3400M','-XX:+ExitOnOutOfMemoryError','-XX:ActiveProcessorCount=4','-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true','-Dfabric.dli.config='+str(project/'.gradle/loom-cache/launch.cfg'),'-Dfabric.dli.env=server','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotServer','-cp',json.loads(realcp),'net.fabricmc.devlaunchinjector.Main','nogui'])
     log=d/(mode+'.log')
     with log.open('wb') as f:
         result=subprocess.run([jdk/'java.exe','@server.args'],cwd=d,stdout=f,stderr=subprocess.STDOUT,timeout=510)

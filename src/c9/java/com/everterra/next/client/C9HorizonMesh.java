@@ -102,10 +102,10 @@ final class C9HorizonMesh {
         Vec3 n=unit(b.subtract(a).cross(d.subtract(a)));
         // Fullbright keeps the distant representation readable; shade explicitly with
         // the surface normal so the vertical bark, rounded branches and undersides differ.
-        double light=.88+.12*Math.abs(n.x*.52+n.y*.78+n.z*.35);
-        if(n.y<-.2)light*=.94;
+        double light=.76+.24*Math.abs(n.x*.52+n.y*.78+n.z*.35);
+        if(n.y<-.2)light*=.84;
         int tint=mix(0x242019,color,light);
-        if(textured)tint=mix(tint,0xf5e4cc,.24);
+        if(textured)tint=mix(tint,switch(tile){case 1->0x77956a;case 2->0xb8bcc2;default->0xb9a181;},.065);
         point(a,tint,alpha,tile,0,1);point(b,tint,alpha,tile,0,0);
         point(c,tint,alpha,tile,1,0);point(d,tint,alpha,tile,1,1);
         // Both debug quads and the textured background pipeline are two-sided.
@@ -128,7 +128,7 @@ final class C9HorizonMesh {
             double tint=.16+.30*(.5+.5*Math.sin(u))+.15*(.5+.5*Math.cos(u*3+phase*.74));
             quad(ring(a,angleA,radiusA,u,phase),ring(b,angleB,radiusB,u,phase),
                 ring(b,angleB,radiusB,v,phase),ring(a,angleA,radiusA,v,phase),
-                mix(mix(col,0xb59d70,tint),fog,mist),alpha,0);
+                mix(mix(col,0x94734f,tint*.67),fog,mist),alpha,0);
         }
     }
     private Vec3 ring(Vec3 c,double angle,double r,double theta,int phase){

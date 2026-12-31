@@ -110,8 +110,10 @@ public final class Frontier {
     public static C9FrontierSites.Site siteAt(int id,int x,int z){
         if(world==null)return null;
         int gx=Math.floorDiv(x,C9FrontierSites.GRID),gz=Math.floorDiv(z,C9FrontierSites.GRID);
-        return plans.computeIfAbsent(new SiteKey(id,gx,gz),k->Optional.ofNullable(
-            C9FrontierSites.plan(world.seed,world.layout.settings.realmRadius(),id,gx,gz))).orElse(null);
+        return plans.computeIfAbsent(new SiteKey(id,gx,gz),k->{
+            var candidate=C9FrontierSites.plan(world.seed,world.layout.settings.realmRadius(),id,gx,gz);
+            return Optional.ofNullable(C9ExpeditionSupport.conflicts(world,candidate)?null:candidate);
+        }).orElse(null);
     }
     public static C9FrontierSites.Site findSite(C9World w,int id,int x,int z){
         if(!enabled(w)||id<1||id>9)return null;
@@ -178,6 +180,7 @@ public final class Frontier {
             int depth=C9OuterTerrain.depth(id,ridge,fine);
             int base=Math.max(band.lowerBoundaryY()+2,top-depth);
             out.begin(x,z,ax+i,az+j);
+            out.protectedTop=C9ExpeditionSupport.protectedTop(world,id,x,z);
             out.set(x,band.lowerBoundaryY(),z,C9.SEAL);
             var floor=C9Landscape.surface(id,h,fine,ridge,C9Materials.GROUND[id]);
             out.set(x,top,z,floor);
@@ -188,8 +191,15 @@ public final class Frontier {
                 C9FrontierArchitecture.draw(out,site,x,top,z,floor);
             }else{
                 minerals(out,veins,x,z,base,top);
-                if(id==5&&h<0)out.span(x,top+1,y,z,WATER);
-                else if(site==null||site.distance(x,z)>site.radius()+4)C9Landscape.grow(out,world,id,x,top,z,true);
+                if(id==5&&h<0){
+                    out.span(x,top+1,y,z,WATER);
+                    if(world.expeditions.length!=0&&C9GroundCover.selected(world,id,x,z,true)
+                        &&out.canAddGroundCover(top,floor,true))C9GroundCover.water(out,world,id,x,top,z);
+                }else if(site==null||site.distance(x,z)>site.radius()+4){
+                    C9Landscape.grow(out,world,id,x,top,z,true);
+                    if(world.expeditions.length!=0&&C9GroundCover.selected(world,id,x,z,false)
+                        &&out.canAddGroundCover(top,floor,false))C9GroundCover.dry(out,world,id,x,top,z,floor);
+                }
             }
             out.commit();
         }
@@ -225,7 +235,7 @@ public final class Frontier {
     private static final class Painter implements C9ColumnSink {
         final ServerLevel level;final LevelChunk chunk;final int lower,upper;final boolean tracked;
         final BlockState[] states;
-        int x,z,lx,lz,lo,hi;
+        int x,z,lx,lz,lo,hi,protectedTop=Integer.MIN_VALUE;
         Painter(ServerLevel level,LevelChunk chunk,int lower,int upper){
             this.level=level;this.chunk=chunk;this.lower=lower;this.upper=upper;
             states=new BlockState[upper-lower+1];
@@ -239,11 +249,20 @@ public final class Frontier {
             if(y<lower||y>upper)return;
             int i=y-lower;states[i]=state;lo=Math.min(lo,i);hi=Math.max(hi,i);
         }
+        boolean canAddGroundCover(int y,Block expected,boolean water){
+            if(y<lower||y+1>upper)return false;
+            if(protectedTop!=Integer.MIN_VALUE&&y>=protectedTop-20&&y<=protectedTop+24)return false;
+            // Existing player/branch blocks must not be replaced by staged cover.
+            if(!chunk.getBlockState(new BlockPos(x,y,z)).isAir()||!chunk.getBlockState(new BlockPos(x,y+1,z)).isAir())return false;
+            var base=states[y-lower];var above=states[y+1-lower];
+            return base!=null&&base.is(expected)&&(water?above!=null&&above.getFluidState().is(net.minecraft.tags.FluidTags.WATER):above==null||above.isAir());
+        }
         void commit(){
             var pos=new BlockPos.MutableBlockPos();
             for(int i=lo;i<=hi;i++){
                 var state=states[i];states[i]=null;
                 if(state==null||state.isAir())continue;
+                if(protectedTop!=Integer.MIN_VALUE&&lower+i>=protectedTop-20&&lower+i<=protectedTop+24)continue;
                 pos.set(x,lower+i,z);
                 if(!chunk.getBlockState(pos).isAir())continue;
                 chunk.setBlockState(pos.immutable(),state,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS);

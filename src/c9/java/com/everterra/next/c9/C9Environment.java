@@ -61,21 +61,8 @@ final class C9Environment {
         if((id==4||id==6)&&age%360==0&&l.hasChunkAt(pos.east(8))
            &&C9RealmCycle.sample(w.layout.layer(id),w.tree.x(),w.tree.z(),tick).intensity()>=.6f)
             StormveinWorld.summon(l,null,p.position().add(8,0,0));
-        if(age%320==0&&l.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)&&l.getDifficulty()!=net.minecraft.world.Difficulty.PEACEFUL){
-            var type=BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(rule.mobSet()));
-            if(type==null||l.getEntitiesOfClass(Mob.class,new AABB(pos).inflate(32),mob->true).size()>=5)return;
-            var test=pos.offset((age/320%2==0?12:-12),5,5);
-            if(!l.hasChunkAt(test))return;
-            for(int k=0;k<13;k++,test=test.below()){
-                if(id==5?!l.getFluidState(test).isEmpty():l.getBlockState(test.below()).isSolidRender()&&l.getBlockState(test).isAir()){
-                    var e=type.create(l,EntitySpawnReason.NATURAL);
-                    if(e instanceof Mob m){
-                        m.snapTo(Vec3.atBottomCenterOf(test));
-                        if(l.noCollision(m,m.getBoundingBox()))l.addFreshEntity(m);
-                    }
-                    break;
-                }
-            }
+        if(age%320==0&&l.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)){
+            C9NativeEcology.tick(l,w,p,id,tick);
         }
     }
 }

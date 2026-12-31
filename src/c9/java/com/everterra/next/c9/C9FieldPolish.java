@@ -159,5 +159,138 @@ final class C9FieldPolish {
                 }
             }
         }
+        // Architectural extensions are built after the original native landmark:
+        // existing material samples, altar anchors and positive-height probes stay intact.
+
+        switch(id){
+            case 0 -> {
+                // Side foundries and a furnace-mouth hood. The two chimneys are
+                // load-bearing buttresses rather than detached decorative stacks.
+                if(a==6&&v>=0&&v<=5){
+                    c.at(0,stone); c.at(1,carved);
+                    if(v==0||v==5)c.fill(2,5,POLISHED_BASALT);
+                    else if(v==2||v==3)c.fill(2,4,IRON_BARS);
+                    else c.fill(2,4,RED_NETHER_BRICKS);
+                    slab(c,6,POLISHED_BLACKSTONE_SLAB,true);
+                }
+                if(a==5&&v>=0&&v<=5)c.at(6,RED_NETHER_BRICKS);
+                if(a==5&&v==2){c.fill(7,10,POLISHED_BASALT);c.at(11,carved);slab(c,12,POLISHED_BLACKSTONE_SLAB,true);}
+                if(a>=2&&a<=4&&v==-3){
+                    if(a==4)c.fill(2,6,POLISHED_BASALT);
+                    c.at(6,carved);slab(c,7,RED_NETHER_BRICK_SLAB,true);
+                }
+                if(a<=1&&v==-3){c.at(5,RED_NETHER_BRICKS);c.at(6,carved);}
+                if(a==4&&v==0){c.at(1,carved);c.at(2,BLAST_FURNACE);}
+            }
+            case 1 -> {
+                // Deep mausoleum portico: repeated solid pilasters tied by a
+                // cornice and carved entablature, plus two enclosed sarcophagi.
+                if(a>=2&&a<=6&&v==-2){
+                    if(a==2||a==5){c.at(1,carved);c.fill(2,6,POLISHED_BASALT);c.at(7,carved);}
+                    c.at(8,DEEPSLATE_TILES);slab(c,9,DEEPSLATE_TILE_SLAB,false);
+                }
+                if(a==6&&v>=-1&&v<=5){
+                    c.at(0,stone);
+                    if(v==0||v==4){c.at(1,carved);c.fill(2,5,DEEPSLATE_TILE_WALL);c.at(6,carved);}
+                    if(v>=0&&v<=4)c.at(7,DEEPSLATE_TILES);
+                }
+                if(a==2&&v>=0&&v<=2){c.at(1,carved);c.at(2,DEEPSLATE_TILES);slab(c,3,DEEPSLATE_TILE_SLAB,false);}
+                if(a<=1&&v==5){c.at(1,CHISELED_DEEPSLATE);c.at(2,gem);}
+                if(a<=2&&v==-1){c.at(8,DEEPSLATE_TILES);slab(c,9,DEEPSLATE_TILE_SLAB,false);}
+            }
+            case 3 -> {
+                // Ruined observatory wings: lower crystal buttresses and an
+                // asymmetrical broken spire rising from the actual courtyard.
+                if(a>=5&&a<=7&&v>=2&&v<=6){
+                    c.at(0,stone);
+                    int d=Math.max(Math.abs(a-6),Math.abs(v-4));
+                    if(d<=1)c.at(1,OBSIDIAN);
+                    if(d==1&&(v==3||v==5)){c.fill(2,4,PURPUR_PILLAR);c.at(5,carved);}
+                    if(d==0){c.fill(2,u<0?9:7,OBSIDIAN);c.at(u<0?10:8,AMETHYST_BLOCK);}
+                    if(d==1&&v==4){c.fill(2,u<0?8:6,PURPUR_PILLAR);}
+                }
+                if(a>=2&&a<=5&&v>=4&&v<=5){c.at(1,stone);if(a==3||a==5)c.at(2,carved);}
+            }
+            case 4 -> {
+                // Terrace side galleries and a snow-crowned secondary eave.
+                if(a==6&&v>=0&&v<=5){
+                    c.at(0,stone);
+                    if(v==0||v==5){c.fill(1,5,STRIPPED_DARK_OAK_LOG);c.at(6,carved);}
+                    c.at(7,DEEPSLATE_TILES);slab(c,8,QUARTZ_SLAB,false);
+                }
+                if(a==5&&v>=0&&v<=5)c.at(7,DEEPSLATE_TILES);
+                if(a==3&&b==3)c.at(16,carved);
+            }
+            case 5 -> {
+                // Keeper's covered arcade. Low quay platforms and cargo
+                // support a recognizably maritime lighthouse silhouette.
+                if((a==5||a==6)&&v>=0&&v<=5){
+                    c.at(0,stone);c.at(1,SPRUCE_PLANKS);
+                    if(v==0||v==5){c.fill(2,5,STRIPPED_WARPED_STEM);c.at(6,carved);}
+                    c.at(7,DARK_PRISMARINE);slab(c,8,DARK_PRISMARINE_SLAB,false);
+                }
+                if(a==4&&v>=1&&v<=4)c.at(7,DARK_PRISMARINE);
+                if(a==6&&v==2)c.at(2,BARREL);
+                if(a==6&&v==4)c.at(2,SEA_LANTERN);
+                if(a>=2&&a<=4&&v==5){c.at(1,PRISMARINE_BRICKS);if(a==4)c.at(2,carved);}
+            }
+            case 6 -> {
+                // Marble subsidiary colonnades form an inhabited temple precinct.
+                if(a==7&&v>=0&&v<=5){
+                    c.at(0,stone);
+                    if(v==0||v==5){c.at(1,carved);c.fill(2,4,QUARTZ_PILLAR);c.at(5,carved);}
+                    c.at(6,SMOOTH_QUARTZ);slab(c,7,QUARTZ_SLAB,false);
+                }
+                if(a==6&&v>=0&&v<=5)c.at(6,SMOOTH_QUARTZ);
+            }
+            case 7 -> {
+                // Frontier hunting stockade: raised timber-and-hide shelters,
+                // gate lintel, palisades and a supported beast skeleton.
+                if(a>=2&&a<=6&&Math.abs(v)<=4){
+                    c.at(1,PACKED_MUD);
+                    if((a==2||a==6)&&(v==-4||v==0||v==4)){
+                        c.at(1,carved);c.fill(2,4,STRIPPED_ACACIA_LOG);
+                    }
+                    if(a==6&&v>=-3&&v<=3)c.fill(2,3,JUNGLE_PLANKS);
+                    if(a==4&&v==0)c.at(5,STRIPPED_JUNGLE_LOG);
+                    if(a==3&&v>=1&&v<=3)c.at(2,DARK_OAK_SLAB);
+                    if(a==5&&v==2)c.at(2,BARREL);
+                }
+                if(a==7&&v>=-3&&v<=6){c.at(0,stone);if(v%3==0)c.fill(1,4,JUNGLE_LOG);else c.fill(1,3,JUNGLE_FENCE);}
+                if(v==6&&a>=2&&a<=7){c.at(0,stone);c.fill(1,3,JUNGLE_FENCE);if(a==7)c.at(4,carved);}
+                if(v==5&&a>=2&&a<=4){c.fill(4,5,BONE_BLOCK);c.at(6,BONE_BLOCK);}
+                if(v==5&&a==1)c.at(5,BONE_BLOCK);
+                if(v==5&&a==0)c.at(5,BONE_BLOCK);
+                if(a==6&&v==5)c.at(6,gem);
+            }
+            case 8 -> {
+                // Sacred tree garden with side verandas and a low pavilion.
+                // Retain the ancient tree itself and its real persistent leaves.
+                if(a>=4&&a<=6&&v>=-1&&v<=5){
+                    c.at(0,MOSS_BLOCK);
+                    if(a==5)c.at(1,CHERRY_PLANKS);
+                    if(a==6&&(v==-1||v==5)){c.at(1,stone);c.fill(2,5,STRIPPED_CHERRY_LOG);c.at(6,carved);}
+                    if(a==5){c.at(6,DARK_PRISMARINE);slab(c,7,DARK_PRISMARINE_SLAB,false);}
+                    if(a==6)c.at(6,DARK_PRISMARINE);
+                }
+                if(a==4&&v>=1&&v<=3)c.at(1,CHERRY_SLAB);
+                if(a==5&&v==3)c.at(2,FLOWERING_AZALEA);
+            }
+            case 9 -> {
+                // Astronomical dais with low concentric instrument rails and
+                // cardinal reading stations; unlike the horizontal End rift.
+                if(q>=20&&q<=27&&v>=-2)c.at(0,carved);
+                if(q>=29&&q<=42&&a>=3&&v>=-1){
+                    c.at(0,stone);
+                    if((a+b)%3==0)c.at(1,DARK_PRISMARINE_SLAB);
+                }
+                if(a==6&&v>=-1&&v<=5){
+                    if(v==-1||v==5){c.at(1,carved);c.fill(2,4,POLISHED_BLACKSTONE);c.at(5,carved);}
+                    if(v>=-1&&v<=5)c.at(6,carved);
+                }
+                if(a==5&&v==2){c.at(1,stone);c.at(2,LECTERN);}
+                if(a==0&&v==1){c.at(16,gem);c.at(17,carved);}
+            }
+        }
     }
 }

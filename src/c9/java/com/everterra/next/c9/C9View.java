@@ -16,8 +16,9 @@ public record C9View(int x,int z,int offset,int ground,int transit) implements C
     public static void send(C9World w,ServerPlayer p,int transit){
         var tree=w.tree;
         boolean near=tree.squared(p.getBlockX(),p.getBlockZ())<=4608L*4608;
-        boolean distantRealm=Frontier.enabled(w)&&w.layout.realm(p.getBlockY())>0;
-        if((near||distantRealm)&&ServerPlayNetworking.canSend(p,TYPE))
+        // Always sync the sky-band origin in a Nine Heavens world, including far surface
+        // or a spectator relog in a gap. The tree mesh still has its own distance cap.
+        if(ServerPlayNetworking.canSend(p,TYPE))
             ServerPlayNetworking.send(p,new C9View(tree.x(),tree.z(),w.layout.settings.c9_y_origin_offset(),tree.ground(),near?transit:20));
     }
 }

@@ -1,5 +1,6 @@
 package com.everterra.next.c9.mixin;
 import com.everterra.next.client.C9Horizon;
+import com.everterra.next.client.C9SkyStyle;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,17 +21,20 @@ abstract class C9FogMixin {
         if(camera.entity() instanceof LivingEntity e&&(e.hasEffect(MobEffects.BLINDNESS)||e.hasEffect(MobEffects.DARKNESS)))return;
         FogData f=ci.getReturnValue();
         if(f==null||f.color==null)return;
-        int tint=C9Horizon.skyTint(realm);
+        var style=C9SkyStyle.of(realm);
+        int tint=style.fog();
         float sr=((tint>>16)&255)/255f,sg=((tint>>8)&255)/255f,sb=(tint&255)/255f;
-        float blend=switch(realm){
-            case 0,1,3,9->.73f;case 5,7,8->.42f;case 4,6->.38f;default->.32f;
-        };
+        float blend=style.fogBlend();
         var local=C9Horizon.cycle(level,realm);
         float intensity=local==null?0:local.intensity();
         blend=Math.min(.93f,blend+.13f*intensity);
         f.color.set(f.color.x*(1-blend)+sr*blend,f.color.y*(1-blend)+sg*blend,f.color.z*(1-blend)+sb*blend,f.color.w);
-        // Preserve stronger vanilla status/fluid effects, and bound distant visibility.
-        f.environmentalEnd=Math.min(f.environmentalEnd,480-200*intensity);
-        f.environmentalStart=Math.min(f.environmentalStart,f.environmentalEnd*.6f);
+        // Normal render-distance fog remains separate. Fair-weather Midgard and Olympus have
+        // no artificial environmental cap; nearby architecture is not obscured by shader haze.
+        if(C9SkyStyle.clearAir(realm)&&intensity<.06f)return;
+        float cap=C9SkyStyle.visibility(intensity,style);
+        if(C9SkyStyle.clearAir(realm))cap=Math.max(style.fogStorm(),distance*16f*(1.7f-.9f*intensity));
+        f.environmentalEnd=Math.min(f.environmentalEnd,cap);
+        f.environmentalStart=Math.min(f.environmentalStart,f.environmentalEnd*style.fogStart());
     }
 }

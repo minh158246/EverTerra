@@ -110,14 +110,14 @@ public final class C9Terrain {
                 maps[Integer.numberOfTrailingZeros(bits)].c9$height(x,z,c.getMinY());
         }
     }
-    static final class Writer {
+    static final class Writer implements C9ColumnSink {
         final ChunkAccess c;
         final int x0,z0;
         int count;
         Writer(ChunkAccess c,int x0,int z0){this.c=c;this.x0=x0;this.z0=z0;}
         BlockState get(int x,int y,int z){return c.getSection(c.getSectionIndex(y)).getBlockState(x-x0,y&15,z-z0);}
-        void set(int x,int y,int z,Block b){set(x,y,z,b.defaultBlockState());}
-        void set(int x,int y,int z,BlockState s){
+        public void set(int x,int y,int z,Block b){set(x,y,z,b.defaultBlockState());}
+        public void set(int x,int y,int z,BlockState s){
             if(x<x0||x>=x0+16||z<z0||z>=z0+16)throw new IllegalArgumentException("C9 neighbor write");
             var section=c.getSection(c.getSectionIndex(y));
             if(s.isAir()&&section.hasOnlyAir()&&!section.maybeHas(st->st!=s))return;
@@ -135,7 +135,7 @@ public final class C9Terrain {
                 if(fresh!=null)c.setBlockEntity(fresh);
             }
         }
-        void span(int x,int y1,int y2,int z,Block b){
+        public void span(int x,int y1,int y2,int z,Block b){
             BlockState s=b.defaultBlockState();
             if(x<x0||x>=x0+16||z<z0||z>=z0+16)throw new IllegalArgumentException("C9 neighbor span");
             for(int y=y1;y<=y2;){

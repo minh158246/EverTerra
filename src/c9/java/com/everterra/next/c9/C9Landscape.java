@@ -6,6 +6,9 @@ import static net.minecraft.world.level.block.Blocks.*;
 
 /** Ground cover and silhouettes. Reconstruct a single jittered origin on both sides of a chunk edge. */
 final class C9Landscape {
+    private static int elevation(C9World w,int id,int x,int z,boolean outer){
+        return outer?C9OuterTerrain.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z):C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z);
+    }
     static Block surface(int id,int delta,double fine,double ridge,Block fallback){
         // Retain water beds, summit snow, fertile soils and steep mineral ridges.
         if((id==0||id==5)&&delta<=2)return id==5?SAND:BLACKSTONE;
@@ -25,6 +28,9 @@ final class C9Landscape {
         };
     }
     static void grow(C9Terrain.Writer out,C9World w,int id,int x,int top,int z){
+        grow(out,w,id,x,top,z,false);
+    }
+    static void grow(C9ColumnSink out,C9World w,int id,int x,int top,int z,boolean outer){
         long seed=w.seed+id*1999L;
         int floor=w.floor(id);
         if(id==5&&Math.hypot(x+84,z-10)<40)return;
@@ -42,10 +48,14 @@ final class C9Landscape {
         int cz=gz*cell+4+(int)Math.floorMod(key>>>8,cell-8);
         int dx=x-cx,dz=z-cz,r2=dx*dx+dz*dz;
         if(r2>16||((key>>>14)&7)<(id==2?4:id==6?5:1))return;
+        if(outer){
+            var site=Frontier.siteAt(id,cx,cz);
+            if(site!=null&&site.distance(cx,cz)<=site.radius()+5)return;
+        }
         if(w.sites.at(id,cx,cz)!=null||w.fields.at(id,cx,cz)!=null||Math.hypot(cx,cz)<68||cx>0&&cx<304&&Math.abs(cz)<10)return;
         if(id==8&&Math.abs(C9Land.noise(seed+800,cx,cz,67))<.075||
            id==7&&Math.abs(C9Land.noise(seed+800,cx,cz,67))<.05)return;
-        int base=C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,cx,cz);
+        int base=elevation(w,id,cx,cz,outer);
         if(base==C9Land.VOID||(id==5||id==0)&&base<0)return;
         int h=5+(int)((key>>>19)&3);
         int y=floor+base;
@@ -66,7 +76,7 @@ final class C9Landscape {
                     if(a<3){
                         int step=(int)Math.signum(u);
                         int footX=cx+((key&512)==0?3*step:0),footZ=cz+((key&512)==0?0:3*step);
-                        if(C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,footX,footZ)==C9Land.VOID
+                        if(elevation(w,id,footX,footZ,outer)==C9Land.VOID
                             ||w.sites.at(id,footX,footZ)!=null||w.fields.at(id,footX,footZ)!=null)return;
                         foot=Math.max(foot,tip-2);
                     }

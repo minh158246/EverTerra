@@ -82,16 +82,13 @@ public final class C9Horizon {
             });
         });
     }
-    public static int skyTint(int id){return switch(id){
-        case 0->0x792012;case 1->0x0c4350;case 2->0x96c8ed;case 3->0x441964;
-        case 4->0xb1d4ff;case 5->0x30cebf;case 6->0xffdb93;case 7->0xd4763a;
-        case 8->0xf9a8ce;case 9->0x142869;default->0xa9bde1;};}
+    public static int skyTint(int id){return id>=0&&id<=9?C9SkyStyle.of(id).sky():0xa9bde1;}
     public static int realmFor(ClientLevel level,Vec3 camera){
         var p=view;
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return -1;
-        if(Math.hypot(camera.x-p.x(),camera.z-p.z())>4608&&p.transit()!=20)return -1;
-        return TreeScale.visibleRealm(camera.y-p.offset());
+        return C9SkyStyle.realmAt(camera.y-p.offset());
     }
+    public static int cloudHeight(int id){var p=view;return C9SkyStyle.cloudHeight(id,p==null?0:p.offset());}
     public static C9RealmCycle cycle(ClientLevel level,int id){
         var p=view;
         if(id<0||p==null||level!=active)return null;
@@ -101,25 +98,29 @@ public final class C9Horizon {
         var p=view;
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return true;
         if(Boolean.getBoolean("c9.auditOverview")&&Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.isSpectator())return true;
-        int eye=TreeScale.visibleRealm(camera.y-p.offset());
-        int section=TreeScale.visibleRealm(sectionY+8-p.offset());
-        return section<0||section==eye;
+        return C9SkyStyle.sectionVisible(camera.y-p.offset(),sectionY+8-p.offset());
     }
     private static void horizon(C9HorizonMesh m,Vec3 eye,C9View q,double x,double z,double d,double near,boolean overview){
         var projection=HorizonProjection.of(d,near);
         double s=projection.scale();
         Vec3 center=new Vec3(x,q.offset()-eye.y,z).scale(s);
         int fog=0x9bbbc4;
-        for(var layer:C9.layout.layers)if(Math.abs(layer.logicalCenterDepth()+q.offset()-eye.y)<192)
-            fog=Integer.parseInt(layer.rule().fogProfile(),16);
+        int skyRealm=C9SkyStyle.realmAt(eye.y-q.offset());
+        if(skyRealm>=0)fog=C9SkyStyle.of(skyRealm).fog();
         double mist=.065+.34*ease(d/4608);
         float opacity=(float)(.98*ease((4608-d)/900));
         double logicalY=eye.y-q.offset();
-        int realm=TreeScale.visibleRealm(logicalY);int detail=d>2000?0:d>900?1:2;int sectors=detail==0?24:detail==1?36:72,step=detail==0?144:detail==1?96:48;
+        int realm=skyRealm;int detail=d>2000?0:d>900?1:2;int sectors=detail==0?24:detail==1?36:72,step=detail==0?144:detail==1?96:48;
         // Visible bole fades into the surrounding sky; do not draw far-away layer silhouettes.
         int trunkBottom=overview?-1728:(int)Math.max(-1728,logicalY-d*1.8-800);
         int crownTop=Math.min(14254,NineHeavens.MAX-q.offset()-10);
         int trunkTop=overview?crownTop:(int)Math.min(crownTop,logicalY+d*1.8+800);
+        // Match the actual section culling band, including air halfway to the next realm.
+        if(!overview){
+            int centerY=realm<0?0:C9SkyStyle.center(realm);
+            if(realm!=0)trunkBottom=Math.max(trunkBottom,centerY-768);
+            if(realm!=9)trunkTop=Math.min(trunkTop,centerY+768);
+        }
         for(int y=Math.max(-1728,trunkBottom);y<Math.min(crownTop,trunkTop);y+=step){
             if(Math.abs(y+q.offset()-eye.y)>d*2+800)continue;
             int top=Math.min(y+step,Math.min(crownTop,trunkTop));
@@ -154,11 +155,11 @@ public final class C9Horizon {
         }
         for(var layer:C9.layout.layers){
             int id=layer.layerId(),y=layer.logicalCenterDepth();
-            if(!TreeScale.visibleLayer(logicalY,id,overview)||Math.abs(y+q.offset()-eye.y)>d*2+600)continue;
+            if((!overview&&id!=realm)||Math.abs(y+q.offset()-eye.y)>d*2+600)continue;
             int count=id==9?12:id==0?10:8;
             double length=TreeScale.length(id);
             // Render the floating realm around the bole as a broken shelf with a shaded underside.
-            int tint=Integer.parseInt(layer.rule().fogProfile(),16);
+            int tint=C9SkyStyle.of(id).fog();
             int earth=mix(id==3?0x483266:id==0?0x802920:0x352d39,tint,.19);
             int land=mix(switch(id){
                 case 0->0xcd5625;case 1->0x745067;case 3->0x997bac;case 4->0xd6edf4;

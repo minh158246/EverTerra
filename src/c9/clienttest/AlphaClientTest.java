@@ -118,35 +118,116 @@ public final class AlphaClientTest implements FabricClientGameTest {
  }
 
  static void frontierRoute(ClientGameTestContext c,TestSingleplayerContext world){
-    var server=world.getServer();
-    boolean enabled=server.computeOnServer(s->C9World.of(s.overworld()).state.get("outerRealmsV1",0)==1);
-    server.runCommand("gamemode spectator @a");
-    int step=0;
-    for(int[] stop:new int[][]{{2,8192,6},{2,8224,10},{2,8256,10},{4,8256,75},{5,8256,-28},{2,8256,10}}){
-        int id=stop[0];
-        var floor=server.computeOnServer(s->C9World.of(s.overworld()).node(id).offset(stop[1],stop[2],-4096));
-        var eye=floor.above(id==5?52:25);
-        long t=System.nanoTime();
-        server.computeOnServer(s->{
-            var l=s.overworld();var p=l.players().getFirst();
-            return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),90,52,false);
-        });
-        c.waitFor(mc->mc.player.blockPosition().equals(eye)&&mc.level.hasChunkAt(floor)
-            &&(!enabled||mc.level.getBlockState(floor.below()).is(C9Materials.STRATA[id])),2400);
-        double arrival=(System.nanoTime()-t)/1e6;
-        c.waitTicks(70);
-        check(c.computeOnClient(mc->enabled==mc.level.getBlockState(floor.below()).is(C9Materials.STRATA[id])),"frontier floor "+floor);
-        if(step==2)check(c.computeOnClient(mc->mc.level.getBlockState(floor.above(3137)).isAir()),"upper tier premature");
-        if(step==5&&enabled)check(c.computeOnClient(mc->mc.level.getBlockState(floor.above(3136)).is(C9Materials.STRATA[4])),"tier lost");
-        shot(c,"outer-"+step+".png");
-        System.out.printf(java.util.Locale.ROOT,"C9 OUTER lab=%b step=%d layer=%d ackMs=%.1f totalMs=%.1f fps=%d%n",
-            enabled,step++,id,arrival,(System.nanoTime()-t)/1e6,c.computeOnClient(mc->mc.getFps()));
-    }
-    System.out.println("C9 FRONTIER ROUTE PASS lab="+enabled);
+     var server=world.getServer();
+     boolean enabled=server.computeOnServer(s->C9World.of(s.overworld()).state.get("outerRealmsV1",0)==1);
+     check(enabled,"expected integrated Frontier");
+     server.runCommand("gamemode spectator @a");
+     int[] path=server.computeOnServer(s->{
+         var w=C9World.of(s.overworld());
+         for(int z=-4096;z<-3500;z+=24){
+             boolean valid=true;
+             for(int x=8192;x<=8256;x+=32)for(int id:new int[]{2,4,5}){
+                 int h=Frontier.relativeHeight(w,id,x,z);
+                 var site=Frontier.siteAt(id,x,z);
+                 if(h== -999||(site!=null&&site.distance(x,z)<=site.radius()+5)){valid=false;break;}
+             }
+             if(valid)return new int[]{8192,z};
+         }
+         throw new IllegalStateException("no common route");
+     });
+     int step=0;
+     for(int[] stop:new int[][]{{2,0},{2,32},{2,64},{4,64},{5,64},{2,64}}){
+         int id=stop[0],x=path[0]+stop[1],z=path[1];
+         var floor=server.computeOnServer(s->{var w=C9World.of(s.overworld());return w.node(id).offset(x,Frontier.relativeHeight(w,id,x,z),z);});
+         var upper=server.computeOnServer(s->{var w=C9World.of(s.overworld());return w.node(4).offset(x,Frontier.relativeHeight(w,4,x,z)-1,z);});
+         var eye=floor.above(id==5?52:25);
+         long t=System.nanoTime();
+         server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),90,52,false);});
+         c.waitFor(mc->mc.player.blockPosition().equals(eye)&&mc.level.hasChunkAt(floor)
+                 &&mc.level.getBlockState(floor.below()).is(C9Materials.STRATA[id]),2400);
+         double arrival=(System.nanoTime()-t)/1e6;
+         c.waitTicks(70);
+         if(step==2)check(c.computeOnClient(mc->mc.level.getBlockState(upper).isAir()),"upper tier premature");
+         if(step==5)check(c.computeOnClient(mc->mc.level.getBlockState(upper).is(C9Materials.STRATA[4])),"tier lost");
+         shot(c,"outer-"+step+".png");
+         System.out.printf(java.util.Locale.ROOT,"C9 OUTER lab=true step=%d layer=%d ackMs=%.1f totalMs=%.1f fps=%d%n",
+             step++,id,arrival,(System.nanoTime()-t)/1e6,c.computeOnClient(mc->mc.getFps()));
+     }
+     System.out.println("C9 FRONTIER ROUTE PASS lab=true");
+ }
+ static void outerSites(ClientGameTestContext c,TestSingleplayerContext world){
+     var server=world.getServer();
+     server.runCommand("gamerule minecraft:send_command_feedback false");
+     server.runCommand("gamerule minecraft:spawn_mobs false");
+     server.runCommand("gamemode spectator @a");
+     for(int i:new int[]{2,4,5,1,3,6,7,8,9}){
+         var site=server.computeOnServer(s->{var w=C9World.of(s.overworld());return Frontier.findSite(w,i,8192,-4096);});
+         check(site!=null,"missing outer landmark "+i);
+         var center=server.computeOnServer(s->C9World.of(s.overworld()).node(i).offset(site.x(),site.y(),site.z()));
+         int d=site.radius()+9,dx=site.turn()==1?d:site.turn()==3?-d:0,dz=site.turn()==0?-d:site.turn()==2?d:0;
+         var eye=center.offset(dx,Math.min(35,site.radius()+15),dz);
+         float yaw=site.turn()==3?-90:site.turn()*90;
+         server.computeOnServer(s->{var l=s.overworld();var p=l.players().getFirst();return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),yaw,32,false);});
+         c.waitFor(mc->mc.player.blockPosition().equals(eye)&&mc.level.hasChunkAt(center)&&!mc.level.getBlockState(center).isAir(),2400);
+         c.waitTicks(120);
+         check(c.computeOnClient(mc->!mc.level.getBlockState(center).isAir()),"outer site vanished "+i);
+         shot(c,"outer-site-"+i+".png");
+         System.out.println("C9 OUTER SITE VIEW PASS "+i+" "+site.kind()+" radius="+site.radius()+" center="+center);
+     }
+     System.out.println("C9 OUTER SITES PASS 9");
+ }
+ static int markerPixels(ReviewFrame f){
+     int n=0;
+     for(int y=f.height()/3;y<2*f.height()/3;y++)for(int x=f.width()/3;x<2*f.width()/3;x++){
+         int k=4*(y*f.width()+x);
+         int r=f.rgba()[k]&255,g=f.rgba()[k+1]&255,b=f.rgba()[k+2]&255;
+         if(r>=16&&b>=16&&g<r*.70&&g<b*.70&&r-g>=8&&b-g>=8)n++;
+     }
+     return n;
+ }
+ static void skyIsolation(ClientGameTestContext c,TestSingleplayerContext world){
+     var server=world.getServer();
+     server.runCommand("gamemode spectator @a");
+     var marker=server.computeOnServer(s->{
+         var w=C9World.of(s.overworld());
+         return w.node(1).offset(400,768+16,333);
+     });
+     var below=marker.below(24);var above=marker.below(12);
+     var material=Blocks.CONCRETE.magenta();
+     server.computeOnServer(s->{
+         var l=s.overworld();var p=l.players().getFirst();
+         return p.teleportTo(l,below.getX()+.5,below.getY(),below.getZ()+.5,Set.of(),0,-90,false);
+     });
+     c.waitFor(mc->mc.player.blockPosition().equals(below)&&mc.level.hasChunkAt(marker),2400);
+     server.computeOnServer(s->{
+         var l=s.overworld();
+         for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
+             var at=marker.offset(x,0,z);
+             l.getChunkAt(at);l.setBlockAndUpdate(at,material.defaultBlockState());
+         }
+         return true;
+     });
+     c.waitFor(mc->mc.level.getBlockState(marker).is(material),1200);
+     c.waitTicks(90);
+     check(c.computeOnClient(mc->!com.everterra.next.client.C9Horizon.sectionVisible(mc.level,mc.gameRenderer.mainCamera().position(),(marker.getY()>>4)<<4)),"foreign marker predicate");
+     shot(c,"isolation-foreign-hidden.png");
+     int hidden=markerPixels(frame(c));
+     server.computeOnServer(s->{
+         var l=s.overworld();var p=l.players().getFirst();
+         return p.teleportTo(l,above.getX()+.5,above.getY(),above.getZ()+.5,Set.of(),0,-90,false);
+     });
+     c.waitFor(mc->mc.player.blockPosition().equals(above),1200);
+     c.waitTicks(90);
+     check(c.computeOnClient(mc->com.everterra.next.client.C9Horizon.sectionVisible(mc.level,mc.gameRenderer.mainCamera().position(),(marker.getY()>>4)<<4)),"same sky band marker predicate");
+     shot(c,"isolation-same-visible.png");
+     int visible=markerPixels(frame(c));
+     check(visible>250&&hidden<Math.max(40,visible/30),"render isolation marker hidden="+hidden+" visible="+visible);
+     server.computeOnServer(s->{var l=s.overworld();for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)l.setBlockAndUpdate(marker.offset(x,0,z),Blocks.AIR.defaultBlockState());return true;});
+     System.out.println("C9 SKY ISOLATION RENDER PASS foreignPixels="+hidden+" sameBandPixels="+visible);
  }
  @Override public void runTest(ClientGameTestContext c){
   var key=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse("everterra_next:nine_heavens"));
-  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);});
+  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:(Boolean.getBoolean("c9.land")||Boolean.getBoolean("c9.outerSites"))?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);if(Boolean.getBoolean("c9.auditLighting")||Boolean.getBoolean("c9.outerSites"))mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST);});
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Nine Heavens P144 isolated");s.setSeed("42");s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,4800);
    check(c.computeOnClient(mc->mc.level.getMinY()==-2032&&mc.level.getMaxY()==14399&&mc.level.getHeight()==16432),"client dimension sync");
@@ -161,7 +242,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
    if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts"))server.runCommand("gamerule minecraft:send_command_feedback false");
    server.runCommand("time set 6000");server.runCommand("weather clear");server.runCommand("gamerule minecraft:spawn_mobs false");
    server.runCommand("execute as @a at @s run everterra c9 locate yggdrasil");
-   if(Boolean.getBoolean("c9.frontierRoute")&&!Boolean.getBoolean("c9.vistaOnly")){frontierRoute(c,world);return;}
+   if(Boolean.getBoolean("c9.outerSites")){outerSites(c,world);if(Boolean.getBoolean("c9.frontierRoute"))frontierRoute(c,world);skyIsolation(c,world);return;}
+    if(Boolean.getBoolean("c9.frontierRoute")&&!Boolean.getBoolean("c9.vistaOnly")){frontierRoute(c,world);return;}
    String reviewGroup=System.getProperty("c9.reviewGroup");
    if(reviewGroup!=null){review(c,server,reviewGroup);return;}
    if(Boolean.getBoolean("c9.progressionVisual")){
@@ -222,7 +304,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
        System.out.println("C9 VISTA COMMAND PASS creative flight and orientation");
        server.runCommand("gamemode spectator @a");
        if(Boolean.getBoolean("c9.land")){
-           for(int id:new int[]{2,5,4,1,3,6,7,8,9,0}){
+           for(int id:new int[]{3,2,5,4,1,6,7,8,9,0}){
                var site=server.computeOnServer(s->C9World.of(s.overworld()).fields.in(id).getFirst());
                var center=server.computeOnServer(s->C9World.of(s.overworld()).node(id).offset(site.x(),site.y(),site.z()));
                int vx=site.v(1,0),vz=site.v(0,1),ux=site.u(1,0),uz=site.u(0,1);
@@ -238,7 +320,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
                    &&mc.level.getBlockState(earth).is(C9Materials.GROUND[id])
                    &&mc.level.getBlockState(dest.below(6)).is(C9Materials.MASONRY[id]),2400);
                int cx=ux*13-vx*22,cz=uz*13-vz*22;
-               var eye=center.offset(cx,id==2?48:id==4?42:id==5?34:26,cz);
+               var eye=center.offset(cx,id==2?39:id==4?36:id==5?34:26,cz);
                float reviewPitch=(float)Math.toDegrees(Math.atan2(eye.getY()-center.getY()-(id==4||id==5?12:7),Math.hypot(cx,cz)));
                c.waitTicks(22);
                shot(c,"land-entry-"+id+".png");
@@ -272,6 +354,25 @@ public final class AlphaClientTest implements FabricClientGameTest {
                c.waitTicks(42);
                shot(c,"material-"+id+".png");
                System.out.println("C9 MATERIAL VIEW "+id+" entrance");
+               if(Boolean.getBoolean("c9.auditLighting")){
+                   int foreign=((center.getY()+(id==9?-1536:1536))>>4)<<4;
+                   check(c.computeOnClient(mc->com.everterra.next.client.C9Horizon.realmFor(mc.level,mc.gameRenderer.mainCamera().position())==id
+                       &&!com.everterra.next.client.C9Horizon.sectionVisible(mc.level,mc.gameRenderer.mainCamera().position(),foreign)),"native foreign section predicate "+id);
+                   c.runOnClient(mc->{mc.player.setXRot(-65f);});
+                   c.waitTicks(20);shot(c,"sky-"+id+".png");
+                   if(id==3){
+                       var before=frame(c);
+                       c.waitTicks(38);shot(c,"sky-3-motion-b.png");
+                       var after=frame(c);int changed=0;
+                       for(int yy=before.height()/7;yy<before.height()/2;yy++)for(int xx=before.width()/6;xx<5*before.width()/6;xx++){
+                           int k=4*(yy*before.width()+xx);
+                           int delta=Math.abs((before.rgba()[k]&255)-(after.rgba()[k]&255))+Math.abs((before.rgba()[k+1]&255)-(after.rgba()[k+1]&255))+Math.abs((before.rgba()[k+2]&255)-(after.rgba()[k+2]&255));
+                           if(delta>35)changed++;
+                       }
+                       check(changed>400,"Taixu motion pixels "+changed);System.out.println("C9 TAIXU FRAMES PASS changed="+changed);
+                   }
+                   System.out.println("C9 SKY VISIBILITY PASS realm="+id+" foreignSection="+foreign);
+               }
                server.computeOnServer(s->{
                    var l=s.overworld();var p=l.players().getFirst();
                    return p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),
@@ -320,7 +421,8 @@ public final class AlphaClientTest implements FabricClientGameTest {
            shot(c,"district-street-"+id+".png");
            System.out.println("C9 DISTRICT VIEW "+id+" "+at.above());
        }
-       System.out.println("C9 DISTRICTS PASS");
+       if(Boolean.getBoolean("c9.auditLighting"))skyIsolation(c,world);
+        System.out.println("C9 DISTRICTS PASS");
        return;
    }
    if(Boolean.getBoolean("c9.exteriors")){

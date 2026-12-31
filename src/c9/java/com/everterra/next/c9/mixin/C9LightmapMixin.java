@@ -1,6 +1,7 @@
 package com.everterra.next.c9.mixin;
 import com.everterra.next.c9.C9;
 import com.everterra.next.client.C9Horizon;
+import com.everterra.next.client.C9SkyStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;
@@ -29,12 +30,12 @@ abstract class C9LightmapMixin {
         value=Math.max(value,switch(id){case 0,7->.205f;case 1->.158f;case 3->.175f;default->0f;});
         var local=C9Horizon.cycle(mc.level,id);
         if(local!=null)value*=.94f+.12f*local.daylight()-.05f*local.intensity();
-        int tint=C9Horizon.skyTint(id);
+        int tint=C9SkyStyle.of(id).ambient();
         var original=state.ambientColor;
         state.ambientColor=new Vector3f(
-            Math.max(original.x(),value*(.78f+.22f*((tint>>16)&255)/255f)),
-            Math.max(original.y(),value*(.78f+.22f*((tint>>8)&255)/255f)),
-            Math.max(original.z(),value*(.78f+.22f*(tint&255)/255f)));
+            Math.max(original.x(),value*(.72f+.28f*((tint>>16)&255)/255f)),
+            Math.max(original.y(),value*(.72f+.28f*((tint>>8)&255)/255f)),
+            Math.max(original.z(),value*(.72f+.28f*(tint&255)/255f)));
         if(Boolean.getBoolean("c9.auditLighting")&&id!=c9$auditRealm){
             System.out.println("C9 LIGHTMAP PASS realm="+id+" configured="+level+" original="+original+" ambient="+state.ambientColor);
             c9$auditRealm=id;

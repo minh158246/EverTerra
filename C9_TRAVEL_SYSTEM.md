@@ -3,7 +3,7 @@
 ## Khởi động an toàn
 
 1. Dùng một thư mục game trống dành riêng cho Cửu Thiên. Cài Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1 và Fabric API 0.166.0+26.3.
-2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.20 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0+storagefix.2. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
+2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.21 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0+storagefix.2. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
 3. Chọn preset **Nine Heavens**, world mới, ban đầu đặt tầm nhìn 2 chunk. Height Engine tự tạo tệp nhận diện cho thư mục mới. Client không cần thêm cờ chiều cao hoặc chép tệp nhận diện. Máy chủ riêng cần `-Deverterra.c9.dedicated=true` và `level-type=everterra_next:nine_heavens`.
 4. Giữ save chơi chính ở profile riêng. Dùng lại đúng bộ mod khi mở world thử. Nếu có cảnh báo sai định dạng, giữ nguyên tệp nhận diện. Không sửa marker để mở ép. Đường và nhà mới được sinh ở chunk mới, chỗ tiếp giáp chunk cũ có thể không liền mạch.
 
@@ -79,5 +79,23 @@ Mỗi vùng có 6 block trong nhóm Building Blocks của Creative. Đất, đá
 
 - Sáu JAR EverTerra như cũ; không cài JAR Frontier riêng. Tạo **world mới** từ preset Nine Heavens để bật mở rộng. World cũ không tự chuyển đổi, tránh đường giáp chunk và thay đổi công trình đã xây.
 - 9 tầng 1–9 có địa hình bên ngoài bán kính trung tâm 736 block. Nether Root không mở rộng. Tầm X/Z tuân theo giới hạn Height Engine (khoảng ±8 triệu block). Chỉ tạo từng tầng ở các chunk đã nạp gần người chơi, tối đa một cột mỗi tick. Dữ liệu tạo sẵn được lưu theo chunk; mở lại không sinh đè.
-- Cơ chế khóa tầng, Yggdrasil, vật liệu, công trình và boss ở vùng trung tâm giữ nguyên. Không bỏ khóa an toàn chunk. Các vùng xa hiện là đảo/địa hình theo phong cách từng tầng cùng cây cối đơn giản; không phải bản sao đầy đủ hang động, quặng và công trình của Minecraft gốc. Không dùng bản cũ để mở lại world đã bật Frontier.
+- Cơ chế khóa tầng, Yggdrasil, vật liệu, công trình và boss ở vùng trung tâm giữ nguyên. Không bỏ khóa an toàn chunk. Các vùng xa có địa hình riêng, lớp đá sâu hơn, cây cối/khối sinh thái riêng, quặng theo bảng phân bố từng tầng, công trình bản địa theo seed. Chưa có bộ hang động và dungeon đầy đủ như một dimension vanilla. Không dùng bản cũ để mở lại world đã bật Frontier.
 - Để test, dùng Creative hoặc Spectator ở world mới, chọn tầng 2 và bay ra ngoài vùng trung tâm. Chờ địa hình mới hiện rõ trước khi hạ cánh. Với Iris Xe nên bắt đầu ở 2–4 chunk. FPS phụ thuộc cấu hình và lượng chunk mới; chưa hứa không lag.
+
+
+## P144.21: các miền trời và kiến trúc vùng xa
+
+Các tầng có bầu trời chia theo độ cao, mây ở cao độ riêng, màu ánh sáng, mặt trời/trăng và sao theo bản sắc. Midgard và Olympus không bị ép sương môi trường dày khi trời quang; Bồng Lai có sương biển nhẹ, Côn Luân có mây núi, Âm Phủ và Thái Hư tối và phủ sương. Bộ lọc section của vanilla và Sodium giữ lại tầng đang ở, kể cả khoảng không xung quanh, thay vì dùng sương để che cả tầng trên. **Bật Clouds: Fast/Fancy nếu muốn nhìn mây**; khi Off, mod tôn trọng cấu hình máy. Không cam kết tương thích với trình render LOD ngoài Sodium đã kiểm tra.
+
+`/c9 locate frontier <1..9>` báo tọa độ và loại công trình gần khu khảo sát trong world Nine Heavens đã bật Frontier. Có thể đi xa bằng Creative/Spectator để kiểm chứng. Ở world đã chơi P144.20, chunk/tầng đã sinh sẽ không bị sinh lại; chỉ vùng chưa sinh nhận nội dung P144.21. Tạo world mới nếu muốn toàn bộ địa hình đồng bộ. Không buộc sinh chunk khi tìm. Mỗi vùng quy hoạch tối đa một điểm trong ô 256×256, kiểm tra mặt đất, độ dốc, khoảng cách cây; chọn vị trí thực tế tùy seed.
+1. Styx necropolis (lăng và bia đá)
+2. Timber hamlet (khu nhà gỗ và sân hàng)
+3. Echo observatory (đài quan sát tinh thể)
+4. Snow monastery (tu viện tuyết)
+5. Coastal beacon / Tidal sanctuary (điểm ven biển hoặc điện thủy triều)
+6. Marble acropolis (quảng trường cột đá)
+7. Fossil hunters' lodge (trại săn, xương hóa thạch)
+8. Spirit garden (vườn linh mộc)
+9. Celestial observatory (đài thiên văn)
+
+Vùng trung tâm, các đền boss và cơ chế tiến tầng không bị thay thế. Công trình mới ngoài xa không cấp thẳng thần khí hoặc vật phẩm boss; quặng dùng phân bố từng tầng. Tạo thế giới và sinh nhiều chunk mới có thể lag tạm thời; giới hạn theo thời gian tải để tránh sinh cả chín tầng một lúc.

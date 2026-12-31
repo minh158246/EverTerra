@@ -313,7 +313,15 @@ public final class C9Travel {
                 return send(c.getSource(),name(w,id)+" · "+C9Outposts.name(id)+" · "+at.toShortString());
             }));
             root.then(Commands.literal("locate").requires(op).then(sites.then(siteId))
-                .then(Commands.literal("district").then(district))
+                 .then(Commands.literal("district").then(district))
+                .then(Commands.literal("frontier").then(Commands.argument("id",IntegerArgumentType.integer(1,9)).executes(c->{
+                    var w=require(c.getSource());var pos=c.getSource().getPosition();
+                    int id=IntegerArgumentType.getInteger(c,"id");
+                    var q=Frontier.findSite(w,id,(int)Math.floor(pos.x)-w.tree.x(),(int)Math.floor(pos.z)-w.tree.z());
+                    if(q==null)return send(c.getSource(),"No outer landmark nearby; explore farther or use a new Nine Heavens world.");
+                    var at=w.node(id).offset(q.x(),q.y()+1,q.z());
+                    return send(c.getSource(),q.kind()+" · "+(2*q.radius()+1)+" blocks · "+at.toShortString());
+                })))
                 .then(Commands.literal("yggdrasil").executes(c->send(c.getSource(),"Yggdrasil Heart "+require(c.getSource()).node(-1).toShortString())))
                 .then(Commands.literal("layer").then(Commands.argument("id",IntegerArgumentType.integer(0,9)).executes(c->
                     send(c.getSource(),"C9 layer "+require(c.getSource()).node(IntegerArgumentType.getInteger(c,"id")).above().toShortString())))));

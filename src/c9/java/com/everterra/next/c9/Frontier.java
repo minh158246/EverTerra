@@ -5,12 +5,15 @@ import net.fabricmc.fabric.api.attachment.v1.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.chunk.*;
+import net.minecraft.world.level.block.state.BlockState;
+import com.everterra.next.mining.StormveinWorld;
 import static net.minecraft.world.level.block.Blocks.*;
 import java.util.*;
 
@@ -24,7 +27,12 @@ public final class Frontier {
     private static ServerLevel active;
     private static C9World world;
     private static int occupied;
+    private static long nextGenerationTick;
     private static final List<Holder<Biome>> biomes=new ArrayList<>();
+    private record SiteKey(int id,int gx,int gz){}
+    private static final Map<SiteKey,Optional<C9FrontierSites.Site>> plans=new LinkedHashMap<>(256,.75f,true){
+        @Override protected boolean removeEldestEntry(Map.Entry<SiteKey,Optional<C9FrontierSites.Site>> e){return size()>2048;}
+    };
     public static int built;
     public static long writes,work;
     static void register(){
@@ -32,7 +40,7 @@ public final class Frontier {
         ServerLifecycleEvents.SERVER_STOPPED.register(s->reset());
     }
     static void reset(){
-        active=null;world=null;occupied=0;fresh=false;biomes.clear();built=0;writes=work=0;
+        active=null;world=null;occupied=0;nextGenerationTick=0;fresh=false;biomes.clear();plans.clear();built=0;writes=work=0;
     }
     static void open(ServerLevel l,C9World w,boolean newWorld){
         reset();
@@ -75,7 +83,16 @@ public final class Frontier {
             long dist=world.tree.squared(p.getBlockX(),p.getBlockZ());
             if(dist>4608L*4608&&t%20==0)C9View.send(world,p,0);
             int inner=(int)(world.layout.settings.realmRadius()*.85)-(RANGE+2)*16;
-            if(!spent&&dist>(long)inner*inner)spent=near(l,id,p.getBlockX()>>4,p.getBlockZ()>>4);
+            if(!spent&&t>=nextGenerationTick&&dist>(long)inner*inner){
+                long before=work;
+                spent=near(l,id,p.getBlockX()>>4,p.getBlockZ()>>4);
+                if(spent){
+                    // Limit average asynchronous-looking exploration pressure on the server
+                    // without partial chunk writes (which would regenerate mined air on reload).
+                    long ns=work-before;
+                    nextGenerationTick=t+Math.clamp((ns+19_999_999L)/20_000_000L,1,4);
+                }
+            }
             if(!p.isSpectator()&&!C9RealmCycle.active(world.layout.settings.realmRadius(),id,dist))
                 C9Environment.apply(l,world,p,id,t);
         }
@@ -90,6 +107,48 @@ public final class Frontier {
         }
         return false;
     }
+    public static C9FrontierSites.Site siteAt(int id,int x,int z){
+        if(world==null)return null;
+        int gx=Math.floorDiv(x,C9FrontierSites.GRID),gz=Math.floorDiv(z,C9FrontierSites.GRID);
+        return plans.computeIfAbsent(new SiteKey(id,gx,gz),k->Optional.ofNullable(
+            C9FrontierSites.plan(world.seed,world.layout.settings.realmRadius(),id,gx,gz))).orElse(null);
+    }
+    public static C9FrontierSites.Site findSite(C9World w,int id,int x,int z){
+        if(!enabled(w)||id<1||id>9)return null;
+        int radius=w.layout.settings.realmRadius();
+        if(Math.hypot(x,z)<radius+130){x=radius+320;z=0;}
+        int gx=Math.floorDiv(x,C9FrontierSites.GRID),gz=Math.floorDiv(z,C9FrontierSites.GRID);
+        for(int ring=0;ring<=4;ring++){
+            C9FrontierSites.Site best=null;long distance=Long.MAX_VALUE;
+            for(int dx=-ring;dx<=ring;dx++)for(int dz=-ring;dz<=ring;dz++){
+                if(Math.max(Math.abs(dx),Math.abs(dz))!=ring)continue;
+                var site=siteAt(id,(gx+dx)*C9FrontierSites.GRID,(gz+dz)*C9FrontierSites.GRID);
+                if(site==null)continue;
+                long a=(long)x-site.x(),b=(long)z-site.z(),d=a*a+b*b;
+                if(d<distance){distance=d;best=site;}
+            }
+            if(best!=null)return best;
+        }
+        return null;
+    }
+    public static int relativeHeight(C9World w,int id,int x,int z){
+        int h=C9OuterTerrain.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z);
+        return C9FrontierSites.terrace(siteAt(id,x,z),x,z,h);
+    }
+    // Natural realm mechanics are allowed on generated outer terrain, never the void
+    // or protected compound terraces. This is just a loaded-chunk lookup.
+    static boolean naturalGround(C9World w,ServerLevel l,int id,BlockPos p){
+        if(!enabled(w)||id<1||id>9)return false;
+        var chunk=l.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
+        if(chunk==null||(mask(chunk)&(1<<id))==0)return false;
+        int x=p.getX()-w.tree.x(),z=p.getZ()-w.tree.z();
+        var site=siteAt(id,x,z);
+        if(site!=null&&site.distance(x,z)<=site.radius()+6)return false;
+        int h=relativeHeight(w,id,x,z);
+        if(h==C9Land.VOID)return false;
+        int delta=p.getY()-w.floor(id);
+        return id==5?delta>=h-5&&delta<=Math.max(h,0)+12:Math.abs(delta-h)<=16;
+    }
     static boolean ensure(ServerLevel l,LevelChunk c,int id){
         if(l!=active||id<1||id>9||c.getLevel()!=l||!l.getServer().isSameThread())return false;
         int mask=mask(c);
@@ -102,24 +161,37 @@ public final class Frontier {
         int y=world.floor(id);
         var biome=biomes.get(id);
         var band=world.layout.layer(id);
-        var out=new Painter(l,c);
+        var out=new Painter(l,c,band.lowerBoundaryY(),band.upperBoundaryY());
+        var veins=C9Progression.plan(world.seed,id,x0,z0);
+        var host=BuiltInRegistries.BLOCK.getValue(Identifier.parse(band.rule().rock()));
+        if(host==null||host==AIR)host=C9Materials.STRATA[id];
         for(int i=0;i<16;i++)for(int j=0;j<16;j++){
             int x=x0+i,z=z0+j;
             if(Math.hypot(x,z)<=radius*(.92+.07*C9Land.noise(seed,x,z,120)))continue;
-            int h=C9Land.elevation(world.seed,32_000_000,id,x,z);
+            int natural=C9OuterTerrain.elevation(world.seed,radius,id,x,z);
+            var site=siteAt(id,x,z);
+            int h=C9FrontierSites.terrace(site,x,z,natural);
             if(h==C9Land.VOID)continue;
             int top=y+h;
             double fine=C9Land.noise(seed+1,x,z,28);
             double g=1-Math.abs(C9Land.noise(seed+76,x+fine*17,z,82)),ridge=g*g*g;
-            int thick=7+(int)(5*ridge+2*fine);
-            out.x=ax+i;out.z=az+j;
-            // Shallow suspended shelves. Never overwrite player builds, existing boughs or fluids.
-            out.put(band.lowerBoundaryY(),C9.SEAL);
-            out.put(top,C9Landscape.surface(id,h,fine,ridge,C9Materials.GROUND[id]));
-            for(int dy=1;dy<=thick;dy++)out.put(top-dy,C9Materials.STRATA[id]);
-            if(id==5&&h<0){
-                for(int dy=top+1;dy<=y;dy++)out.put(dy,WATER);
-            }else decorate(out,id,seed,x,z,top);
+            int depth=C9OuterTerrain.depth(id,ridge,fine);
+            int base=Math.max(band.lowerBoundaryY()+2,top-depth);
+            out.begin(x,z,ax+i,az+j);
+            out.set(x,band.lowerBoundaryY(),z,C9.SEAL);
+            var floor=C9Landscape.surface(id,h,fine,ridge,C9Materials.GROUND[id]);
+            out.set(x,top,z,floor);
+            out.span(x,base,top-3,z,host);
+            out.span(x,top-2,top-1,z,C9Materials.STRATA[id]);
+            boolean builtSite=site!=null&&site.contains(x,z);
+            if(builtSite){
+                C9FrontierArchitecture.draw(out,site,x,top,z,floor);
+            }else{
+                minerals(out,veins,x,z,base,top);
+                if(id==5&&h<0)out.span(x,top+1,y,z,WATER);
+                else if(site==null||site.distance(x,z)>site.radius()+4)C9Landscape.grow(out,world,id,x,top,z,true);
+            }
+            out.commit();
         }
         int first=c.getSectionIndex(band.lowerBoundaryY());
         var section=c.getSection(first);
@@ -133,44 +205,51 @@ public final class Frontier {
         work+=System.nanoTime()-start;built++;
         return true;
     }
-    private static void decorate(Painter out,int id,long seed,int x,int z,int top){
-        int gx=Math.floorDiv(x,16),gz=Math.floorDiv(z,16);
-        long key=C9Land.hash(seed,gx,gz);
-        int u=x-gx*16-3-(int)((key>>>8)%10),v=z-gz*16-3-(int)((key>>>15)%10);
-        int q=u*u+v*v;
-        if(q>9||((key>>>6)&3)==0)return;
-        int h=4+(int)((key>>>22)&3);
-        if(id==1||id==3||id==4||id==9){
-            if(q>2)return;
-            int tip=top+h+(id==4?4:1)-q*2;
-            for(int k=top+1;k<tip;k++)out.put(k,id==1?BONE_BLOCK:id==4?PACKED_ICE:C9Materials.STRATA[id]);
-            out.put(tip,q==0?C9Materials.SKY[id]:C9Materials.GROUND[id]);
-        }else{
-            int cy=C9Land.elevation(world.seed,32_000_000,id,x-u,z-v);
-            if(cy==C9Land.VOID||id==5&&cy<1)return;
-            int cap=world.floor(id)+cy+h+(id==6?4:0);
-            if(q==0)for(int k=top+1;k<cap;k++)
-                out.put(k,switch(id){case 5->JUNGLE_LOG;case 6->SPRUCE_LOG;case 7->ACACIA_LOG;case 8->CHERRY_LOG;default->OAK_LOG;});
-            var leaves=switch(id){case 5->JUNGLE_LEAVES;case 6->SPRUCE_LEAVES;case 7->ACACIA_LEAVES;case 8->CHERRY_LEAVES;default->OAK_LEAVES;};
-            for(int k=id==6?-4:-1;k<=2;k++){
-                if(cap+k<=top||q==0&&k<0)continue;
-                if(id==6?q>2-(k>0?1:0):id==7?k>0:q+k*k*2>9)continue;
-                out.put(cap+k,leaves);
-            }
+    private static void minerals(Painter out,List<C9Progression.Vein> veins,int x,int z,int base,int top){
+        for(var q:veins){
+            int dx=x-q.x(),dz=z-q.z(),r=q.radius();
+            if(dx*dx+dz*dz>r*r)continue;
+            int at=top-q.depth()+(dx==0&&dz==0?0:dx+dz>0?1:-1);
+            if(at<base+2||at>top-4)continue;
+            var b=C9Progression.block(q.id());
+            if(b==null||b==AIR)continue;
+            var state=b.defaultBlockState();
+            if(b==StormveinWorld.ORE)state=state.setValue(StormveinWorld.NATURAL,true);
+            out.set(x,at,z,state);
+            if(r>=2&&dx*dx+dz*dz<=1&&at-1>=base+2)out.set(x,at-1,z,state);
         }
     }
-    private static final class Painter {
-        final ServerLevel level;final LevelChunk chunk;
-        int x,z;
-        Painter(ServerLevel level,LevelChunk chunk){this.level=level;this.chunk=chunk;}
-        void put(int y,Block block){
-            var pos=new BlockPos(x,y,z);
-            if(!chunk.getBlockState(pos).isAir())return;
-            var state=block.defaultBlockState();
-            if(block instanceof LeavesBlock)state=state.setValue(LeavesBlock.PERSISTENT,true);
-            chunk.setBlockState(pos,state,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS);
-            level.getChunkSource().blockChanged(pos);
-            writes++;
+    // Stage the final state of a single column before touching the live chunk.
+    // This permits native templates to overwrite their own temporary planning
+    // states but never overwrites any pre-existing non-air world block.
+    private static final class Painter implements C9ColumnSink {
+        final ServerLevel level;final LevelChunk chunk;final int lower,upper;final boolean tracked;
+        final BlockState[] states;
+        int x,z,lx,lz,lo,hi;
+        Painter(ServerLevel level,LevelChunk chunk,int lower,int upper){
+            this.level=level;this.chunk=chunk;this.lower=lower;this.upper=upper;
+            states=new BlockState[upper-lower+1];
+            tracked=!level.getChunkSource().chunkMap.getPlayers(chunk.getPos(),false).isEmpty();
+        }
+        void begin(int lx,int lz,int x,int z){
+            this.lx=lx;this.lz=lz;this.x=x;this.z=z;lo=states.length;hi=-1;
+        }
+        @Override public void set(int x,int y,int z,BlockState state){
+            if(x!=lx||z!=lz)throw new IllegalArgumentException("Frontier neighbor write");
+            if(y<lower||y>upper)return;
+            int i=y-lower;states[i]=state;lo=Math.min(lo,i);hi=Math.max(hi,i);
+        }
+        void commit(){
+            var pos=new BlockPos.MutableBlockPos();
+            for(int i=lo;i<=hi;i++){
+                var state=states[i];states[i]=null;
+                if(state==null||state.isAir())continue;
+                pos.set(x,lower+i,z);
+                if(!chunk.getBlockState(pos).isAir())continue;
+                chunk.setBlockState(pos.immutable(),state,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE|Block.UPDATE_SUPPRESS_DROPS);
+                if(tracked)level.getChunkSource().blockChanged(pos);
+                writes++;
+            }
         }
     }
 }

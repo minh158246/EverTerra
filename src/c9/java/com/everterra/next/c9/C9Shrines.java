@@ -7,9 +7,9 @@ import static net.minecraft.world.level.block.Blocks.*;
 /** The approach is always from the west. U runs across the path, V into the sanctuary. */
 final class C9Shrines {
     static final class Column {
-        final C9Terrain.Writer out;
+        final C9ColumnSink out;
         final int x,y,z;
-        Column(C9Terrain.Writer out,int x,int y,int z){this.out=out;this.x=x;this.y=y;this.z=z;}
+        Column(C9ColumnSink out,int x,int y,int z){this.out=out;this.x=x;this.y=y;this.z=z;}
         void at(int h,Block b){out.set(x,y+h,z,b);}
         void fill(int lo,int hi,Block b){if(hi>=lo)out.span(x,y+lo,y+hi,z,b);}
         void leaf(int h,Block b){out.set(x,y+h,z,b.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));}

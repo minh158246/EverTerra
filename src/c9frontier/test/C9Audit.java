@@ -29,8 +29,8 @@ public final class C9Audit implements DedicatedServerModInitializer {
         check(w.state.get("outerRealmsV1",0)==1,"inactive");
         // Same 5 x 5 real LevelChunks for both budgets. All nine includes the first layer.
         int rx=8192,rz=-4096;
-        while(C9Land.elevation(w.seed,32_000_000,2,rx,rz)==C9Land.VOID)rx+=64;
-        var p=w.node(2).offset(rx,C9Land.elevation(w.seed,32_000_000,2,rx,rz),rz);
+        while(Frontier.relativeHeight(w,2,rx,rz)==C9Land.VOID||Frontier.siteAt(2,rx,rz)!=null&&Frontier.siteAt(2,rx,rz).distance(rx,rz)<=Frontier.siteAt(2,rx,rz).radius()+6)rx+=64;
+        var p=w.node(2).offset(rx,Frontier.relativeHeight(w,2,rx,rz),rz);
         var list=new ArrayList<LevelChunk>();
         long start=millisStart();
         int cx=p.getX()>>4,cz=p.getZ()>>4;
@@ -43,6 +43,7 @@ public final class C9Audit implements DedicatedServerModInitializer {
             for(var c:list)for(int id=1;id<=9;id++)check(!Frontier.ensure(l,c,id),"replaced terrain");
             check(Frontier.built==0&&Frontier.writes==0,"reload wrote terrain");
             System.out.println("FRONTIER reload 225 stamps, excavation, diamond and zero rewrites PASS");
+            sites(l,w,true);
             return;
         }
         check(Frontier.mask(first)==0,"unexpected eager generation");
@@ -59,6 +60,20 @@ public final class C9Audit implements DedicatedServerModInitializer {
         }
         check(!l.getBlockState(p).isAir(),"absent surface");
         check(l.getBlockState(p.below()).is(C9Materials.STRATA[2]),"wrong matrix");
+        check(Frontier.naturalGround(w,l,2,p.above()),"outer environment disabled");
+        check(!Frontier.naturalGround(w,l,2,p.above(180)),"hazard in void");
+        int ores=0;
+        for(var c:list){
+            int x0=c.getPos().getMinBlockX()-w.tree.x(),z0=c.getPos().getMinBlockZ()-w.tree.z();
+            for(var vein:C9Progression.plan(w.seed,2,x0,z0)){
+                int h=Frontier.relativeHeight(w,2,vein.x(),vein.z());
+                if(h==C9Land.VOID)continue;
+                var at=w.node(2).offset(vein.x(),h-vein.depth(),vein.z());
+                if(l.getBlockState(at).is(C9Progression.block(vein.id())))ores++;
+            }
+        }
+        check(ores>0,"no physical outer ore veins");
+        System.out.println("FRONTIER ORE AND ECOSYSTEM PASS nativeVeins="+ores);
         check(l.getBlockState(p.above(1536)).isAir(),"unexpected upper terrain");
         long w1=Frontier.writes;
         double one=Arrays.stream(sample).sum();
@@ -86,5 +101,23 @@ public final class C9Audit implements DedicatedServerModInitializer {
         l.tickNonPassenger(cow);
         check(cow.tickCount==before&&Frontier.asleep(l,p.getY())&&!Frontier.asleep(l,75),"dormant mob");
         System.out.println("FRONTIER dormant mob, ordinary ground and nine-layer isolation PASS");
+        sites(l,w,false);
+    }
+    static void sites(ServerLevel l,C9World w,boolean reload){
+        for(int id=1;id<=9;id++){
+            var site=Frontier.findSite(w,id,8192,-4096);
+            check(site!=null,"no outer site "+id);
+            var center=w.node(id).offset(site.x(),site.y(),site.z());
+            var c=l.getChunk(center.getX()>>4,center.getZ()>>4);
+            if(!reload)Frontier.ensure(l,c,id);
+            check((Frontier.mask(c)&(1<<id))!=0,"missing site mask "+id);
+            check(l.getBlockState(center).is(C9Shrines.lamp(id))&&l.getBlockState(center.above()).isAir(),"site landing "+id+" "+center);
+            var probe=center.offset(site.radius()-2,0,0);
+            var d=l.getChunk(probe.getX()>>4,probe.getZ()>>4);
+            if(!reload)Frontier.ensure(l,d,id);
+            check(!l.getBlockState(probe).isAir(),"outer terrace "+id);
+            check(!Frontier.naturalGround(w,l,id,center.above()),"compound hazard "+id);
+            System.out.println("FRONTIER SITE PASS "+id+" "+site.kind()+" radius="+site.radius()+" center="+center+" reload="+reload);
+        }
     }
 }

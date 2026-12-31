@@ -1,4 +1,4 @@
-param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup,[switch]$FrontierRoute,[string]$FrontierJar,[switch]$PrismCompatibility)
+param([string]$Run='a',[switch]$Sodium,[switch]$Vista,[switch]$OpenGL,[switch]$VistaOnly,[switch]$Shrines,[switch]$ProfileLoad,[switch]$Exteriors,[switch]$ProgressionVisual,[string]$VerifiedSet,[switch]$Districts,[switch]$Land,[ValidateSet("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great")][string]$ReviewGroup,[switch]$FrontierRoute,[string]$FrontierJar,[switch]$PrismCompatibility,[switch]$OuterSites)
 if($Shrines -and (!$Vista -or $VistaOnly)){throw 'Use -Shrines with the full -Vista run'}
 if($Run -notmatch '^[a-z0-9-]+$'){throw 'invalid run'}
 $ErrorActionPreference='Stop';$root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path;Set-Location -LiteralPath $root
@@ -42,7 +42,8 @@ if($Shrines){$arguments+='-Dc9.shrines=true'}
 if($ProgressionVisual){$arguments+='-Dc9.progressionVisual=true'}
 if($Exteriors){$arguments+='-Dc9.exteriors=true';$arguments+='-Dc9.auditLighting=true'}
 if($Districts){$arguments+='-Dc9.districts=true'}
-if($Land){$arguments+='-Dc9.districts=true';$arguments+='-Dc9.land=true'}
+if($Land){$arguments+='-Dc9.districts=true';$arguments+='-Dc9.land=true';$arguments+='-Dc9.auditLighting=true'}
+if($OuterSites){$arguments+='-Dc9.outerSites=true';$arguments+='-Dc9.auditLighting=true'}
 if($ReviewGroup){$arguments+="-Dc9.reviewGroup=$ReviewGroup"}
 if($ProfileLoad){$arguments+='-XX:StartFlightRecording=filename=load.jfr,settings=profile,dumponexit=true,maxsize=150m';$arguments+='-Xlog:gc:file=gc.log:time,uptime'}
 foreach($entry in $launch.props.PSObject.Properties){$arguments+="-D$($entry.Name)=$($entry.Value)"}
@@ -50,7 +51,7 @@ $arguments+=@('-cp',$deps,$launch.main)+@($launch.args)+@('--gameDir',$dir,'--us
 $arguments|ForEach-Object {& $quote $_}|Set-Content "$dir/client.args" -Encoding utf8NoBOM
 $proc=Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -WorkingDirectory $dir -WindowStyle Hidden -RedirectStandardOutput "$dir/stdout.txt" -RedirectStandardError "$dir/stderr.txt" -PassThru
 Write-Host "HEIGHT14400 NATIVE CLIENT PID $($proc.Id)"
-if(!$proc.WaitForExit($(if($ReviewGroup){1200000}else{600000}))){$proc.Kill();throw 'Isolated native height client timeout'}
+if(!$proc.WaitForExit($(if($ReviewGroup -or $OuterSites -or $Land -or $Districts){1200000}else{600000}))){$proc.Kill();throw 'Isolated native height client timeout'}
 Get-Content -LiteralPath "$dir/logs/latest.log" -Tail 35
 Write-Host "P144 CLIENT exit $($proc.ExitCode)"
 if($proc.ExitCode -ne 0){Get-Content "$dir/stderr.txt" -Tail 20;exit $proc.ExitCode}
@@ -59,4 +60,5 @@ if($Districts){$expected='C9 DISTRICTS PASS'}
 if($Land){$expected='C9 LAND PASS'}
 if($ReviewGroup){$expected="C9 REVIEW PASS $ReviewGroup"}
 if($FrontierRoute){$expected='C9 FRONTIER ROUTE PASS'}
+if($OuterSites){$expected='C9 OUTER SITES PASS 9'}
 if(!(Select-String -LiteralPath "$dir/logs/latest.log" -Pattern $expected -Quiet)){throw 'Missing client PASS'}

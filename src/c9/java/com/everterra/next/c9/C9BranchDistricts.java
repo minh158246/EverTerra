@@ -105,6 +105,68 @@ public final class C9BranchDistricts {
         }
         if((a+b)%7==0)out.set(x,y,z,paver);
     }
+    /** Small public yards on both flanks of each vault, with an open
+     * cross-street. They use the existing deck only; no off-rim blocks. */
+    private static void trialYard(C9Terrain.Writer out,int id,int x,int z,int u,int v,int y,boolean edge){
+        if(edge)return;
+        int a=Math.abs(u),b=Math.abs(v);
+        if(a<=11||a>20||b<8||b>18)return;
+        Block carved=C9Materials.FRIEZE[id],stone=C9Materials.MASONRY[id];
+        if(a==12||b==8||b==18){out.set(x,y,z,stone);return;}
+        switch(id){
+            case 0 -> {
+                out.set(x,y,z,(a+b)%7==0?MAGMA_BLOCK:POLISHED_BASALT);
+                if(a==16&&(b==11||b==15)){out.set(x,y+1,z,carved);out.set(x,y+2,z,BLAST_FURNACE);}
+                if(a>=14&&a<=18&&b==17){out.set(x,y+1,z,NETHER_BRICKS);if(a==14||a==18)out.span(x,y+2,y+4,z,POLISHED_BASALT);}
+            }
+            case 1 -> {
+                out.set(x,y,z,SOUL_SOIL);
+                if((a==14||a==18)&&(b==10||b==13||b==16)){
+                    out.set(x,y+1,z,carved);out.set(x,y+2,z,DEEPSLATE_TILES);
+                    if(b!=13)out.set(x,y+3,z,SOUL_LANTERN);
+                }
+            }
+            case 3 -> {
+                out.set(x,y,z,(a+b)%4==0?OBSIDIAN:END_STONE_BRICKS);
+                if(a==16&&b>=10&&b<=16){int h=1+Math.floorMod(u+v,3);out.span(x,y+1,y+h,z,PURPUR_PILLAR);out.set(x,y+h+1,z,AMETHYST_BLOCK);}
+            }
+            case 4 -> {
+                out.set(x,y,z,(a+b)%3==0?POLISHED_ANDESITE:SNOW_BLOCK);
+                if(a==16&&b%3==0){out.set(x,y+1,z,carved);out.set(x,y+2,z,SEA_LANTERN);}
+            }
+            case 5 -> {
+                out.set(x,y,z,DARK_PRISMARINE);
+                if(a==14||a==18||b==10||b==16){
+                    out.set(x,y+1,z,PRISMARINE_BRICKS);
+                    if((a==14||a==18)&&(b==10||b==16))out.set(x,y+2,z,SEA_LANTERN);
+                }else if(a>14&&a<18&&b>10&&b<16)out.set(x,y+1,z,PRISMARINE_SLAB);
+            }
+            case 6 -> {
+                out.set(x,y,z,QUARTZ_BRICKS);
+                if(a==16&&(b==10||b==13||b==16)){out.set(x,y+1,z,carved);out.span(x,y+2,y+5,z,QUARTZ_PILLAR);out.set(x,y+6,z,carved);}
+            }
+            case 7 -> {
+                out.set(x,y,z,(a+b)%3==0?PACKED_MUD:MOSSY_COBBLESTONE);
+                if(a==18&&b%3==0){out.set(x,y+1,z,carved);out.span(x,y+2,y+4,z,BONE_BLOCK);}
+                if(a==17&&b%3==0)out.set(x,y+4,z,BONE_BLOCK);
+                if(a==16&&b%3==0)out.set(x,y+4,z,BONE_BLOCK);
+            }
+            case 8 -> {
+                out.set(x,y,z,MOSS_BLOCK);
+                if(a==16&&b%3==0)out.set(x,y+1,z,FLOWERING_AZALEA);
+                if(a==14&&b>=10&&b<=16)out.set(x,y+1,z,CHERRY_SLAB);
+            }
+            case 9 -> {
+                out.set(x,y,z,(a+b)%3==0?carved:POLISHED_BLACKSTONE);
+                if(a==16&&(b==10||b==16)){out.set(x,y+1,z,carved);out.span(x,y+2,y+4,z,AMETHYST_BLOCK);out.set(x,y+5,z,C9Materials.SKY[id]);}
+                if(a==18&&b==13){out.set(x,y+1,z,stone);out.set(x,y+2,z,LECTERN);}
+            }
+            default -> {
+                out.set(x,y,z,MOSS_BLOCK);
+                if(a==16&&b%3==0)out.set(x,y+1,z,FLOWERING_AZALEA);
+            }
+        }
+    }
     public static void grow(C9World w,C9Terrain.Writer out,int x,int z){
         double d=Math.hypot(x,z);
         if(d<23||d>TreeScale.CROWN+24)return;
@@ -256,6 +318,8 @@ public final class C9BranchDistricts {
                 if(m==7&&(Math.abs(u)==7||Math.abs(localV)==7)&&Math.abs(u)>2&&Math.abs(localV)>2)out.set(x,y,z,CHISELED_TUFF);
                 if(vault)out.set(x,y+1,z,C9.VAULT);
                 if((u==4||u==-4)&&localV==1)out.set(x,y+1,z,CHISELED_TUFF);
+            }else{
+                trialYard(out,id,x,z,u,v,y,edge);
             }
         }else{
             // Four plots. The north-east anchor retains a residence/workstation

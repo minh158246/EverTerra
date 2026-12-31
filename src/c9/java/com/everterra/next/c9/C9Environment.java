@@ -17,7 +17,7 @@ final class C9Environment {
         int radius=w.layout.settings.realmRadius();
         // Branch districts receive ambience, gravity and inhabitants, without
         // extending island damage, hostile spawns or lightning into the void.
-        boolean safe=distance<400||distance>(long)radius*radius;
+        boolean safe=distance<400||distance>(long)radius*radius&&!Frontier.naturalGround(w,l,id,pos);
         if(!p.onGround()&&p.getDeltaMovement().y<0&&!p.isFallFlying()&&!p.isInWater()&&rule.gravityProfile()<1){
             p.push(0,.08*(1-rule.gravityProfile()),0);p.syncVelocity=true;
             if(rule.gravityProfile()<.8)p.resetFallDistance();

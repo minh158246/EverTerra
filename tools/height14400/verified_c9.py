@@ -49,8 +49,9 @@ def stage(modules, dest):
 def candidate(modules, folder):
     """Compile the C9 sources only. Preserve embedded Art418 resources and the other five JARs."""
     source = modules['everterra_c9']
-    if c9.digest(source) != '4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77':
-        raise ValueError('Expected the verified P144.19 H base with the credited market')
+    preserve_art = c9.digest(source) == '03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690'
+    if c9.digest(source) not in {'4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77','03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690'}:
+        raise ValueError('Expected a verified P144.19 H or P144.20 G base')
     c9.root = folder
     out = folder / 'modules'
     out.mkdir(parents=True, exist_ok=False)
@@ -62,10 +63,10 @@ def candidate(modules, folder):
     c9.compile_to(classes, sorted((c9.src / 'java').rglob('*.java')))
     with zipfile.ZipFile(source) as before, zipfile.ZipFile(out / c9.addon, 'w', zipfile.ZIP_DEFLATED) as after:
         for path in before.namelist():
-            if path.endswith(('.class','/')) or path.startswith(('assets/everterra_c9/blockstates/',
+            if path.endswith(('.class','/')) or (not preserve_art and path.startswith(('assets/everterra_c9/blockstates/',
                     'assets/everterra_c9/models/block/', 'assets/everterra_c9/items/',
                     'assets/everterra_c9/textures/block/', 'assets/everterra_c9/lang/',
-                    'data/everterra_c9/loot_table/blocks/')):
+                    'data/everterra_c9/loot_table/blocks/'))):
                 continue
             data = before.read(path)
             if path in ('fabric.mod.json', 'c9.mixins.json'):
@@ -73,8 +74,12 @@ def candidate(modules, folder):
             after.writestr(path, data)
         for path in sorted(classes.rglob('*.class')):
             after.write(path, path.relative_to(classes).as_posix())
-        from c9_materials import emit
-        emit(after)
+        for asset in sorted((c9.src / 'resources/assets/everterra_c9/textures/environment/celestial').glob('c9_*')):
+            target=asset.relative_to(c9.src/'resources').as_posix()
+            if target not in before.namelist(): after.write(asset,target)
+        if not preserve_art:
+            from c9_materials import emit
+            emit(after)
     (folder / 'SHA256.txt').write_text(''.join(c9.digest(p)+'  '+p.name+'\n' for p in sorted(out.glob('*.jar'))))
     verify(folder)
 
@@ -169,7 +174,7 @@ def main():
         tests=c9.project/'src/c9frontier/test' if args.action=='frontier-server' else c9.src/'test'
         c9.compile_to(c9.root / 'test', sorted(tests.glob('*.java')))
         if args.action == 'survey':
-            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest'):
+            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision=='144.21' else [])):
                 c9.args(c9.root / 'survey.args', ['-cp', f'{c9.root}/test;{c9.base};{c9.deps}',
                         'com.everterra.next.c9.' + name, c9.root / 'geometry.md'])
                 subprocess.run([c9.jdk/'java.exe', '@'+str(c9.root/'survey.args')], check=True)

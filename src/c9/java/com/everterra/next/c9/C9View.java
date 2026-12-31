@@ -7,6 +7,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 // Share the local landmark only when it is in sight. No search queries or chunk tickets.
 public record C9View(int x,int z,int offset,int ground,int transit) implements CustomPacketPayload {
+    // Preserve the original five-int packet. Original events are -1, 0, 1 and 20.
+    private static final int BEARER=64;
+    public boolean bearer(){return transit>=BEARER-1;}
+    public int event(){return bearer()?transit-BEARER:transit;}
     public static final Type<C9View> TYPE=new Type<>(C9.id("tree_horizon"));
     public static final StreamCodec<FriendlyByteBuf,C9View> CODEC=new StreamCodec<>(){
         public C9View decode(FriendlyByteBuf b){return new C9View(b.readInt(),b.readInt(),b.readInt(),b.readInt(),b.readInt());}
@@ -19,6 +23,7 @@ public record C9View(int x,int z,int offset,int ground,int transit) implements C
         // Always sync the sky-band origin in a Nine Heavens world, including far surface
         // or a spectator relog in a gap. The tree mesh still has its own distance cap.
         if(ServerPlayNetworking.canSend(p,TYPE))
-            ServerPlayNetworking.send(p,new C9View(tree.x(),tree.z(),w.layout.settings.c9_y_origin_offset(),tree.ground(),near?transit:20));
+            ServerPlayNetworking.send(p,new C9View(tree.x(),tree.z(),w.layout.settings.c9_y_origin_offset(),tree.ground(),
+                (near?transit:20)+(w.realmBearer?BEARER:0)));
     }
 }

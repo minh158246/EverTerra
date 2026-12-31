@@ -6,7 +6,10 @@ import static net.minecraft.world.level.block.Blocks.*;
 
 /** Ground cover and silhouettes. Reconstruct a single jittered origin on both sides of a chunk edge. */
 final class C9Landscape {
-    private static int elevation(C9World w,int id,int x,int z,boolean outer){
+    static int elevation(C9World w,int id,int x,int z,boolean outer){
+        // A tree or rib can span a chunk boundary. Reconstruct its anchor
+        // using the same lifted terrain and terrace as the frontier writer.
+        if(outer&&w.realmBearer)return Frontier.relativeHeight(w,id,x,z);
         return outer?C9OuterTerrain.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z):C9Land.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z);
     }
     static Block surface(int id,int delta,double fine,double ridge,Block fallback){

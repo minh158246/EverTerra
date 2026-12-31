@@ -133,9 +133,19 @@ public final class Frontier {
         }
         return null;
     }
+    private static int naturalHeight(C9World w,int id,int x,int z,C9FrontierSites.Site site){
+        int radius=w.layout.settings.realmRadius();
+        int h=C9OuterTerrain.elevation(w.seed,radius,id,x,z);
+        if(!w.realmBearer)return h;
+        int raised=RealmBearer.height(w.seed,id,x,z,radius,h);
+        if(site==null||h==raised)return raised;
+        double fade=C9Land.smooth((site.distance(x,z)-site.radius()-5)/30.);
+        if(h==C9Land.VOID)return fade<.8?h:raised;
+        return (int)Math.round(h+(raised-h)*fade);
+    }
     public static int relativeHeight(C9World w,int id,int x,int z){
-        int h=C9OuterTerrain.elevation(w.seed,w.layout.settings.realmRadius(),id,x,z);
-        return C9FrontierSites.terrace(siteAt(id,x,z),x,z,h);
+        var site=siteAt(id,x,z);
+        return C9FrontierSites.terrace(site,x,z,naturalHeight(w,id,x,z,site));
     }
     // Natural realm mechanics are allowed on generated outer terrain, never the void
     // or protected compound terraces. This is just a loaded-chunk lookup.
@@ -170,8 +180,8 @@ public final class Frontier {
         for(int i=0;i<16;i++)for(int j=0;j<16;j++){
             int x=x0+i,z=z0+j;
             if(Math.hypot(x,z)<=radius*(.92+.07*C9Land.noise(seed,x,z,120)))continue;
-            int natural=C9OuterTerrain.elevation(world.seed,radius,id,x,z);
             var site=siteAt(id,x,z);
+            int natural=naturalHeight(world,id,x,z,site);
             int h=C9FrontierSites.terrace(site,x,z,natural);
             if(h==C9Land.VOID)continue;
             int top=y+h;
@@ -182,6 +192,14 @@ public final class Frontier {
             out.begin(x,z,ax+i,az+j);
             out.protectedTop=C9ExpeditionSupport.protectedTop(world,id,x,z);
             out.set(x,band.lowerBoundaryY(),z,C9.SEAL);
+            if(world.realmBearer){
+                int keel=y+RealmBearer.underbelly(world.seed,id,x,z,base-y);
+                if(keel<base){
+                    // A sparse stone vault tied into the upper crust by ribs.
+                    out.span(x,keel,Math.min(base-1,keel+3),z,host);
+                    if(Math.abs(C9Land.noise(seed+113,x,z,48))<.045)out.span(x,keel,base-1,z,C9.BARK);
+                }
+            }
             var floor=C9Landscape.surface(id,h,fine,ridge,C9Materials.GROUND[id]);
             out.set(x,top,z,floor);
             out.span(x,base,top-3,z,host);

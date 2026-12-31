@@ -9,30 +9,37 @@ import c9
 import verified_c9
 
 def run(name,label,phases):
-    candidate = c9.project/'build'/('c9-verified-p22-'+name)
+    # Preserve old labels while allowing an explicit newer packaging prefix.
+    version='24' if name.startswith('p24-') else '22'
+    candidate = c9.project/'build'/('c9-verified-'+(name if version=='24' else 'p22-'+name))
     modules = verified_c9.verify(candidate)
     for phase in phases:
         task,_,seed=phase.partition(':')
-        dest=task+'22'+label
+        dest=task+version+label
         print('START',dest,seed,flush=True)
         if task=='geometry':
             c9.root=c9.project/'build'/('c9-verified-'+dest)
             c9.root.mkdir(exist_ok=False)
             c9.base=';'.join(map(str,modules.values()))
-            audit=c9.src/'test/C9BranchExpeditionAudit.java'
-            c9.compile_to(c9.root/'test',[audit])
-            for test in ['C9DungeonPlan','C9ExpeditionChallenge','C9EcologyPlan','C9BranchExpeditionAudit']:
+            audits=['C9BranchExpeditionAudit']
+            if version=='24':audits.insert(0,'C9BearerShapeAudit')
+            c9.compile_to(c9.root/'test',[c9.src/('test/'+n+'.java') for n in audits])
+            for test in ['C9DungeonPlan','C9ExpeditionChallenge','C9EcologyPlan',*audits]:
                 args=c9.root/'check.args'
                 c9.args(args,['-cp',f'{c9.root}/test;{c9.base};{c9.deps}','com.everterra.next.c9.'+test])
-                subprocess.run([c9.jdk/'java.exe','@'+str(args)],check=True,cwd=c9.root)
+                result=subprocess.run([c9.jdk/'java.exe','@'+str(args)],cwd=c9.root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                (c9.root/(test+'.log')).write_bytes(result.stdout)
+                print(result.stdout.decode('utf8','replace')[-550:],flush=True)
+                result.check_returncode()
         elif task=='old':
             subprocess.run([sys.executable,c9.height/'run_p22_oldsave.py',candidate,dest],check=True)
         else:
             env=os.environ.copy()
             env['C9_EXPEDITION_ONLY']=str(task=='expedition').lower()
-            env['C9_NATIVE_ECO_ONLY']=str(task in ('ecology','pursuit')).lower()
+            env['C9_NATIVE_ECO_ONLY']=str(task in ('ecology','pursuit','wildlife')).lower()
+            env['C9_INCLUDE_PURSUIT']=str(task=='wildlife').lower()
             env['C9_PURSUIT_ONLY']=str(task=='pursuit').lower()
-            mode={'frontier':'frontier-server','survey':'survey','server':'server','ecology':'server','pursuit':'server','expedition':'server'}[task]
+            mode={'frontier':'frontier-server','survey':'survey','server':'server','ecology':'server','pursuit':'server','wildlife':'server','expedition':'server'}[task]
             subprocess.run([sys.executable,'-u',c9.height/'verified_c9.py',mode,candidate,dest,'--seed',seed or '42'],check=True,env=env)
         print('PASS',dest,flush=True)
 

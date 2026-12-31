@@ -87,7 +87,9 @@ final class C9HorizonMesh {
         double len=p.length(),k=len<1e-6?1:projection.skyDepth(len,farPlane)/len;
         float x=(float)(p.x*k),y=(float)(p.y*k),z=(float)(p.z*k);
         int tx=tile&1,ty=tile>>1;
-        float U=(float)((tx+.020+.960*u)*.5),V=(float)((ty+.020+.960*v)*.5);
+        boolean farBearer=key!=null&&key.view().bearer()&&(key.overview()||len/projection.scale()>2800);
+        float U=farBearer?.77f:(float)((tx+.020+.960*u)*.5);
+        float V=farBearer?.76f:(float)((ty+.020+.960*v)*.5);
         int color=(Math.round(255*Math.clamp(alpha,0,1))<<24)|(rgb&0xffffff);
         batch.append(x,y,z,U,V,color);
         submit(x,y,z,U,V,color);
@@ -95,10 +97,19 @@ final class C9HorizonMesh {
     void q(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float alpha){quad(a,b,c,d,color,alpha,tile(color));}
     void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,float alpha,int tile){
         if(alpha<.012f)return;
-        // Do not wrap a large background face through the local chunk volume.
-        double inner=projection.loaded()*projection.scale()*.90;
-        if(a.horizontalDistance()<inner||b.horizontalDistance()<inner||
-           c.horizontalDistance()<inner||d.horizontalDistance()<inner)return;
+        // This proxy writes at far depth, behind real blocks. Keep a small overlap
+        // with the physical limb at the seam; rejecting a whole long face for one
+        // near corner removed entire support segments. Preserve the legacy rule
+        // for worlds that never opted into Realm Bearer.
+        boolean bearer=key!=null&&key.view().bearer();
+        double inner=projection.loaded()*projection.scale()*(bearer?.32:.90);
+        double cutoff=inner*inner;
+        boolean an=a.x*a.x+a.z*a.z<cutoff,bn=b.x*b.x+b.z*b.z<cutoff;
+        boolean cn=c.x*c.x+c.z*c.z<cutoff,dn=d.x*d.x+d.z*d.z<cutoff;
+        if(bearer?(an&&bn&&cn&&dn):(an||bn||cn||dn))return;
+        // A face nearly through the eye cannot be projected safely. Local blocks
+        // cover this tiny region; leave it to the native renderer.
+        if(bearer&&Math.min(Math.min(a.lengthSqr(),b.lengthSqr()),Math.min(c.lengthSqr(),d.lengthSqr()))<4*projection.scale()*projection.scale())return;
         Vec3 n=unit(b.subtract(a).cross(d.subtract(a)));
         // Fullbright keeps the distant representation readable; shade explicitly with
         // the surface normal so the vertical bark, rounded branches and undersides differ.

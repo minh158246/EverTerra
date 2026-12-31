@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "everterra_c9",
   "name": "EverTerra Nine Heavens - Yggdrasil",
-  "version": "1.0.0-preview.144.23",
+  "version": "1.0.0-preview.144.24",
   "environment": "*",
   "custom": {
     "lithium:options": {

@@ -78,6 +78,16 @@ public final class C9ExpeditionAudit {
     }
     static void run(ServerLevel l,C9World w,boolean reload){
         ck(w!=null&&w.expeditions.length==10,"ten expeditions");
+        if(Boolean.parseBoolean(System.getenv("C9_OLD_P22"))){
+            ck(reload&&!w.realmBearer&&Frontier.enabled(w),"P22 geometry retrofitted");
+            System.out.println("C9 OLD P22 STAMP PASS");
+        }
+        if(Boolean.parseBoolean(System.getenv("C9_BEARER_TEST"))){
+            C9BearerAudit.run(l,w,reload);
+            // The synchronous fixture has no unload ticks. Keep the two large
+            // sweeps separate so their full sets of distant chunks don't accumulate.
+            return;
+        }
         int reached=0,signs=0,loots=0,claims=0;
         for(var s:w.expeditions){
             int id=s.realm();var plan=s.plan();var task=C9ExpeditionChallenge.task(id,s.seed());

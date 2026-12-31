@@ -49,9 +49,15 @@ public final class C9Terrain {
         var p=c.getPos();
         int x0=p.getMinBlockX()-w.tree.x(),z0=p.getMinBlockZ()-w.tree.z();
         long r=TreeScale.CROWN+24L;
-        if((long)x0*x0+(long)z0*z0>r*r){C9Discovery.grow(w,c);return;}
+        long d2=(long)x0*x0+(long)z0*z0;
+        if(d2>r*r){
+            C9Discovery.grow(w,c);
+            if(!w.realmBearer||d2>5500L*5500)return;
+        }
         long start=System.nanoTime();
         var writer=new Writer(c,x0,z0);
+        if(w.realmBearer)C9BearerBlocks.grow(w,writer,x0,z0);
+        if(d2>r*r&&writer.count==0)return;
         if((long)x0*x0+(long)z0*z0<=Math.pow(w.layout.settings.realmRadius()+24,2))for(var layer:w.layout.layers){
             int id=layer.layerId();
             Holder<Biome> biome=palettes[id].biome;
@@ -65,9 +71,10 @@ public final class C9Terrain {
             var veins=C9Progression.plan(w.seed,id,x0,z0);
             for(int x=x0;x<x0+16;x++)for(int z=z0;z<z0+16;z++)column(writer,id,x,z,veins);
         }
-        {
+        if(d2<=r*r){
             for(int x=x0;x<x0+16;x++)for(int z=z0;z<z0+16;z++)
             {
+                if(w.realmBearer)BearerBole.grow(w,writer,x,z);
                 Yggdrasil.grow(w,writer,x,z);
                 C9BranchDistricts.grow(w,writer,x,z);
                 if(w.expeditions.length!=0)C9ExpeditionSupport.column(w,writer,x,z);

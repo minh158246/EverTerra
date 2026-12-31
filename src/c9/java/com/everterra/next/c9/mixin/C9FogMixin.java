@@ -21,6 +21,16 @@ abstract class C9FogMixin {
         if(camera.entity() instanceof LivingEntity e&&(e.hasEffect(MobEffects.BLINDNESS)||e.hasEffect(MobEffects.DARKNESS)))return;
         FogData f=ci.getReturnValue();
         if(f==null||f.color==null)return;
+        // Vanilla blends loaded terrain to sky in the final few blocks of its
+        // render radius. The landmark is already drawn behind those blocks, so
+        // that opaque fog creates a bright seam. Off the playable band only,
+        // move the distance fade past the loaded rim; preserve environmental fog,
+        // blindness, darkness, fluids, weather, and actual chunk distance.
+        if(C9Horizon.bearerGap(level,camera.position())){
+            float loaded=distance*16f;
+            f.renderDistanceStart=Math.max(f.renderDistanceStart,loaded*1.5f+8f);
+            f.renderDistanceEnd=Math.max(f.renderDistanceEnd,loaded*1.8f+16f);
+        }
         var style=C9SkyStyle.of(realm);
         int tint=style.fog();
         float sr=((tint>>16)&255)/255f,sg=((tint>>8)&255)/255f,sb=(tint&255)/255f;

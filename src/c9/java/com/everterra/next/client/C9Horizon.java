@@ -16,6 +16,7 @@ public final class C9Horizon {
     private static ClientLevel active;
     private static C9View view;
     private static long start=-100;
+    public static boolean hasBearer(ClientLevel level){return active==level&&view!=null&&view.bearer();}
     public static void register(){
         C9HorizonMesh.init();
         ClientPlayNetworking.registerGlobalReceiver(C9View.TYPE,(p,ctx)->{
@@ -23,8 +24,8 @@ public final class C9Horizon {
             if(level==null)return;
             if(active!=level)start=-100;
             view=p;active=level;
-            if(p.transit()==1)start=level.getGameTime();
-            else if(p.transit()<0)start=-100;
+            if(p.event()==1)start=level.getGameTime();
+            else if(p.event()<0)start=-100;
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
             active=null;view=null;start=-100;
@@ -35,14 +36,14 @@ public final class C9Horizon {
             var camera=ctx.levelState().cameraRenderState;Vec3 cam=camera.pos;
             double age=active.getGameTime()+camera.cameraEntityPartialTicks-start;
             double x=packet.x()+.5-cam.x,z=packet.z()+.5-cam.z,d=Math.hypot(x,z);
-            if(d>4608)return;
+            boolean overview=Boolean.getBoolean("c9.auditOverview")&&mc.player!=null&&mc.player.isSpectator();
+            if(d>(overview&&packet.bearer()?21000:packet.bearer()?6500:4608))return;
             int y=(int)cam.y-packet.offset();
             double near=mc.options.renderDistance().get()*16;
             boolean distant=d>TreeScale.radius(y,Math.atan2(-z,-x))+near*.84;
             if(!distant&&(age<0||age>44||d>10))return;
             if(distant){
-                boolean textured=d<1050; // no-fog textured background near; cheaper colors far
-                boolean overview=Boolean.getBoolean("c9.auditOverview")&&mc.player!=null&&mc.player.isSpectator();
+                boolean textured=d<1050||packet.bearer();
                 double far=camera.depthFar;
                 ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),textured?C9HorizonMesh.BACKGROUND:RenderTypes.debugQuads(),(pose,v)->{
                     var mesh=new C9HorizonMesh(pose,v,textured,HorizonProjection.of(d,near),far);
@@ -88,6 +89,15 @@ public final class C9Horizon {
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return -1;
         return C9SkyStyle.realmAt(camera.y-p.offset());
     }
+    /** Only the aerial approach to physical branches needs the native fog edge
+     * moved off the last loaded block. Ground weather and other realms stay unchanged. */
+    public static boolean bearerGap(ClientLevel level,Vec3 camera){
+        var p=view;
+        if(p==null||!p.bearer()||active!=level||!level.dimension().equals(Level.OVERWORLD))return false;
+        int realm=realmFor(level,camera);
+        return realm>=0&&Math.abs(camera.y-p.offset()-C9SkyStyle.center(realm))>208
+            &&Math.hypot(camera.x-p.x(),camera.z-p.z())<6500;
+    }
     public static int cloudHeight(int id){var p=view;return C9SkyStyle.cloudHeight(id,p==null?0:p.offset());}
     public static C9RealmCycle cycle(ClientLevel level,int id){
         var p=view;
@@ -107,16 +117,18 @@ public final class C9Horizon {
         int fog=0x9bbbc4;
         int skyRealm=C9SkyStyle.realmAt(eye.y-q.offset());
         if(skyRealm>=0)fog=C9SkyStyle.of(skyRealm).fog();
-        double mist=.065+.34*ease(d/4608);
-        float opacity=(float)(.98*ease((4608-d)/900));
+        double reach=q.bearer()?(overview?21000:6500):4608;
+        double mist=overview?.045:.065+.34*ease(d/reach);
+        float opacity=(float)(.98*ease((reach-d)/900));
         double logicalY=eye.y-q.offset();
         int realm=skyRealm;int detail=d>2000?0:d>900?1:2;int sectors=detail==0?24:detail==1?36:72,step=detail==0?144:detail==1?96:48;
         // Visible bole fades into the surrounding sky; do not draw far-away layer silhouettes.
         int trunkBottom=overview?-1728:(int)Math.max(-1728,logicalY-d*1.8-800);
         int crownTop=Math.min(14254,NineHeavens.MAX-q.offset()-10);
         int trunkTop=overview?crownTop:(int)Math.min(crownTop,logicalY+d*1.8+800);
-        // Match the actual section culling band, including air halfway to the next realm.
-        if(!overview){
+        // The World Tree is continuous. Clip the worlds, never saw the trunk
+        // off at the sky-band boundary. This proxy loads no foreign sections.
+        if(!overview&&!q.bearer()){
             int centerY=realm<0?0:C9SkyStyle.center(realm);
             if(realm!=0)trunkBottom=Math.max(trunkBottom,centerY-768);
             if(realm!=9)trunkTop=Math.min(trunkTop,centerY+768);
@@ -127,12 +139,17 @@ public final class C9Horizon {
             for(int i=0;i<sectors;i++){
                 double a=i*TAU/sectors,b=(i+1)*TAU/sectors,twist=y*.00047;
                 double v=twist+.00047*(top-y);
-                                double grain=.5+.5*Math.sin(a*9+twist*3+.42*Math.sin(y*.0031+a*3));
-                                double vertical=Math.abs(y-logicalY);
+                double grain=.5+.5*Math.sin(a*9+twist*3+.42*Math.sin(y*.0031+a*3));
+                double vertical=Math.abs(y-logicalY);
                 double haze=overview?mist:Math.min(.94,mist+.72*ease(vertical/(d+1000)));
+                if(q.bearer()&&!overview)haze=Math.max(haze,.91*ease((vertical-630)/(d*.55+440)));
                 int dark=realm==0?0x352321:realm>=8?0x283b35:0x2c231c;
                 int bark=realm==0?0x875b43:realm==1?0x68615b:realm>=8?0x756b53:0x947249;
                 int c=mix(mix(dark,bark,grain*.72+.13*Math.sin(a*27+y*.0023)),fog,haze+.07*Math.sin(a+twist));
+                if(q.bearer()&&(overview||d>990)){
+                    m.quad(bole(center,y,a+twist,s),bole(center,top,a+v,s),bole(center,top,b+v,s),bole(center,y,b+twist,s),c,opacity,0);
+                    continue;
+                }
                 m.quad(edge(center,y,a+twist,s),edge(center,top,a+v,s),edge(center,top,b+v,s),edge(center,y,b+twist,s),c,opacity,0);
                 if(i%(sectors/6)==0&&Math.sin(a*5+y*.0016)>.18){
                     Vec3 low=edge(center,y,a+twist,s),high=edge(center,top,a+v,s);
@@ -155,6 +172,7 @@ public final class C9Horizon {
                 }
             }
         }
+        if(q.bearer())bearer(m,projection,center,realm,overview,detail,fog,mist,opacity,q.offset());
         for(var layer:C9.layout.layers){
             int id=layer.layerId(),y=layer.logicalCenterDepth();
             if((!overview&&id!=realm)||Math.abs(y+q.offset()-eye.y)>d*2+600)continue;
@@ -168,7 +186,7 @@ public final class C9Horizon {
                 case 5->0x239ea7;case 6->0xf0d7b3;case 9->0x387965;default->0x598253;
             },fog,mist);
             double radius=C9.layout.settings.realmRadius();
-            if(d>radius+near*.84){
+            if(d>radius+near*.84&&(!q.bearer()||!overview&&d<1700)){
                 for(int k=0;k<11;k++){
                     double a=k*TAU/11+id*2.9;
                     double f=hash(k,id);
@@ -177,6 +195,7 @@ public final class C9Horizon {
                     mass(m,island,(.33+f*.14)*radius*s,(id==4||id==7?105:50)*s*(1+f*.5),a,earth,land,opacity);
                 }
             }
+            if(q.bearer()&&(overview||d>2250))continue;
             // The two real districts per branch have distant roof silhouettes at their actual coordinates.
             for(int arm=0;arm<count;arm++)for(int site=0;site<2;site++){
                 int sx=C9BranchDistricts.siteX(id,arm,site),sz=C9BranchDistricts.siteZ(id,arm,site);
@@ -222,6 +241,93 @@ public final class C9Horizon {
                 if(id>=8)C9Canopy.draw(m,projection,center,id,-1,arm,detail,q.offset(),fog,mist,opacity);
             }
             if(id==9)upperCrown(m,center,projection,fog,mist,opacity,detail,q.offset());
+        }
+    }
+    // Reuse the physical spline control points, not a second set of painted branches.
+    // All gameplay rendering is clipped to the camera's sky, including the gap.
+    private static void bearer(C9HorizonMesh m,HorizonProjection projection,Vec3 origin,int realm,
+                               boolean overview,int detail,int fog,double haze,float opacity,int offset){
+        double s=projection.scale();
+        int ceiling=NineHeavens.MAX-offset-2;
+        for(var path:RealmBearer.LIMBS){
+            // Keep complete forks together when the stem dips below the
+            // half-gap. Do not expose another realm or its terrain.
+            if(!overview&&path.realm()>=0&&path.realm()!=realm)continue;
+            int lod=overview?0:detail==0?1:2;
+            int brown=path.material()==RealmBearer.ROOT?0x633629:path.material()==RealmBearer.CROWN?0x695337:0x664128;
+            if(!overview){
+                for(int j=0;j<=8;j++){
+                    if(origin.add(path.at(j/8.).scale(s)).horizontalDistance()/s<path.base()+projection.loaded()+260){
+                        lod=3;
+                        break;
+                    }
+                }
+            }
+            // Build the immutable logical rings only once per limb/LOD, rather
+            // than evaluating splines, tangents and trigonometry every frame.
+            var geometry=BearerMeshRings.of(path,lod);
+            Vec3[] last=null;
+            var rings=geometry.rings();
+            int segments=geometry.segments();
+            for(int j=0;j<rings.length;j++){
+                if(geometry.heights()[j]>ceiling||(!overview&&path.realm()<0&&C9SkyStyle.realmAt(geometry.heights()[j])!=realm)){last=null;continue;}
+                Vec3[] ring=new Vec3[segments];
+                for(int k=0;k<segments;k++)ring[k]=origin.add(rings[j][k].scale(s));
+                if(last!=null)for(int k=0;k<segments;k++){
+                    int n=(k+1)%segments;
+                    double grain=geometry.grain()[k];
+                    m.quad(last[k],ring[k],ring[n],last[n],mix(mix(brown,0xb58b58,grain),fog,haze),opacity,0);
+                }
+                last=ring;
+            }
+        }
+        for(var lobe:RealmBearer.LEAVES){
+            var pt=lobe.center();
+            if(pt.y>ceiling||(!overview&&lobe.realm()!=realm))continue;
+            var at=origin.add(pt.scale(s));
+            if(!projection.distant(at.horizontalDistance(),lobe.radius()))continue;
+            int tint=switch(lobe.realm()){case 4->0x4f8477;case 5->0x4b926c;case 8->0xba7284;case 9->0x64934c;default->0x668939;};
+            // The individual physical lobes already form branching crowns; a
+            // more faceted mid-LOD ring preserves their rounded shoulders.
+            int shade=mix(0x1c3929,tint,.25);
+            mass(m,at,lobe.radius()*s,lobe.height()*s,pt.x*.016,mix(shade,fog,haze),mix(tint,fog,haze),opacity,overview?1:Math.max(1,detail));
+        }
+        for(int id=0;id<=9;id++){
+            if(!overview&&realm!=id)continue;
+            var q=RealmBearer.CORES.get(id);
+            var at=origin.add(s*q.x(),s*RealmBearer.level(id),s*q.z());
+            if(!projection.distant(at.horizontalDistance(),q.rx()*(overview?1.06:1.20)))continue;
+            int surface=switch(id){case 0->0x954630;case 1->0x534653;case 2->0x78a24a;
+                case 3->0x9485b0;case 4->0xd5e3ec;case 5->0x368ba1;case 6->0xe5d7ae;
+                case 7->0x987039;case 8->0x57904c;default->0x5e8755;};
+            // Deepest rock is a visual keel only. Playable terrain stays in 384 blocks.
+            Vec3[] prev=null;
+            int steps=overview?28:36;
+            // Irregular stepped cliff bands and asymmetric continental relief.
+            // A proxy, not a solid extra terrain layer; the playable band is unchanged.
+            double[] widths={0,.28,.49,.78,.96,1,.84,.56,.27,0};
+            double[] heights={-615,-486,-324,-196,-108,-12,22,57,94,79};
+            double relief=switch(id){case 4,7->85;case 3,9->66;case 0,1,6->42;case 5->16;default->48;};
+            for(int j=0;j<widths.length;j++){
+                double width=widths[j],y=heights[j];
+                Vec3[] ring=new Vec3[steps];
+                for(int k=0;k<steps;k++){
+                    double a=k*TAU/steps;
+                    double noise=.10*Math.sin(3*a+id)+.06*Math.sin(7*a-id)+.035*Math.cos(11*a);
+                    double f=width*(1+noise);
+                    double ridge=.56*Math.sin(3*a+id+j*.5)+.32*Math.sin(7*a-id-j*.4);
+                    double h=j<=5?y+width*noise*380:y+relief*ridge*width;
+                    double lean=y*.35+Math.sin(id*2.1)*y*.22;
+                    ring[k]=at.add((f*q.rx()*Math.cos(a+j*.022)+lean)*s,h*s,f*q.rz()*Math.sin(a+j*.022)*s);
+                }
+                if(prev!=null)for(int k=0;k<steps;k++){
+                    int n=(k+1)%steps;
+                    double mineral=.5+.5*Math.sin(k*.82+id*1.7);
+                    int base=j<=5?mix(0x30242b,0x80684e,j*.105+.13*mineral):mix(surface,id==4?0xe8f1f7:0x263e28,.1+.16*mineral);
+                    m.quad(prev[k],ring[k],ring[n],prev[n],mix(base,fog,haze),opacity,j<=5?2:1);
+                }
+                prev=ring;
+            }
         }
     }
     // Distant tiers reproduce the shared native crown profile. Draw only from Layer9.
@@ -306,6 +412,10 @@ public final class C9Horizon {
             m.q(low,rings[0][i],rings[0][k],low,base,alpha);
             m.q(rings[layers-1][i],high,high,rings[layers-1][k],top,alpha);
         }
+    }
+    private static Vec3 bole(Vec3 c,int y,double a,double s){
+        double r=BearerBole.radius(y,a)*s;
+        return c.add(r*Math.cos(a),y*s,r*Math.sin(a));
     }
     private static Vec3 edge(Vec3 c,int y,double a,double s){
         double r=TreeScale.radius(y,a)*s;

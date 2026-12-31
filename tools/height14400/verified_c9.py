@@ -50,8 +50,10 @@ def candidate(modules, folder):
     """Compile the C9 sources only. Preserve embedded Art418 resources and the other five JARs."""
     source = modules['everterra_c9']
     preserve_art = c9.digest(source) in {'03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690','25af343c4e7e9f62100dee4c30959f39fd8830299f3ac93707825fd60108bf78'}
-    if c9.digest(source) not in {'4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77','03756049a6b989a0e689325fc09d2adf6edd44a4197f35fc90ba8d80df77c690','25af343c4e7e9f62100dee4c30959f39fd8830299f3ac93707825fd60108bf78'}:
-        raise ValueError('Expected verified P144.19 H, P144.20 G or P144.21 J base')
+    complete_art = c9.digest(source)=='16428494203a736dd4478cac7bc22c783cea74b8df319c956c93aadef17801f9'
+    if not (complete_art or preserve_art or c9.digest(source)=='4e7f93a9fba5c3fb69e05d276b65aa36165f6003dd7cbc697a83974572343d77'):
+        raise ValueError('Expected verified P144.19 H, P144.20 G, P144.21 J or P144.23 B base')
+    preserve_art |= complete_art
     c9.root = folder
     out = folder / 'modules'
     out.mkdir(parents=True, exist_ok=False)
@@ -83,7 +85,7 @@ def candidate(modules, folder):
         if not preserve_art:
             from c9_materials import emit
             emit(after)
-        if c9.revision.startswith('144.') and int(c9.revision.split('.')[1])>=22:
+        if not complete_art and c9.revision.startswith('144.') and int(c9.revision.split('.')[1])>=22:
             import c9_creatures
             c9_creatures.emit(after)
     (folder / 'SHA256.txt').write_text(''.join(c9.digest(p)+'  '+p.name+'\n' for p in sorted(out.glob('*.jar'))))
@@ -154,7 +156,7 @@ def bundle(folder, modules, server, client, districts, land):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['stage', 'server', 'verify', 'candidate', 'survey', 'frontier-server', 'bundle'])
+    parser.add_argument('action', choices=['stage', 'server', 'verify', 'candidate', 'survey', 'frontier-server', 'bearer-server', 'bundle'])
     parser.add_argument('release', type=Path)
     parser.add_argument('target', nargs='?')
     parser.add_argument('--client')
@@ -167,7 +169,10 @@ def main():
         bundle(args.release.resolve(),modules,args.target,args.client,args.land or args.districts,bool(args.land))
     elif args.action == 'stage':
         stage(modules, Path(args.target))
-    elif args.action in ('server', 'candidate', 'survey', 'frontier-server'):
+    elif args.action in ('server', 'candidate', 'survey', 'frontier-server', 'bearer-server'):
+        if args.action=='bearer-server':
+            import os
+            os.environ.update(C9_EXPEDITION_ONLY='true',C9_BEARER_TEST='true',C9_NATIVE_ECO_ONLY='false')
         if not re.fullmatch('[a-z0-9-]+', args.target or ''):
             raise ValueError('Expected fresh run label')
         c9.root = c9.project / 'build' / ('c9-verified-' + args.target)
@@ -181,7 +186,7 @@ def main():
         tests=c9.project/'src/c9frontier/test' if args.action=='frontier-server' else c9.src/'test'
         c9.compile_to(c9.root / 'test', sorted(tests.glob('*.java')))
         if args.action == 'survey':
-            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision in ('144.21','144.22') else [])):
+            for name in ('BranchSurvey', 'FieldSurvey', 'SiteSurvey', 'GeometryTest', *(['C9OuterSurvey','C9SkyStyleAudit'] if c9.revision in ('144.21','144.22','144.23','144.24') else [])):
                 c9.args(c9.root / 'survey.args', ['-cp', f'{c9.root}/test;{c9.base};{c9.deps}',
                         'com.everterra.next.c9.' + name, c9.root / 'geometry.md'])
                 subprocess.run([c9.jdk/'java.exe', '@'+str(c9.root/'survey.args')], check=True)

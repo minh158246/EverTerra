@@ -102,7 +102,9 @@ public final class AlphaClientTest implements FabricClientGameTest {
     server.runCommand("gamemode spectator @a");
     // Finish beside the Midgard trial so the Survival player never has to
     // wait for another long teleport into a cold chunk after the photo tour.
-    for(int id:new int[]{7,9,1,5,8,4,3,6,0,2}){
+    boolean treeProbe=Boolean.getBoolean("c9.bearerTest");
+    int[] tour=treeProbe?new int[]{2}:new int[]{7,9,1,5,8,4,3,6,0,2};
+    for(int id:tour){
         for(int inside=0;inside<2;inside++){
             var interior=inside==1;
             long started=System.nanoTime();
@@ -174,7 +176,7 @@ public final class AlphaClientTest implements FabricClientGameTest {
     }finally{c.runOnClient(mc->mc.options.keyUp.setDown(false));}
     check(c.computeOnClient(mc->mc.player.isAlive()&&Math.abs(mc.player.getZ()-walk.z())>=4&&mc.player.getY()<=walk.y()-3),"actual survival stair descent");
     System.out.println("C9 EXPEDITION CLIENT WALK PASS native movement down stairs");
-    System.out.println("C9 EXPEDITION CLIENT PASS 10 realms");
+    System.out.println(treeProbe?"C9 BEARER MIDGARD PLAY PASS":"C9 EXPEDITION CLIENT PASS 10 realms");
  }
  static void review(ClientGameTestContext c,TestServerContext server,String group){
      check(java.util.List.of("land","branch","legacy-small","legacy-medium","legacy-large","legacy-great").contains(group),"review group");
@@ -354,9 +356,101 @@ public final class AlphaClientTest implements FabricClientGameTest {
      server.computeOnServer(s->{var l=s.overworld();for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)l.setBlockAndUpdate(marker.offset(x,0,z),Blocks.AIR.defaultBlockState());return true;});
      System.out.println("C9 SKY ISOLATION RENDER PASS foreignPixels="+hidden+" sameBandPixels="+visible);
  }
+ // Frame-to-frame intervals in the native renderer, without screenshot readback.
+ // All capture state belongs to the render thread; a new sample starts at each vista.
+ private static final java.util.ArrayList<Long> bearerIntervals=new java.util.ArrayList<>();
+ private static long lastBearerFrame=0;
+ private static boolean captureBearerFrames=false;
+ static void bearerPerfRegister(){
+     net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
+         if(!captureBearerFrames)return;
+         long now=System.nanoTime();
+         if(lastBearerFrame!=0&&bearerIntervals.size()<10000)bearerIntervals.add(now-lastBearerFrame);
+         lastBearerFrame=now;
+     });
+ }
+ static void bearerPerfCapture(ClientGameTestContext c,int view){
+     c.runOnClient(mc->{bearerIntervals.clear();lastBearerFrame=0;captureBearerFrames=true;});
+     c.waitTicks(100);
+     var values=c.computeOnClient(mc->{captureBearerFrames=false;return bearerIntervals.stream().mapToLong(Long::longValue).sorted().toArray();});
+     check(values.length>=5,"insufficient bearer frame samples view="+view);
+     double avg=java.util.Arrays.stream(values).average().orElseThrow()/1e6;
+     double p95=values[Math.min(values.length-1,(int)Math.ceil(values.length*.95)-1)]/1e6;
+     double p99=values[Math.min(values.length-1,(int)Math.ceil(values.length*.99)-1)]/1e6;
+     long over50=java.util.Arrays.stream(values).filter(v->v>50_000_000L).count();
+     long over100=java.util.Arrays.stream(values).filter(v->v>100_000_000L).count();
+     System.out.printf(java.util.Locale.ROOT,"C9 BEARER PERF view=%d frames=%d meanMs=%.2f p95Ms=%.2f p99Ms=%.2f over50=%d over100=%d%n",view,values.length,avg,p95,p99,over50,over100);
+ }
+ static int[] bearerNear(int realm){
+     var v=RealmBearer.LIMBS.get(7*realm).at(.52);
+     int bx=(int)Math.round(v.x),bz=(int)Math.round(v.z),by=(int)Math.round(v.y);
+     return new int[]{bx+15,by+97,bz-12,bx-27,by+78,bz-44};
+ }
+ static void bearer(ClientGameTestContext c,TestServerContext server){
+    server.runCommand("gamemode spectator @a");
+    server.runCommand("gamerule minecraft:send_command_feedback false");
+    var center=server.computeOnServer(s->{
+        var w=C9World.of(s.overworld());
+        check(w.realmBearer,"fresh tree stamp");
+        return new BlockPos(w.tree.x(),w.layout.settings.c9_y_origin_offset(),w.tree.z());
+    });
+    // Spectator-only diagnostic overview. Normal band isolation is restored
+    // before all local photos, including the physical shell test.
+    var trunk=RealmBearer.LIMBS.get(14);
+    var v=trunk.at(.52);
+    int bx=(int)Math.round(v.x),bz=(int)Math.round(v.z);
+    int[][] eyes={{0,6340,15100,0,6230,0},{4550,3420,3110,1080,2900,810},
+        {bx+15,(int)v.y+97,bz-12,bx-27,(int)v.y+78,bz-44},{-960,6310,2600,-1610,5890,1090},
+        {2660,14130,2730,0,14030,0}};
+    boolean perf=Boolean.getBoolean("c9.bearerPerf");
+    if(perf){
+        var extended=java.util.Arrays.copyOf(eyes,eyes.length+2);
+        extended[eyes.length]=bearerNear(5);extended[eyes.length+1]=bearerNear(9);eyes=extended;
+        c.runOnClient(mc->bearerPerfRegister());
+    }
+    for(int i=0;i<eyes.length;i++){
+        var q=eyes[i];boolean overview=i==0;
+        System.setProperty("c9.auditOverview",String.valueOf(overview));
+        double dx=q[3]-q[0],dz=q[5]-q[2];
+        float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz)),pitch=(float)-Math.toDegrees(Math.atan2(q[4]-q[1],Math.hypot(dx,dz)));
+        var eye=center.offset(q[0],q[1],q[2]);
+        long t=System.nanoTime();
+        server.computeOnServer(s->{
+            var l=s.overworld();var p=l.players().getFirst();
+            check(p.teleportTo(l,eye.getX()+.5,eye.getY(),eye.getZ()+.5,Set.of(),yaw,pitch,false),"bearer camera");
+            C9View.send(C9World.of(l),p,0);return true;
+        });
+        c.waitFor(mc->mc.player!=null&&mc.player.distanceToSqr(Vec3.atCenterOf(eye))<4
+            &&com.everterra.next.client.C9Horizon.hasBearer(mc.level),2400);
+        long arrival=System.nanoTime();
+        if(i==2){
+            var sample=server.computeOnServer(s->{
+                var l=s.overworld();int hits=0;
+                BlockPos top=null;
+                for(int k=170;k>=-170;k--){
+                    var p=center.offset(bx,(int)v.y+k,bz);
+                    var b=l.getBlockState(p);
+                    if(b.is(C9.BARK)||b.is(C9.SAPWOOD)){if(top==null)top=p;hits++;}
+                }
+                check(top!=null&&hits>=4&&hits<140,"hollow bough "+hits);
+                System.out.println("C9 BEARER SERVER SHELL PASS hits="+hits+" at="+top);
+                return top;
+            });
+            c.waitFor(mc->mc.level.getBlockState(sample).is(C9.BARK)||mc.level.getBlockState(sample).is(C9.SAPWOOD),1800);
+            System.out.println("C9 BEARER CLIENT BARK PASS "+sample);
+        }
+        c.waitTicks(overview?235:110);
+        if(perf){c.waitTicks(80);bearerPerfCapture(c,i);}
+        shot(c,"bearer-"+i+".png");
+        System.out.printf(java.util.Locale.ROOT,"C9 BEARER FRAME view=%d overview=%s ackMs=%.1f capped40=%d%n",
+            i,overview,(arrival-t)/1e6,c.computeOnClient(mc->mc.getFps()));
+    }
+    System.clearProperty("c9.auditOverview");
+    System.out.println("C9 BEARER CLIENT PASS");
+ }
  @Override public void runTest(ClientGameTestContext c){
   var key=ResourceKey.create(Registries.WORLD_PRESET,Identifier.parse("everterra_next:nine_heavens"));
-  c.runOnClient(mc->{mc.options.renderDistance().set(System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:(Boolean.getBoolean("c9.land")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature")||Boolean.getBoolean("c9.outerSites"))?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(40);if(Boolean.getBoolean("c9.auditLighting")||Boolean.getBoolean("c9.outerSites"))mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST);});
+  c.runOnClient(mc->{mc.options.renderDistance().set(Boolean.getBoolean("c9.bearerPerf")?4:System.getProperty("c9.reviewGroup")!=null?4:Boolean.getBoolean("c9.exteriors")?4:(Boolean.getBoolean("c9.land")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature")||Boolean.getBoolean("c9.outerSites"))?4:Boolean.getBoolean("c9.districts")?3:2);mc.options.simulationDistance().set(5);mc.options.enableVsync().set(false);mc.options.framerateLimit().set(Boolean.getBoolean("c9.bearerPerf")?60:40);if(Boolean.getBoolean("c9.auditLighting")||Boolean.getBoolean("c9.outerSites"))mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST);});
   try(var world=c.worldBuilder().setUseConsistentSettings(false).adjustSettings(s->{s.setName("Nine Heavens P144 isolated");s.setSeed(System.getProperty("c9.testSeed","42"));s.setGameMode(SelectedGameMode.CREATIVE);s.setAllowCommands(true);s.setWorldType(s.getNormalPresetList().stream().filter(e->e.preset().is(key)).findFirst().orElseThrow());}).create()){
    var server=world.getServer();c.waitFor(mc->mc.player!=null&&mc.level!=null,4800);
    check(c.computeOnClient(mc->mc.level.getMinY()==-2032&&mc.level.getMaxY()==14399&&mc.level.getHeight()==16432),"client dimension sync");
@@ -368,10 +462,13 @@ public final class AlphaClientTest implements FabricClientGameTest {
        return true;
    }),"14 custom sound definitions");
    System.out.println("C9 CLIENT PASS all 14 custom sound events loaded");
-   if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature"))server.runCommand("gamerule minecraft:send_command_feedback false");
+   if(Boolean.getBoolean("c9.vista")||Boolean.getBoolean("c9.districts")||Boolean.getBoolean("c9.expeditions")||Boolean.getBoolean("c9.nature")||Boolean.getBoolean("c9.bearerTest"))server.runCommand("gamerule minecraft:send_command_feedback false");
    server.runCommand("time set 6000");server.runCommand("weather clear");server.runCommand("gamerule minecraft:spawn_mobs false");
    server.runCommand("execute as @a at @s run everterra c9 locate yggdrasil");
    if(Boolean.getBoolean("c9.isolationOnly")){skyIsolation(c,world);return;}
+   if(Boolean.getBoolean("c9.bearerTest")){
+       bearer(c,server);skyIsolation(c,world);expeditions(c,server);return;
+   }
    if(Boolean.getBoolean("c9.nature")){nature(c,server);return;}
    if(Boolean.getBoolean("c9.expeditions")){expeditions(c,server);return;}
    if(Boolean.getBoolean("c9.outerSites")){outerSites(c,world);if(Boolean.getBoolean("c9.frontierRoute"))frontierRoute(c,world);skyIsolation(c,world);return;}

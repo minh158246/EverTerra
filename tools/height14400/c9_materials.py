@@ -34,72 +34,9 @@ CARVINGS = (
 )
 
 def png(i,kind,colors,variant=0):
-    from random import Random
-    soil,brick,jewel,shine=[bytes.fromhex(c) for c in colors]
-    rock,vein=[bytes.fromhex(c) for c in ROCK[i]]
-    rng=Random(5387*i+71*variant+29*len(kind))
-    def blend(a,b,f):return tuple(round(x+(y-x)*f) for x,y in zip(a,b))
-    def tint(a,d):return bytes(max(0,min(255,c+d)) for c in a)
-    # Small broken mineral clusters with stepped highlights, no analytic waves or gradients.
-    shifts=[[rng.choice((-8,-4,0,0,0,5,8)) for x in range(16)] for y in range(16)]
-    for k in range(32):
-        x,y=rng.randrange(16),rng.randrange(16)
-        d=rng.choice((-15,-10,-6,6,9,13))
-        for j in range(rng.randint(1,5)):
-            shifts[y][x]=d
-            x=(x+rng.choice((0,1,1)))%16
-            y=(y+rng.choice((-1,0,0,1)))%16
-    marks={}
-    for k in range(2+(i==8)):
-        x,y=rng.randrange(16),rng.randrange(16)
-        for j in range(rng.randint(2,7)):
-            marks[x,y]=j
-            x=(x+rng.choice((0,1,1)))%16
-            y=(y+rng.choice((-1,0,0,1)))%16
-    # Different courses and spacing. Break up long straight mortar seams.
-    courses=((4,4,4,4),(7,5,4),(4,5,3,4),(8,8),(5,6,5),(6,4,6),(8,8),(3,5,4,4),(4,4,4,4),(6,6,4))[i]
-    widths=(8,8,16,8,8,8,16,8,16,8)
-    def pixel(x,y):
-        n=shifts[y][x]
-        if kind in ('earth','earth_side','strata'):
-            hem=3+shifts[7][x//2]//6
-            if kind=='strata' or kind=='earth_side' and y>=hem:
-                if (x,y) in marks:return tint(blend(rock,vein,.60),n)
-                if (x,y-1) in marks:n-=13
-                if kind=='earth_side' and y==hem:n-=18
-                return tint(rock,n)
-            if (x,y) in marks and (i not in (2,5,8) or marks[x,y]<2):
-                return tint(blend(soil,jewel if i in (0,2,8,9) else vein,.52),n)
-            return tint(soil,n)
-        if kind=='masonry':
-            row=0
-            while y>=courses[row]:
-                y-=courses[row];row+=1
-            w=widths[i];a=(x+row*w//2)%w
-            shade=(7,-4,-9,3)[(row+x//w)%4]+n
-            if a==w-1 or y==courses[row]-1:shade-=30 if n<8 else 17
-            elif a==0 or y==0:shade+=13 if n>=-8 else 2
-            if (x,y+row*4) in marks:shade-=9
-            return tint(brick,shade)
-        edge=min(x,y,15-x,15-y)
-        if kind=='frieze':
-            def cut(x,y):return 4<=x<12 and 4<=y<12 and CARVINGS[i][y-4][x-4]=='#'
-            if edge==0:return tint(brick,n-29)
-            if edge==1:return tint(brick,n+(18 if x==1 or y==1 else -8))
-            if edge==2:return tint(brick,n-17)
-            if cut(x,y):return tint(blend(brick,vein,.29),n-45)
-            return tint(brick,n+(16 if cut(x,y-1) else -7))
-        # Bright core surrounded by chips of mineral and an oxidised rim.
-        if edge==0:return tint(rock,n-9)
-        if edge==1:return tint(brick,n+10)
-        if edge==2 or edge==3 and n<0:return tint(blend(rock,jewel,.48),n)
-        if n<=-8:return tint(jewel,n-8)
-        return tint(blend(jewel,shine,.76 if edge>=5 else .34),n)
-    def section(t,b):
-        return struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b))
-    raw=b''.join(b'\x00'+b''.join(pixel(x,y) for x in range(16)) for y in range(16))
-    return (b'\x89PNG\r\n\x1a\n'+section(b'IHDR',struct.pack('>IIBBBBB',16,16,8,2,0,0,0))
-            +section(b'IDAT',zlib.compress(raw,9))+section(b'IEND',b''))
+    # P144.23: original material-specific 16px textures; generated straight into mod JAR.
+    from c9_pixel_materials import material
+    return material(i,kind,variant,CARVINGS)
 
 
 def emit(jar):

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "everterra_c9",
   "name": "EverTerra Nine Heavens - Yggdrasil",
-  "version": "1.0.0-preview.144.22",
+  "version": "1.0.0-preview.144.23",
   "environment": "*",
   "custom": {
     "lithium:options": {
@@ -20,7 +20,9 @@
       "com.everterra.next.c9.C9Client"
     ]
   },
-  "breaks": {"everterra_c9_frontier": "*"},
+  "breaks": {
+    "everterra_c9_frontier": "*"
+  },
   "depends": {
     "everterra_next": "=1.0.0-preview.132.1",
     "everterra_world": "*",

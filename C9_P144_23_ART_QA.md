@@ -1,0 +1,15 @@
+# EverTerra C9 P144.23 — Minecraft-native texture patch
+
+Minecraft Java 26.3 / Fabric / Java 25. Base P144.22 F8. Exact final B JAR SHA256:
+16428494203a736dd4478cac7bc22c783cea74b8df319c956c93aadef17801f9.
+
+## Changes
+- 84 original texture PNGs: 80 realm material textures (16px), including three earth variants per realm, side textures, strata, masonry, carved panels and skystone. The 3D lanterns reuse those material textures, plus four 32px tree bark textures (root, normal trunk, sapwood, crown; formerly 128px). No texture from Minecraft copied; native textures were visually studied as a reference for stepped grain, palette ramps, mortar and rough bark.
+- The ten realm palettes now use distinct clusters and mineral inclusions, crisp chiseled carvings, irregular crystal facets rather than repeated bright squares. B calms the ten masonry tiles: coherent block courses, small chips and readable joints instead of high-contrast maze-like grain observed on a long Midgard path in A.
+- Exactly 85 changed JAR entries (84 PNGs plus Fabric version metadata). Remaining 659 JAR entries identical, including all 140 class files, blockstates, models, sounds, collision data, loot, templates. Five other modules byte-identical. C9 archive 2,007,760 -> 1,897,876 bytes; no FPS claim. Source patch builder reproduced the exact SHA; ordinary generated material emit is preserved. No external resource pack.
+- Existing worlds should show the new textures automatically; no new world is required for this art-only patch. Back up saves as usual.
+
+## Actual native QA
+- Iteration A: seed 42, isolated vanilla OpenGL Minecraft client, 10/10 actual realm entrances/material views and 10 site views, native block predicates, four native Midgard trading villagers, C9 LAND PASS, clean client exit 0. Visually compared screenshot Taixu with earlier same-site native capture, checked Midgard, Kunlun, Penglai, Olympus and Crown. Taixu stone showed more pixel character; dense A paving looked overly patterned.
+- Final exact B: A/B differ only in ten masonry PNGs. Separate isolated native vanilla OpenGL gallery, seed 42, same exact B JAR checked via SHA: 10 x 6 real realm block states, four real bark blocks and two vanilla log controls, all client predicates pass, 11 gallery screenshots and a repeated-paving screenshot, C9 ART NATIVE PASS, clean client exit 0. Native Midgard pavement in B is visibly calmer with regular joints and modest chips. The default spawn was a jungle; leaves partially occlude samples in the native gallery, so not every block face is visible in every screenshot. All 84 final PNGs also inspected on an offline pixel-nearest atlas, and the 74 A/B-identical textures retain the actual A site visual evidence. B was not rerun through the full ten-site Land route; no false claim of that. No Sodium or shader compatibility retest, no new gameplay changes, no FPS measurements.
+- Original F8 source/release preserved for rollback. Patch only: download C9 here, keep other five JARs from the P144.22 set, plus Fabric API. Never keep both C9 JARs.

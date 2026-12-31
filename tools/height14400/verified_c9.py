@@ -83,7 +83,7 @@ def candidate(modules, folder):
         if not preserve_art:
             from c9_materials import emit
             emit(after)
-        if c9.revision=='144.22':
+        if c9.revision.startswith('144.') and int(c9.revision.split('.')[1])>=22:
             import c9_creatures
             c9_creatures.emit(after)
     (folder / 'SHA256.txt').write_text(''.join(c9.digest(p)+'  '+p.name+'\n' for p in sorted(out.glob('*.jar'))))

@@ -32,7 +32,7 @@ def jar(file,folder,resources=None):
                 if p.is_file():z.write(p,p.relative_to(resources).as_posix())
             from c9_materials import emit
             emit(z)
-            if revision=='144.22':
+            if revision.startswith('144.') and int(revision.split('.')[1])>=22:
                 import c9_creatures
                 c9_creatures.emit(z)
         else:z.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='everterra_c9_test',version='1',environment='server',entrypoints={'server':['com.everterra.next.c9.C9Audit']})))

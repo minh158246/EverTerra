@@ -1,5 +1,7 @@
 package com.everterra.next.c9.mixin;
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ChunkHolder;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
@@ -20,6 +22,42 @@ import java.util.concurrent.atomic.AtomicInteger;
 abstract class C9SaveBackpressureMixin {
     @Shadow @Final private AtomicInteger activeChunkWrites;
     @Shadow @Final private ServerLevel level;
+    @Shadow @Final private LongSet chunksToEagerlySave;
+    @Unique private boolean c9SoftSave;
+    @Unique private long c9SoftDeadline;
+    @Unique private int c9SoftDeferred;
+    @Unique private int c9SoftStarted;
+    @Unique private static final int C9_WRITE_CAP=16;
+    @Unique private boolean c9$enabled(){return level.getHeight()>4096 && level.getServer().isRunning() && !Boolean.getBoolean("everterra.c9.disableSaveThrottle");}
+    // Vanilla periodic saveAllChunks(false) loops every visible holder with no
+    // time/queue budget. Defer BEFORE save() marks the chunk saved or refreshes
+    // holder accessibility. Native eager/unload/flush paths then own the write.
+    @Inject(method="saveAllChunks(Z)V",at=@At("HEAD"))
+    private void c9$softBegin(boolean flush,CallbackInfo ci){
+        c9SoftSave=!flush&&c9$enabled();
+        c9SoftDeadline=System.nanoTime()+8_000_000L;
+        c9SoftDeferred=0;c9SoftStarted=0;
+    }
+    @Inject(method="saveAllChunks(Z)V",at=@At("RETURN"))
+    private void c9$softEnd(boolean flush,CallbackInfo ci){
+        if(c9SoftSave&&c9SoftDeferred!=0)System.out.printf("C9 SAVE SOFT deferred=%d started=%d active=%d%n",c9SoftDeferred,c9SoftStarted,activeChunkWrites.get());
+        c9SoftSave=false;
+    }
+    @Inject(method="saveChunkIfNeeded",at=@At("HEAD"),cancellable=true)
+    private void c9$deferAutosave(ChunkHolder holder,long now,CallbackInfoReturnable<Boolean> ci){
+        if(!c9SoftSave)return;
+        if(activeChunkWrites.get()<C9_WRITE_CAP && c9SoftStarted<4 && (c9SoftStarted==0 || System.nanoTime()<c9SoftDeadline))return;
+        var chunk=holder.getLatestChunk();
+        if(chunk!=null&&chunk.isUnsaved()){
+            chunksToEagerlySave.add(chunk.getPos().pack());
+            ++c9SoftDeferred;
+        }
+        ci.setReturnValue(false);
+    }
+    @Inject(method="saveChunkIfNeeded",at=@At("RETURN"))
+    private void c9$softCount(ChunkHolder holder,long now,CallbackInfoReturnable<Boolean> ci){
+        if(c9SoftSave&&ci.getReturnValueZ())++c9SoftStarted;
+    }
     @Unique private int c9Batches;
     @Unique private long c9WaitNanos;
     @Unique private int c9HighWater;
@@ -27,7 +65,7 @@ abstract class C9SaveBackpressureMixin {
     @Unique private int c9Pauses;
     @Inject(method="tick(Ljava/util/function/BooleanSupplier;)V",at=@At("HEAD"))
     private void c9$begin(java.util.function.BooleanSupplier time,CallbackInfo ci){
-        c9Tick=level.getHeight()>4096 && level.getServer().isRunning() && !Boolean.getBoolean("everterra.c9.disableSaveThrottle");
+        c9Tick=c9$enabled();
     }
     @Inject(method="tick(Ljava/util/function/BooleanSupplier;)V",at=@At("RETURN"))
     private void c9$end(java.util.function.BooleanSupplier time,CallbackInfo ci){c9Tick=false;}

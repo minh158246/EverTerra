@@ -20,9 +20,10 @@ public final class CelestialSeal {
         if(authorized==-1)return y>g.layer(0).upperBoundaryY() && y<g.layer(1).lowerBoundaryY();
         return authorized>=0&&authorized<=9&&g.layer(authorized).contains(y);
     }
-    public static boolean transitionBlocked(Player p,ServerLevel level,double y){
+    public static boolean transitionBlocked(Player p,ServerLevel level,double y){return transitionBlocked(p,level,p.getX(),y,p.getZ());}
+    public static boolean transitionBlocked(Player p,ServerLevel level,double x,double y,double z){
         C9World w=C9World.of(level);
         if(w==null||p.isCreative()||p.isSpectator())return false;
-        return !allowed(w.layout,w.state.last(p.getUUID()),(int)Math.floor(y));
+        return !C9ChaosTravel.allowed(w,p.getUUID(),x,y,z)&&!allowed(w.layout,w.state.last(p.getUUID()),(int)Math.floor(y));
     }
 }

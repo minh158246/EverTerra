@@ -22,7 +22,8 @@ public final class C9Sites {
     private final Site[][] cells;
     private final int side,shift;
     public List<Site> all(){return all;}
-    public C9Sites(long seed,int radius){
+    public C9Sites(long seed,int radius){this(seed,radius,false);}
+    public C9Sites(long seed,int radius,boolean mythic){
         shift=radius/32+3;side=2*shift+1;
         List<Site> found=new ArrayList<>();
         for(int id=0;id<=9;id++){
@@ -41,6 +42,7 @@ public final class C9Sites {
                     if(d<Math.min(225,radius*.5)+1.45*r||d>radius*.845-1.45*r)continue;
                     if(Math.abs(z)<r+12&&x>0&&x<=TreeScale.COURT+r+16)continue;
                     if((id==1||id==5||id==6)&&Math.abs(x-TreeScale.COURT)<64+r&&Math.abs(z)<58+r)continue;
+                    if(mythic&&C9MythicLayout.centralReserved(id,x,z,r+16))continue;
                     if(id==0&&d>395-r&&d<594+r)continue;
                     // Leave arm roads, fork roots and their districts intact.
                     double a=Math.atan2(z,x),step=Math.TAU/C9BranchDistricts.arms(id);

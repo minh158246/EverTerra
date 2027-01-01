@@ -21,8 +21,8 @@ public final class C9Travel {
     record Request(int id,long deadline,Viewpoint vista){}
     private static final Map<UUID,Request> pending=new HashMap<>();
     static final Map<UUID,Long> returns=new HashMap<>();
-    static void disconnect(UUID id){pending.remove(id);returns.remove(id);rides.remove(id);choices.remove(id);next.remove(id);moving.remove(id);}
-    static void clear(){pending.clear();returns.clear();rides.clear();choices.clear();next.clear();moving.clear();}
+    static void disconnect(UUID id){C9ChaosTravel.disconnect(id);pending.remove(id);returns.remove(id);rides.remove(id);choices.remove(id);next.remove(id);moving.remove(id);}
+    static void clear(){C9ChaosTravel.clear();pending.clear();returns.clear();rides.clear();choices.clear();next.clear();moving.clear();}
     public static boolean relocating(ServerPlayer p){return moving.contains(p.getUUID());}
     private static void say(ServerPlayer p,String s){p.sendOverlayMessage(Component.literal(s));}
     static String name(C9World w,int id){return id<0?"World Tree Heart":w.layout.layer(id).displayName();}
@@ -50,7 +50,7 @@ public final class C9Travel {
         var u=p.getUUID();moving.add(u);
         try{
             if(!p.teleportTo(l,target.getX()+.5,target.getY(),target.getZ()+.5,Set.of(),p.getYRot(),0,false))return false;
-            w.state.put("last:"+u,id);p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);p.extinguishFire();
+            w.state.put("last:"+u,id);C9ChaosTravel.reset(w,u);p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);p.extinguishFire();
             l.playSound(null,target,C9Sounds.cue("ascension_arrive"),SoundSource.PLAYERS,1.05f,.86f+Math.max(0,id)*.012f);
             l.sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,1,.6,1,.05);
             say(p,name(w,id));return true;
@@ -76,6 +76,11 @@ public final class C9Travel {
     public static void interact(ServerPlayer p,BlockPos pos,boolean shrine){
         var l=p.level();var w=C9World.of(l);if(w==null||!p.isAlive()||!ready(p,l.getGameTime()))return;
         UUID u=p.getUUID();int id=w.layout.realm(pos.getY());
+        if(C9ChaosTravel.allowed(w,u,p.getX(),p.getY(),p.getZ())){
+            var site=w.mythic.named("chaos");
+            if(site!=null&&pos.equals(w.mythic.worldPos(site).offset(0,0,72))&&!p.isShiftKeyDown())C9ChaosTravel.leave(p);
+            return;
+        }
         if(shrine){
             if(id<0||(w.state.unlocked(u)&(1<<id))==0)return;
             String k="sigil:"+u+":"+id;
@@ -96,14 +101,15 @@ public final class C9Travel {
         if(p.isShiftKeyDown()){
             int n=choices.getOrDefault(u,id);
             for(int i=0;i<11;i++){
-                n=n==9?-1:n+1;
+                n=n==10?-1:n==9?(id==9&&w.mythic.named("chaos")!=null?10:-1):n+1;
+                if(n==10)break;
                 if(n!=id&&(n<0||(w.state.unlocked(u)&(1<<n))!=0))break;
             }
-            choices.put(u,n);say(p,"Next · "+name(w,n)+" · Use to travel");return;
+            choices.put(u,n);if(n==10){say(p,"Next: Primordial Void - right click to travel");return;}say(p,"Next · "+name(w,n)+" · Use to travel");return;
         }
         int to=choices.getOrDefault(u,id<0?2:-1);
         if(to==id)to=id<0?2:-1;
-        choices.remove(u);begin(p,to);
+        choices.remove(u);if(to==10){C9ChaosTravel.enter(p);return;}begin(p,to);
     }
     private static void award(ServerPlayer p,C9World w){
         UUID id=p.getUUID();int n=w.state.fragments(id);
@@ -142,6 +148,7 @@ public final class C9Travel {
             UUID u=p.getUUID();var ride=rides.get(u);int y=p.getBlockY();
             if(!p.isAlive()||p.isRemoved()){disconnect(u);continue;}
             if((t+p.getId())%40==0)C9View.send(w,p,0);
+            if(C9ChaosTravel.tick(w,p,t))continue;
             var request=pending.get(u);
             if(request!=null&&request.vista()!=null){
                 var dest=request.vista().pos();

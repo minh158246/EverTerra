@@ -21,6 +21,7 @@ abstract class C9FogMixin {
         if(camera.entity() instanceof LivingEntity e&&(e.hasEffect(MobEffects.BLINDNESS)||e.hasEffect(MobEffects.DARKNESS)))return;
         FogData f=ci.getReturnValue();
         if(f==null||f.color==null)return;
+        if(C9Horizon.chaosAt(level,camera.position())){f.color.set(.022f,.012f,.052f,f.color.w);f.environmentalEnd=Math.min(f.environmentalEnd,300);f.environmentalStart=Math.min(f.environmentalStart,220);return;}
         // Vanilla blends loaded terrain to sky in the final few blocks of its
         // render radius. The landmark is already drawn behind those blocks, so
         // that opaque fog creates a bright seam. Off the playable band only,

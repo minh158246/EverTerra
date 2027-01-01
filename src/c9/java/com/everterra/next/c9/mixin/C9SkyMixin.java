@@ -30,6 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Different celestial silhouettes within the native sky pass, not a second sky renderer. */
 @Mixin(SkyRenderer.class)
 abstract class C9SkyMixin {
+    @Unique private boolean c9$primordial;
     @Shadow private void renderSun(RenderPass pass,float alpha,PoseStack pose){throw new AssertionError();}
     @Shadow private void renderMoon(RenderPass pass,MoonPhase phase,float alpha,PoseStack pose){throw new AssertionError();}
     @Shadow private void renderStars(RenderPass pass,float alpha,PoseStack pose){throw new AssertionError();}
@@ -73,6 +74,8 @@ abstract class C9SkyMixin {
     @Inject(method="extractRenderState",at=@At("RETURN"))
     private void c9$realmSky(ClientLevel level,float partial,Camera camera,SkyRenderState state,CallbackInfo ci){
         c9$realm=-1;
+        c9$primordial=C9Horizon.chaosAt(level,camera.position());
+        if(c9$primordial){state.skyColor=new Vector3f(.014f,.008f,.035f);state.starBrightness=1;state.rainBrightness=1;state.starAngle=(level.getGameTime()%240000+partial)/240000f*6.283185f;state.sunriseAndSunsetColor=new Vector4f(0,0,0,0);return;}
         int id=C9Horizon.realmFor(level,camera.position());
         if(id<0||state.skyColor==null){c9$lastSky=-1;c9$lastCelestial=-1;return;}
         var local=C9Horizon.cycle(level,id);
@@ -106,6 +109,7 @@ abstract class C9SkyMixin {
     @Inject(method="renderSunMoonAndStars",at=@At("HEAD"),cancellable=true)
     private void c9$celestials(RenderPass pass,PoseStack pose,float sunAngle,float moonAngle,float starAngle,
                                MoonPhase phase,float brightness,float stars,CallbackInfo ci){
+        if(c9$primordial){pose.pushPose();try{pose.rotateDegrees(Axis.YP,starAngle*57.29578f);pose.rotateDegrees(Axis.XP,26);renderStars(pass,.96f,pose);}finally{pose.popPose();}ci.cancel();return;}
         if(c9$realm<0)return;
         var style=C9SkyStyle.of(c9$realm);
         c9$tintCelestial=true;
@@ -195,3 +199,4 @@ abstract class C9SkyMixin {
             original.z*(tint&255)/255f,original.w);
     }
 }
+

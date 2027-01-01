@@ -85,9 +85,10 @@ public final class C9 implements ModInitializer {
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer,newPlayer,alive)->{
             C9Travel.disconnect(oldPlayer.getUUID());
             var w=C9World.of(newPlayer.level());
-            if(w!=null&&w.layout.realm(newPlayer.getBlockY())<0)w.state.put("last:"+newPlayer.getUUID(),-1);
+            if(w!=null){C9ChaosTravel.reset(w,newPlayer.getUUID());if(w.layout.realm(newPlayer.getBlockY())<0)w.state.put("last:"+newPlayer.getUUID(),-1);}
         });
         C9Travel.commands();
+        C9ChaosTravel.register();
         ServerLoginConnectionEvents.QUERY_START.register((handler,server,sender,sync)->{
             var buf=new FriendlyByteBuf(Unpooled.buffer());buf.writeInt(PROTOCOL);sender.sendPacket(HELLO,buf);
         });

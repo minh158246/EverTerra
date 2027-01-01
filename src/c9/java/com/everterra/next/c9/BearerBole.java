@@ -76,7 +76,7 @@ public final class BearerBole {
                 if((y+offset<=337&&y+offset+63>=-142)||abs(y)<320)continue;
                 if(abs(y-floor)<=266){
                     if(d>=w.layout.settings.realmRadius()*.84||w.sites.at(id,x,z)!=null||w.fields.at(id,x,z)!=null||
-                        (abs(x-TreeScale.COURT)<78&&abs(z)<72)||TreeScale.branch(id,x,z,d)<65||
+                        (abs(x-TreeScale.COURT)<78&&abs(z)<72)||w.mythic.reserved(id,x,z)||TreeScale.branch(id,x,z,d)<65||
                         C9ExpeditionSupport.protectedTop(w,id,x,z)!=Integer.MIN_VALUE)continue;
                 }
                 var bark=y<0?C9.ROOT_BARK:y>=11776?C9.CROWN_BARK:C9.BARK;

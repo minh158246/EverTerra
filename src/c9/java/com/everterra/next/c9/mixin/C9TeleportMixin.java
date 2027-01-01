@@ -13,6 +13,6 @@ abstract class C9TeleportMixin {
     private void c9$teleport(ServerLevel l,double x,double y,double z,Set<Relative> flags,float yaw,float pitch,
                              boolean camera,CallbackInfoReturnable<Boolean> cb){
         ServerPlayer p=(ServerPlayer)(Object)this;
-        if(!C9Travel.relocating(p)&&CelestialSeal.transitionBlocked(p,l,y))cb.setReturnValue(false);
+        if(!C9Travel.relocating(p)&&CelestialSeal.transitionBlocked(p,l,x,y,z))cb.setReturnValue(false);
     }
 }

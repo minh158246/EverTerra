@@ -39,6 +39,7 @@ public final class C9Terrain {
     static double noise(long seed,double x,double z,double size){return C9Land.noise(seed,x,z,size);}
     public static String courtKind(int id){return switch(id){case 1->"hades";case 5->"poseidon";case 6->"zeus";default->null;};}
     public static OlympianMiniBossSites.Site arena(C9World w,int id){
+        if(id==5&&w.mythic.enabled)return w.mythic.poseidon();
         String kind=courtKind(id);
         if(kind==null)return null;
         var floor=w.node(id).offset(TreeScale.COURT,0,0);
@@ -50,14 +51,15 @@ public final class C9Terrain {
         int x0=p.getMinBlockX()-w.tree.x(),z0=p.getMinBlockZ()-w.tree.z();
         long r=TreeScale.CROWN+24L;
         long d2=(long)x0*x0+(long)z0*z0;
+        var mythic=w.mythic.nearby(x0,z0);
         if(d2>r*r){
             C9Discovery.grow(w,c);
-            if(!w.realmBearer||d2>5500L*5500)return;
+            if((!w.realmBearer||d2>5500L*5500)&&mythic.isEmpty())return;
         }
         long start=System.nanoTime();
         var writer=new Writer(c,x0,z0);
-        if(w.realmBearer)C9BearerBlocks.grow(w,writer,x0,z0);
-        if(d2>r*r&&writer.count==0)return;
+        if(w.realmBearer&&d2<=5500L*5500)C9BearerBlocks.grow(w,writer,x0,z0);
+        if(d2>r*r&&writer.count==0&&mythic.isEmpty())return;
         if((long)x0*x0+(long)z0*z0<=Math.pow(w.layout.settings.realmRadius()+24,2))for(var layer:w.layout.layers){
             int id=layer.layerId();
             Holder<Biome> biome=palettes[id].biome;
@@ -81,6 +83,19 @@ public final class C9Terrain {
             }
         }
         writer.finishCover(w);
+        if(!mythic.isEmpty()){
+            for(int x=x0;x<x0+16;x++)for(int z=z0;z<z0+16;z++)w.mythic.draw(writer,mythic,x,z);
+            if(d2>Math.pow(w.layout.settings.realmRadius()+24,2)){
+                var done=new HashSet<Integer>();
+                for(var s:mythic)if(s.family()!=3&&done.add(s.realm())){
+                    var layer=w.layout.layer(s.realm());var biome=palettes[s.realm()].biome;
+                    int first=c.getSectionIndex(layer.lowerBoundaryY());var sample=c.getSection(first);
+                    sample.fillBiomesFromNoise((qx,qy,qz)->biome,p.x()*4,layer.lowerBoundaryY()>>2,p.z()*4);
+                    for(int i=first+1;i<=c.getSectionIndex(layer.upperBoundaryY());i++)
+                        ((com.everterra.next.c9.mixin.C9BiomeSection)(Object)c.getSection(i)).c9$setBiomes(sample.getBiomes().copy());
+                }
+            }
+        }
         if(writer.count>0){
             // Prime once after direct palette writes, before light initialization.
             prime(c);
@@ -190,7 +205,7 @@ public final class C9Terrain {
         // Physical Celestial Seal across the finite realm footprint. No infinite world-sized plane.
         // The central bore is deliberately open; the protected lining marks the only passage.
         if(d>=7)out.set(x,w.layout.layer(id).lowerBoundaryY(),z,C9.SEAL);
-        if(courtKind(id)!=null&&Math.abs(x-TreeScale.COURT)<=51&&Math.abs(z)<=45){
+        if(courtKind(id)!=null&&!(id==5&&w.mythic.enabled)&&Math.abs(x-TreeScale.COURT)<=51&&Math.abs(z)<=45){
             for(int dy=0;dy<=52;dy++){
                 var b=com.everterra.next.worldgen.C9Courts.at(id,x-TreeScale.COURT,dy,z);
                 if(b!=null)out.set(x,y+dy,z,b);

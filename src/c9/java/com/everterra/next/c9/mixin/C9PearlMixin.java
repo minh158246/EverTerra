@@ -13,7 +13,7 @@ abstract class C9PearlMixin {
     private void c9$pearl(HitResult hit,CallbackInfo cb){
         var pearl=(ThrownEnderpearl)(Object)this;
         if(pearl.level() instanceof ServerLevel l&&pearl.getOwner() instanceof ServerPlayer p&&
-           CelestialSeal.transitionBlocked(p,l,hit.getLocation().y)){
+           CelestialSeal.transitionBlocked(p,l,hit.getLocation().x,hit.getLocation().y,hit.getLocation().z)){
             pearl.discard(); cb.cancel();
         }
     }

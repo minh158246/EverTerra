@@ -112,7 +112,7 @@ public final class Frontier {
         int gx=Math.floorDiv(x,C9FrontierSites.GRID),gz=Math.floorDiv(z,C9FrontierSites.GRID);
         return plans.computeIfAbsent(new SiteKey(id,gx,gz),k->{
             var candidate=C9FrontierSites.plan(world.seed,world.layout.settings.realmRadius(),id,gx,gz);
-            return Optional.ofNullable(C9ExpeditionSupport.conflicts(world,candidate)?null:candidate);
+            return Optional.ofNullable(C9ExpeditionSupport.conflicts(world,candidate)||world.mythic.conflicts(candidate)?null:candidate);
         }).orElse(null);
     }
     public static C9FrontierSites.Site findSite(C9World w,int id,int x,int z){
@@ -179,7 +179,7 @@ public final class Frontier {
         if(host==null||host==AIR)host=C9Materials.STRATA[id];
         for(int i=0;i<16;i++)for(int j=0;j<16;j++){
             int x=x0+i,z=z0+j;
-            if(Math.hypot(x,z)<=radius*(.92+.07*C9Land.noise(seed,x,z,120)))continue;
+            if(Math.hypot(x,z)<=radius*(.92+.07*C9Land.noise(seed,x,z,120))||world.mythic.reserved(id,x,z))continue;
             var site=siteAt(id,x,z);
             int natural=naturalHeight(world,id,x,z,site);
             int h=C9FrontierSites.terrace(site,x,z,natural);

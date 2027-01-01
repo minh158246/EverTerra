@@ -6,7 +6,7 @@
     "C9GenerationMixin",
     "C9LightIndexMixin", "C9LightStorageMixin", "C9LightPublishMixin",
     "C9BiomeSection", "C9BiomeFillMixin", "C9PaletteMixin", "C9HeightAccess",
-    "C9CourtsMixin",
+    "C9SurfaceRelocation", "C9SurfaceDiscovery", "C9PenglaiLocate", "C9OlympusLocate", "C9DiscoveryLocate", "C9FrontierLocate", "C9CourtsMixin", "C9TempleAccess", "C9StatueParts", "C9MonumentAccess", "C9ChronosRiteMixin", "C9ChaosRiteMixin", "C9BossAltarMixin",
     "C9ProtectionMixin",
     "C9TeleportMixin",
     "C9PearlMixin", "C9FastSaveMixin", "C9SaveBackpressureMixin",
@@ -19,3 +19,4 @@
     "defaultRequire": 1
   }
 }
+

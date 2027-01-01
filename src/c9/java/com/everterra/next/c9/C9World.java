@@ -16,6 +16,7 @@ public final class C9World {
     public final long seed;
     public final boolean realmBearer;
     public final boolean livingStreets;
+    public final C9MythicLayout mythic;
     public final C9Terrain terrain;
     public final C9Sites sites;
     public final C9FieldSites fields;
@@ -39,6 +40,7 @@ public final class C9World {
             state.put(C9ExpeditionSupport.FORMAT,1);
             state.put("realmBearerV1",1);
             state.put("livingStreetsV1",1);
+            state.put(C9MythicLayout.FORMAT,1);
         }else{
             if(version!=1||state.get("offset",Integer.MIN_VALUE)!=g.settings.c9_y_origin_offset()||
                state.get("radius",0)!=g.settings.realmRadius())throw new IllegalStateException("C9 save geometry mismatch");
@@ -47,9 +49,11 @@ public final class C9World {
         }
         realmBearer=state.get("realmBearerV1",0)==1;
         livingStreets=state.get("livingStreetsV1",0)==1;
-        sites=new C9Sites(seed,g.settings.realmRadius());
-        fields=new C9FieldSites(seed,g.settings.realmRadius(),sites);
+        boolean layoutV1=state.get(C9MythicLayout.FORMAT,0)==1;
+        sites=new C9Sites(seed,g.settings.realmRadius(),layoutV1);
+        fields=new C9FieldSites(seed,g.settings.realmRadius(),sites,layoutV1);
         expeditions=C9ExpeditionSupport.build(this);
+        mythic=new C9MythicLayout(this);
         terrain=new C9Terrain(this,level);
     }
     private static double height(ServerLevel l,int x,int z){

@@ -34,6 +34,7 @@ public final class C9Horizon {
             var mc=Minecraft.getInstance();var packet=view;
             if(packet==null||active==null||active!=mc.level||!active.dimension().equals(Level.OVERWORLD))return;
             var camera=ctx.levelState().cameraRenderState;Vec3 cam=camera.pos;
+            if(chaosAt(active,cam))return;
             double age=active.getGameTime()+camera.cameraEntityPartialTicks-start;
             double x=packet.x()+.5-cam.x,z=packet.z()+.5-cam.z,d=Math.hypot(x,z);
             boolean overview=Boolean.getBoolean("c9.auditOverview")&&mc.player!=null&&mc.player.isSpectator();
@@ -84,6 +85,11 @@ public final class C9Horizon {
         });
     }
     public static int skyTint(int id){return id>=0&&id<=9?C9SkyStyle.of(id).sky():0xa9bde1;}
+    public static boolean chaosAt(ClientLevel l,Vec3 cam){
+        var p=view;if(active!=l||p==null||!p.mythic())return false;
+        int floor=C9MythicLayout.chaosFloor(p.offset());
+        return floor!=Integer.MIN_VALUE&&cam.y>=floor-26&&Math.hypot(cam.x-p.x()-C9MythicLayout.CHAOS_X,cam.z-p.z()-C9MythicLayout.CHAOS_Z)<168;
+    }
     public static int realmFor(ClientLevel level,Vec3 camera){
         var p=view;
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return -1;
@@ -116,6 +122,7 @@ public final class C9Horizon {
         var p=view;
         if(p==null||active!=level||!level.dimension().equals(Level.OVERWORLD))return true;
         if(Boolean.getBoolean("c9.auditOverview")&&Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.isSpectator())return true;
+        if(chaosAt(level,camera)){int floor=C9MythicLayout.chaosFloor(p.offset());return sectionY+16>=floor-32&&sectionY<=floor+120;}
         return C9SkyStyle.sectionVisible(camera.y-p.offset(),sectionY+8-p.offset());
     }
     private static void horizon(C9HorizonMesh m,Vec3 eye,C9View q,double x,double z,double d,double near,boolean overview){

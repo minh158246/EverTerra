@@ -176,6 +176,7 @@ public final class C9BranchDistricts {
             if(d>len+24)continue;
             if(Math.abs(x-48)<=11&&Math.abs(z)<=11)continue;
             if(C9Terrain.courtKind(id)!=null&&Math.abs(x-TreeScale.COURT)<=56&&Math.abs(z)<=50)continue;
+            if(w.mythic.enabled&&w.mythic.reserved(id,x,z))continue;
             double step=Math.TAU/arms(id),curve=roadBend(id,d);
             int arm=Math.floorMod((int)Math.round((theta-curve)/step),arms(id));
             double a=arm*step+curve;
@@ -201,6 +202,7 @@ public final class C9BranchDistricts {
                 double b=arm*step+TreeScale.bend(id,r);
                 int sx=siteX(id,arm,site),sz=siteZ(id,arm,site);
                 if(C9Terrain.courtKind(id)!=null&&Math.hypot(sx-TreeScale.COURT,sz)<88)continue;
+                if(w.mythic.enabled&&C9MythicLayout.centralReserved(id,sx,sz,40))continue;
                 double dx=x-sx,dz=z-sz;
                 int along=(int)Math.round(Math.cos(b)*dx+Math.sin(b)*dz);
                 int side=(int)Math.round(-Math.sin(b)*dx+Math.cos(b)*dz);

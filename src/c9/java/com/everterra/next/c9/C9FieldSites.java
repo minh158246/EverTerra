@@ -15,7 +15,8 @@ public final class C9FieldSites {
         var s=cells[key(id,x>>4,z>>4)];
         return s!=null&&Math.max(Math.abs(x-s.x()),Math.abs(z-s.z()))<=s.apron()?s:null;
     }
-    public C9FieldSites(long seed,int radius,C9Sites old){
+    public C9FieldSites(long seed,int radius,C9Sites old){this(seed,radius,old,false);}
+    public C9FieldSites(long seed,int radius,C9Sites old,boolean mythic){
         shift=radius/16+2;side=2*shift+1;
         cells=new C9Sites.Site[10*side*side];
         for(int id=0;id<10;id++){
@@ -37,6 +38,7 @@ public final class C9FieldSites {
                     double d=Math.hypot(x,z);
                     if(d<inner||d>outer||id==0&&d>370&&d<615)continue;
                     if(x>0&&x<325&&Math.abs(z)<78)continue;
+                    if(mythic&&C9MythicLayout.centralReserved(id,x,z,r+16))continue;
                     double a=Math.IEEEremainder(Math.atan2(z,x)-TreeScale.bend(id,d),Math.TAU/C9BranchDistricts.arms(id));
                     if(Math.abs(Math.sin(a))*d<52||TreeScale.branch(id,x,z,d)<36)continue;
                     double score=list.isEmpty()?d:2*outer;

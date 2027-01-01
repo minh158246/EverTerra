@@ -1,3 +1,7 @@
+# Current C9 checkpoint — P144.25 Mythic Realms dev1
+
+Public release verified: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1. Eight matching JARs in FULL-INSTALL; the C9 JAR SHA-256 is 220b209ad8c3fee682917df140fe244671b848d7962c459edea66e00a47de228. Public ZIP SHA-256 caeb82b23ec0f7f7aabacb6001f91f28bdf83cb3b0e53547792bdc3d071397f9. Native 25/25 loot, 5 real boss awakenings/victories/trophies and original rituals, Survival Crown–Chaos–Crown verified. Níðhöggr alpha3 unchanged. Use fresh worlds; old saves retain legacy placement. [Guide](C9_MYTHIC_REALMS_VI.md), [QA](C9_MYTHIC_REALMS_QA.md). Build/test scripts under tools/height14400 and results under build/c9-mythic-realms-dev1. 
+
 # Current C9 checkpoint — P144.25 Living Streets SaveFix1
 
 The public, verified C9 playtest is [SaveFix1](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-savefix.1). Use the [complete seven-JAR pack](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-savefix.1/EverTerra-C9-P144.25-SaveFix1-FULL-INSTALL.zip), including Height Engine storagefix.2. Check C9 JAR SHA-256 67c34efea7af6cb24053d5a992b1dd2a81093b0e5ecdb29aa2bc223a2f2d54e6; embedded metadata remains P144.25 for LowSpec bridge compatibility. [QA](C9_P144_25_SAVEFIX1_QA.md). Old P144.25 is rollback. Cold generation still has stalls. Never overwrite the user's saves, nor assume the hotfix is installed from the in-game version alone. The entries below are historical checkpoints, not current local state.

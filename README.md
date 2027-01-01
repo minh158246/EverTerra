@@ -2,7 +2,14 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest C9 downloadable playtest: P144.25 — Living Streets SaveFix1
+## Latest C9 playtest: P144.25 Mythic Realms dev1
+
+[Full matching 8-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev1/EverTerra-C9-P144.25-MythicRealms-dev1-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1) · [Vietnamese guide](C9_MYTHIC_REALMS_VI.md) · [Native QA](C9_MYTHIC_REALMS_QA.md).
+- Six matching EverTerra modules, Fabric API 0.166.0+26.3, unchanged Root Abyss alpha3 for Níðhöggr. Minecraft 26.3, Fabric Loader 0.20.1+, Java 25, no custom JVM flag. Extract the ZIP and install all mods in a fresh Nine Heavens instance.
+- Zeus and Poseidon share Olympus, Chronos has its own citadel, Hades remains in Underworld, Chaos has its own Primordial Void above the Crown. 25 original exploration buildings redistributed. Old worlds keep legacy layout; create a new world to see the changes.
+- Native Vanilla placement/loot, original five boss awakening/rites/trophies, and Crown–Chaos–Crown survival passage tested. Standalone Mythic Split stays separate. Sodium travel verification is separate from the initial release QA.
+
+## Previous C9 playtest: P144.25 — Living Streets SaveFix1
 
 - [Full matching 7-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-savefix.1/EverTerra-C9-P144.25-SaveFix1-FULL-INSTALL.zip) · [Release and native QA](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-savefix.1).
 - Minecraft 26.3 / Fabric Loader 0.20.1+ / Java 25. Extract the ZIP and install its six EverTerra modules plus Fabric API, including Height Engine storagefix.2. No custom JVM flag. For an exactly matched P144.25 installation, only C9 changes; back up the world first. SaveFix1 bounds routine autosave, not cold world generation. Identify the hotfix by its JAR filename and SHA-256, as the embedded version remains P144.25.

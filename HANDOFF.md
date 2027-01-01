@@ -1,3 +1,11 @@
+# Current C9 checkpoint — P144.25 Living Streets SaveFix1
+
+The public, verified C9 playtest is [SaveFix1](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-savefix.1). Use the [complete seven-JAR pack](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-savefix.1/EverTerra-C9-P144.25-SaveFix1-FULL-INSTALL.zip), including Height Engine storagefix.2. Check C9 JAR SHA-256 67c34efea7af6cb24053d5a992b1dd2a81093b0e5ecdb29aa2bc223a2f2d54e6; embedded metadata remains P144.25 for LowSpec bridge compatibility. [QA](C9_P144_25_SAVEFIX1_QA.md). Old P144.25 is rollback. Cold generation still has stalls. Never overwrite the user's saves, nor assume the hotfix is installed from the in-game version alone. The entries below are historical checkpoints, not current local state.
+
+# Standalone Mythic Split dev4 — separate from C9
+
+Native tests on 2027-01-01 verified the two independent mods alone and together. Bosses includes Zeus, Poseidon, Hades, Chronos, Chaos and Níðhöggr with combat/loot and isolated arenas; Structures includes 25 original exploration designs on vanilla noise terrain, not all C9 geometry. Four native test worlds and saved Níðhöggr victory/physical rewards PASS. Original C9 release unchanged. [Release](https://github.com/minh158246/EverTerra/releases/tag/mythic-split-v0.1.0-dev4), [guide](mythic-split/README.md), [QA](mythic-split/QA.md). New normal world; no mixing with C9. Build from pinned G inputs and Níðhöggr alpha3. Source and generated test artifacts are under mythic-split and build/mythic-split respectively; keep machine-local worlds out of Git.
+
 # Preview131 verified checkpoint
 
 P129 combat baseline, P130 sound-only, P131 client-only polish. All four modules native-tested together, full boss-server and sound assets unchanged from P130. 15/15 natural boss skills, 337 matching audio receipts, integrated 20,287-sample animation audit. Preserve P129/P130 and public Preview119 rollback. Public release: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-preview.131. See tools/worldgen/OLYMPIAN_COMBAT_PREVIEW131.md.

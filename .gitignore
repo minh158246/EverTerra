@@ -1,6 +1,8 @@
 # Root allowlist: version actual source, build definitions, reproducible tools
 # and maintained developer notes; never bulk-add local snapshots or worlds.
 /*
+!/root-abyss/
+!/mythic-split/
 !/.gitignore
 !/README.md
 !/HANDOFF.md

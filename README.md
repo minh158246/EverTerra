@@ -2,11 +2,20 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest downloadable playtest: C9 P144.25 — Living Streets
+## Latest C9 downloadable playtest: P144.25 — Living Streets SaveFix1
 
-[Download P144.25 Living Streets](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25) for Minecraft 26.3 / Fabric Loader 0.20.1 / Java 25 / compatible Fabric API. Six matching modules; existing P144.24 users replace only C9. Create a new Nine Heavens world for updated generation; back up your saves. Native realm districts, improved routes, bazaar merchants/visitors, scoped lighting and save optimization. Still a playtest: cold chunk loading can hitch.
+- [Full matching 7-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-savefix.1/EverTerra-C9-P144.25-SaveFix1-FULL-INSTALL.zip) · [Release and native QA](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-savefix.1).
+- Minecraft 26.3 / Fabric Loader 0.20.1+ / Java 25. Extract the ZIP and install its six EverTerra modules plus Fabric API, including Height Engine storagefix.2. No custom JVM flag. For an exactly matched P144.25 installation, only C9 changes; back up the world first. SaveFix1 bounds routine autosave, not cold world generation. Identify the hotfix by its JAR filename and SHA-256, as the embedded version remains P144.25.
+- [Original Living Streets rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25). The older six-JAR playtest ZIP needs Fabric API separately; the full installer includes it.
+- Optional [LowSpec Chunks Alpha 2](https://github.com/minh158246/EverTerra/releases/tag/lowspec-chunks-v0.1.0-alpha.2): native sparse heightmap optimization plus opt-in pre-generation commands. It is not required and does not automatically pre-generate all realms.
 
 **Vietnamese player documentation:** [Full guide](EVERTERRA_GUIDE_VI.md) · [All recipe JSON references](EVERTERRA_RECIPES_VI.md) · [Loot and ID reference](EVERTERRA_LOOT_VI.md) · [Exact native QA and limitations](C9_P144_25_RELEASE_QA.md).
+
+## Standalone Mythic Split — dev4 (no EverTerra installation required)
+
+[Bosses + Fabric API full installer](https://github.com/minh158246/EverTerra/releases/download/mythic-split-v0.1.0-dev4/EverTerra-Bosses-dev4-FULL-INSTALL.zip) · [Structures + Fabric API](https://github.com/minh158246/EverTerra/releases/download/mythic-split-v0.1.0-dev4/EverTerra-Structures-dev4-FULL-INSTALL.zip) · [Both editions](https://github.com/minh158246/EverTerra/releases/download/mythic-split-v0.1.0-dev4/EverTerra-Mythic-Split-dev4-FULL-INSTALL.zip)
+
+Six bosses with original combat, gear, arenas and sound; 25 separate exploration structures in an isolated vanilla-noise dimension. Choose one or both independent editions. Minecraft 26.3, Java 25, Fabric Loader 0.20.1+, verified Fabric API 0.166.0+26.3. Use a fresh normal-preset world in a separate instance; do not mix with the C9 suite. [Vietnamese guide](mythic-split/README.md) · [Native QA](mythic-split/QA.md).
 
 ## Earlier public preview: Perf419 - Nine Heavens + Performance
 

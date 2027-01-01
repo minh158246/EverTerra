@@ -1,0 +1,7 @@
+{
+ "schemaVersion":1,"id":"everterra_abyss","version":"0.1.0-BUILD_TAG","name":"EverTerra • Niflheim Root Abyss",
+ "description":"The root-devouring dragon beneath Yggdrasil.",
+ "environment":"*","entrypoints":{"main":["abyss.RootAbyss"],"client":["abyss.AbyssClient"]},
+ "mixins":["abyss.mixins.json"],
+ "depends":{"minecraft":"26.3","java":">=25","fabric-api":"*","fabricloader":">=0.20.1","everterra_c9":"=1.0.0-preview.144.25"}
+}

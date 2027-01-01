@@ -23,8 +23,8 @@ if($LASTEXITCODE){throw 'Failed to compile test'}
 & "$jdk/jar.exe" --create --file "$dir/mods/mythic-realms-test.jar" -C "$dir/test-classes" .
 if($LASTEXITCODE){throw 'Failed to pack test'}
 $arguments=@($launch.jvm)+@('-Xmx4G','-XX:ActiveProcessorCount=4','-Dfabric.client.gametest','-Dfabric.client.gametest.modid=mythic_realms_test','-Deverterra.alpha.profile=height14400','-Deverterra.alpha.headOnly=true','-Deverterra.alpha.lightweightStatues=true','-Dorg.lwjgl.system.allocator=system',"-Dorg.lwjgl.system.SharedLibraryExtractPath=$dir/natives","-XX:ErrorFile=$dir/hs_err_pid%p.log","-Dfabric.dli.config=$project/.gradle/loom-cache/launch.cfg",'-Dfabric.dli.env=client','-Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient')
-if($Trial.StartsWith('rites') -or $Trial.StartsWith('sodium')){$arguments+='-Dc9.mythic.rites=true'}
-if($Trial.StartsWith("travel")){$arguments+="-Dc9.mythic.travel=true"}
+if($Trial.StartsWith('rites') -or ($Trial.StartsWith('sodium') -and !$Trial.StartsWith('sodiumtravel'))){$arguments+='-Dc9.mythic.rites=true'}
+if($Trial.StartsWith("travel") -or $Trial.StartsWith("sodiumtravel")){$arguments+="-Dc9.mythic.travel=true"}
 foreach($entry in $launch.props.PSObject.Properties){$arguments+="-D$($entry.Name)=$($entry.Value)"}
 $arguments+=@('-cp',$deps,$launch.main)+@($launch.args)+@('--gameDir',$dir,'--username','AlphaPlaytest','--accessToken','0','--width','1280','--height','720','--graphicsBackend','opengl')
 $arguments|ForEach-Object {& $quote $_}|Set-Content "$dir/client.args" -Encoding utf8NoBOM
@@ -32,6 +32,7 @@ $proc=Start-Process -FilePath "$jdk/java.exe" -ArgumentList '@client.args' -Work
 if(!$proc.WaitForExit(900000)){$proc.Kill();throw 'Isolated client timeout'}
 Get-Content "$dir/stdout.txt" -Tail 18
 if($proc.ExitCode -or !(Select-String -LiteralPath "$dir/stdout.txt" -SimpleMatch 'MYTHIC REALMS CLIENT PASS' -Quiet)){throw ('Check test log; java exit '+$proc.ExitCode)}
+
 
 
 

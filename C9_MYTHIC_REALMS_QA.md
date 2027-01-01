@@ -6,7 +6,7 @@ Nền SaveFix1, năm module đồng hành cùng bản, Root Abyss alpha3 byte-id
 - Lượt quét tất cả 25 điểm trong một lần giữ quá nhiều chunk đã sinh trong heap 4 GB: thiếu RAM sau khi đủ kết quả. Không coi là PASS end-to-end. Test dịch chuyển được tách riêng.
 - Native Vanilla travel1: Survival chọn Primordial Void bằng Heart Crown, tải đích, vào đảo Chaos Y=14161, dùng Heart trở về Crown, lưu và thoát bình thường: PASS.
 - Native Vanilla rites3: auto-awaken thực tế Zeus, Poseidon, Hades, chiến thắng và nhận đủ ba trophy; giải 3 đồng hồ, gọi Chronos, chiến thắng và nhận trophy thứ tư; vào Chaos từ Crown, tiêu thụ bốn trophy tại bốn bệ, gọi Chaos thật, chiến thắng và trở về Crown. Lưu/thoát sạch. Dùng sát thương kiểm thử lớn để xác minh đường dẫn encounter, không phải đánh giá cân bằng combat. PASS.
-- Lượt Sodium1 đóng đột ngột lúc tải world, chưa có bằng chứng kiểm thử Sodium thành công cho build này.
+- Lượt Sodium1 đóng đột ngột lúc tải world, sau phát hành, lượt sodiumtravel2 với 4 GB heap, Sodium 0.9.3-beta.5 và cùng JAR đã PASS Survival Crown → Chaos → Crown, lưu và thoát sạch. Không phải kiểm thử toàn bộ combat trên Sodium.
 - Luồng world cũ có cờ bố trí không bật; mã không tự di dời chunk cũ. Chưa chạy test migration mới; luôn sao lưu và tạo world mới để chơi bố trí mới.
 
 ## Tọa độ thử boss

@@ -7,7 +7,7 @@ Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin
 [Full matching 8-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev1/EverTerra-C9-P144.25-MythicRealms-dev1-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1) · [Vietnamese guide](C9_MYTHIC_REALMS_VI.md) · [Native QA](C9_MYTHIC_REALMS_QA.md).
 - Six matching EverTerra modules, Fabric API 0.166.0+26.3, unchanged Root Abyss alpha3 for Níðhöggr. Minecraft 26.3, Fabric Loader 0.20.1+, Java 25, no custom JVM flag. Extract the ZIP and install all mods in a fresh Nine Heavens instance.
 - Zeus and Poseidon share Olympus, Chronos has its own citadel, Hades remains in Underworld, Chaos has its own Primordial Void above the Crown. 25 original exploration buildings redistributed. Old worlds keep legacy layout; create a new world to see the changes.
-- Native Vanilla placement/loot, original five boss awakening/rites/trophies, and Crown–Chaos–Crown survival passage tested. Standalone Mythic Split stays separate. Sodium travel verification is separate from the initial release QA.
+- Native Vanilla placement/loot, original five boss awakening/rites/trophies, and Crown–Chaos–Crown survival passage tested. Standalone Mythic Split stays separate. Subsequent Sodium 0.9.3-beta.5 native Crown–Chaos–Crown travel and clean shutdown passed on the exact released JAR.
 
 ## Previous C9 playtest: P144.25 — Living Streets SaveFix1
 

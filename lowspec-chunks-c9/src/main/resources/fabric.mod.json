@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "lowspec_chunks",
+  "name": "LowSpec Chunks",
+  "version": "0.1.0-alpha.2",
+  "description": "Sparse terrain heightmaps and a bounded chunk preparation queue. Optional validated C9 realm preparation.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "next.lowspec.chunks.LowSpecChunks"
+    ]
+  },
+  "mixins": [
+    "lowspec_chunks.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "everterra_c9": "1.0.0-preview.144.25"
+  }
+}

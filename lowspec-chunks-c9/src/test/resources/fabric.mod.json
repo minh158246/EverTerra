@@ -1,0 +1,6 @@
+{
+ "schemaVersion":1, "id":"lowspec_chunks_test", "name":"LowSpec Chunks isolated QA",
+ "version":"1", "environment":"server",
+ "entrypoints":{"server":["next.lowspec.chunks.NativeAudit"]},
+ "depends":{"lowspec_chunks":"*"}
+}

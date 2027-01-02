@@ -4,7 +4,7 @@ import com.everterra.next.worldgen.geography.hydrology.FreshwaterEcology.Ecosyst
 
 /** Immutable regional routing and ecosystem results. Basin IDs are outlet cell indexes. */
 public final class HydrologyMap {
-    public enum Outlet { OCEAN, REGION_EDGE }
+    public enum Outlet { OCEAN, REGION_EDGE, INLAND_BASIN }
 
     /** Downstream is -1 at an outlet. Discharge is annual mean in cubic meters per second. */
     public record Cell(int blockX, int blockZ, double elevationMeters, double filledMeters,

@@ -1,4 +1,4 @@
-> **C9 dev4 Unified đã tích hợp module này.** Khi chơi mod nền, dùng [FULL-INSTALL](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) và [cẩm nang hiện tại](../C9_MYTHIC_REALMS_VI.md); không cài add-on rời. Phần bên dưới mô tả bản prototype lịch sử.
+> **C9 dev4 Unified đã tích hợp module này.** Khi chơi mod nền, dùng [FULL-INSTALL](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3/EverTerra-C9-P144.25-MythicRealms-dev4-RiverStitch-alpha3-FULL-INSTALL.zip) và [cẩm nang hiện tại](../C9_MYTHIC_REALMS_VI.md); không cài add-on rời. Phần bên dưới mô tả bản prototype lịch sử.
 
 # Níðhöggr • Niflheim Root Abyss
 

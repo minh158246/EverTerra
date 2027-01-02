@@ -1,6 +1,6 @@
 # EverTerra Next — Cẩm nang người chơi
 
-> P144.25 Mythic Realms dev4 Unified / Minecraft 26.3. [Tải đủ 8 JAR](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip). Playtest: sao lưu, tạo world mới.
+> P144.25 Mythic Realms dev4 RiverStitch alpha3 / Minecraft 26.3. [Tải đủ 8 JAR](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3/EverTerra-C9-P144.25-MythicRealms-dev4-RiverStitch-alpha3-FULL-INSTALL.zip). Playtest: sao lưu, tạo world mới.
 
 ## 1. Cài đặt đúng phiên bản
 
@@ -218,3 +218,6 @@ Nếu chỉ cài Ocean độc lập, thông tin biển có giới hạn khác; k
 ## 9. Nguồn, phạm vi kiểm chứng và phụ lục
 
 Bản hướng dẫn sử dụng logic hiện có của `C9Travel`, `C9State`, `C9Progression`, `C9ExpeditionChallenge`, `C9Wildling`, `C9Residents`, `OlympianMiniBossEntity`, `OlympianChronoInput`, `DivineAscendantSystem`, tài liệu P117/P119/P131 đối chiếu source hiện tại. Công thức và danh mục loot trích trực tiếp từ các JAR Mythic Realms dev4 và module con; xem [công thức](EVERTERRA_RECIPES_VI.md), [danh mục loot và ID](EVERTERRA_LOOT_VI.md) và [QA dev4](C9_MYTHIC_REALMS_DEV4_QA.md). Credits công trình xem [C9_ARCHITECTURE_SOURCES.md](C9_ARCHITECTURE_SOURCES.md). Ngữ cảnh chơi Survival đầy đủ, cân bằng dài hạn, shader và mọi mod ngoài tổ hợp đã thử vẫn chưa được xác minh.
+
+## RiverStitch alpha3
+Sông mặt đất được nối theo lưu vực 2048 block; mạng hướng chảy xuyên ô thống nhất, hạ lưu tích lũy lưu vực, hồ giữ nước rõ ràng. Nhánh phụ hẹp hơn, bờ cong và cửa sông được kiểm lại. [QA](RIVER_STITCH_QA.md). Địa hình gốc, C9, boss, loot và cơ chế sóng/xoáy không đổi. Chung world cũ/mới có thể khác sông ở ranh giới chunk, nên tạo world mới hoặc backup trước.

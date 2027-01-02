@@ -94,8 +94,8 @@ final class AlpineChannel {
         double wideEnd=width(endCatchment, valleyRivers, terrainSurvey, broadMeanders);
         startWidth=Mth.lerp(mountainStart,wideStart,Math.min(wideStart,mountainWidth(startCatchment)));
         endWidth=Mth.lerp(mountainEnd,wideEnd,Math.min(wideEnd,mountainWidth(endCatchment)));
-        startWater = grade(from, sea, terrainSurvey);
-        endWater = Math.min(startWater, grade(to, sea, terrainSurvey));
+        startWater = grade(from, sea, terrainSurvey && !broadMeanders);
+        endWater = Math.min(startWater, grade(to, sea, terrainSurvey && !broadMeanders));
         long seed = Mth.getSeed(from.blockX(), 0, from.blockZ());
         double phase = from.blockX() / 78.0 - from.blockZ() / 96.0;
         double oldBend = broadMeanders ? 4.0 * lowGradient * Math.sin(phase)
@@ -106,8 +106,10 @@ final class AlpineChannel {
             double right = heightAt(terrain, 0.38, -10) + heightAt(terrain, 0.68, -10);
             preferred = Mth.clamp((right - left) * 0.8, -9, 9);
         }
-        bend = curved ? Mth.clamp(preferred + 5.5 * Math.sin(phase * 1.43), -13, 13) : oldBend;
-        sweep = curved ? 5 * Math.cos(phase * 1.8 + 0.55) : 0;
+        double bendLimit = Math.min(10, length * 0.32);
+        bend = curved ? Mth.clamp((preferred + 4.2 * Math.sin(phase * 1.43)) *
+                (0.48 + 0.52 * lowGradient), -bendLimit, bendLimit) : oldBend;
+        sweep = curved ? Math.min(3.5,length*.12) * lowGradient * Math.cos(phase * 1.8 + 0.55) : 0;
         bankDepth = terrainSurvey ? 3 : valleyRivers ? 2 : 1;
         margin = curved ? 68 : broadMeanders ? 37 : terrainSurvey ? 22 : 19;
         boolean coastalOutlet = broadMeanders && eligibleMouth(from, to, sea, curved);
@@ -132,7 +134,7 @@ final class AlpineChannel {
         forkEnd = end;
         mouthFork = side != 0;
         sideChannel = Math.max(mountainStart,mountainEnd)<.25 && (!terrainSurvey || broadMeanders)
-                && from.contributingLandCells() >= (broadMeanders ? 46 : valleyRivers ? 135 : 85) && from.elevationMeters() < sea + 34
+                && from.contributingLandCells() >= (broadMeanders ? 120 : valleyRivers ? 135 : 85) && from.elevationMeters() < sea + 34
                 && drop < 1.25 && (seed & 3) == 0;
     }
 
@@ -180,7 +182,7 @@ final class AlpineChannel {
         double envelope = Mth.clamp(altitude / 18, 0, 1) * (1 - 0.70 * Mth.clamp((altitude - 48) / 105, 0, 1));
         double phase = north ? node.blockZ() / 41.0 + node.blockX() / 52.0
                 : node.blockX() / 37.0 - node.blockZ() / 48.0;
-        return envelope * (23 * Math.sin(phase) + 6 * Math.sin(phase * 1.85 + 0.73));
+        return envelope * (12 * Math.sin(phase) + 3 * Math.sin(phase * 1.85 + 0.73));
     }
 
     private static double grade(Cell node, int sea, boolean terrainSurvey) {
@@ -344,7 +346,7 @@ final class AlpineChannel {
 
     static double mountainWidth(int contributors){return Mth.clamp(.9+.30*Math.sqrt(contributors),1.35,3.5);}
     private static double width(int contributors, boolean valleyRivers, boolean terrainSurvey, boolean broadMeanders) {
-        if (broadMeanders) return Mth.clamp(0.85 + 1.18 * Math.sqrt(contributors), 2.0, 20.0);
+        if (broadMeanders) return Mth.clamp(1.20 + 0.53 * Math.sqrt(contributors), 1.8, 16.0);
         if (terrainSurvey) return Mth.clamp(1.05 + 0.96 * Math.sqrt(contributors), 2.0, 15.0);
         if (valleyRivers) return Mth.clamp(0.75 + 0.68 * Math.sqrt(contributors), 1.8, 13.0);
         return Mth.clamp(0.9 + 0.48 * Math.sqrt(contributors), 1.7, 8.5);

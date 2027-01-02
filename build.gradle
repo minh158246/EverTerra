@@ -406,6 +406,14 @@ tasks.register('runHydrologyDiagnostics', JavaExec) {
     mainClass = 'com.everterra.next.worldgen.geography.hydrology.HydrologyDiagnostics'
 }
 
+tasks.register('runBasinNetworkDiagnostics', JavaExec) {
+    group = 'verification'
+    description = 'Checks stitched drainage, coast, closed lakes, flux and load order'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.everterra.next.worldgen.geography.hydrology.BasinNetworkDiagnostics'
+}
+
 tasks.register('runFreshwaterEcologyDiagnostics', JavaExec) {
     group = 'verification'
     description = 'Checks freshwater routing, habitats and trophic support'

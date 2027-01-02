@@ -1,5 +1,5 @@
 # C9 Mythic Realms dev4 Unified — Cẩm nang boss và kiến trúc
-[Tải FULL-INSTALL (8 JAR)](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4) · [Cẩm nang tổng](EVERTERRA_GUIDE_VI.md) · [Công thức](EVERTERRA_RECIPES_VI.md) · [Loot](EVERTERRA_LOOT_VI.md)
+[Tải FULL-INSTALL (8 JAR)](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3/EverTerra-C9-P144.25-MythicRealms-dev4-RiverStitch-alpha3-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3) · [Cẩm nang tổng](EVERTERRA_GUIDE_VI.md) · [Công thức](EVERTERRA_RECIPES_VI.md) · [Loot](EVERTERRA_LOOT_VI.md)
 
 ## Bố trí theo world Nine Heavens mới
 | Cõi | Tâm Y | Boss / công trình |

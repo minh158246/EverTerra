@@ -1,6 +1,6 @@
 # Công thức EverTerra — Mythic Realms dev4 Unified
 Dữ liệu trích trực tiếp từ 8 JAR phát hành, gồm module con trong C9. Tổng **71 recipe chính** và **3 recipe trong resource pack tùy chọn** (không khẳng định tất cả đều hiện nếu pack chưa bật). Dấu · là ô trống. Không suy diễn công thức từ tên item.
-[Tải trọn bộ](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) · [Cẩm nang](EVERTERRA_GUIDE_VI.md) · [Loot](EVERTERRA_LOOT_VI.md)
+[Tải trọn bộ](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3/EverTerra-C9-P144.25-MythicRealms-dev4-RiverStitch-alpha3-FULL-INSTALL.zip) · [Cẩm nang](EVERTERRA_GUIDE_VI.md) · [Loot](EVERTERRA_LOOT_VI.md)
 
 ## Công thức chính
 | ID recipe | Kết quả | Kiểu | Nguyên liệu / bố cục |
@@ -91,7 +91,7 @@ Dữ liệu trích trực tiếp từ 8 JAR phát hành, gồm module con trong 
 
 ## SHA-256 JAR
 - `everterra-c9-1.0.0-preview.144.25-MythicRealms-dev4-Unified.jar`: `2646e0f2ef39ca9ccbf108d9d3dd518340c74af3e3dd0fd6c4b9c1a7d773cc18`
-- `everterra-core-1.0.0-preview.132.1-Perf419.jar`: `8ebe2b47a4b75d999552bb4c2a6f2141eec4c80f5576a5cef01c9b4cd312a4d7`
+- `everterra-core-1.0.0-preview.132.1-Perf419-RiverStitch-alpha3.jar`: `030d1245ec087ba93005e202fcc0420cb106532849ca143f73c66d1adebb3c95`
 - `everterra-height-engine-1.0.0+storagefix.2-mc26.3.jar`: `d18542f0dd6703cbc6d46a0b83abd7b94576acbf9e7070de170130d6fb39da80`
 - `everterra-mythology-1.0.0-preview.132.1-Perf419.jar`: `a0d171ecb863a20fd851264bf3865dd9ee3d529de323afd138f8d5d6ed08b7b9`
 - `everterra-ocean-weather-1.0.0-preview.132.1.jar`: `51cc40c3a2d51365736effb2d1702953f8768df612abb244492d348bd82b4ba7`

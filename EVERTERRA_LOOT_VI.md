@@ -1,5 +1,5 @@
 # EverTerra Mythic Realms dev4 — Loot và ID
-[Tải đầy đủ](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) · [Công thức](EVERTERRA_RECIPES_VI.md) · [Cẩm nang](EVERTERRA_GUIDE_VI.md)
+[Tải đầy đủ](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3/EverTerra-C9-P144.25-MythicRealms-dev4-RiverStitch-alpha3-FULL-INSTALL.zip) · [Công thức](EVERTERRA_RECIPES_VI.md) · [Cẩm nang](EVERTERRA_GUIDE_VI.md)
 
 ## Boss và vật phẩm rơi bằng logic Java
 - **Fenrir** (Lyngvi/Midgard): mỗi chiến thắng rơi 1 Divine Fang, Heart of Vanargandr, Gleipnir Remnant, Rune of Ragnarok, God-Eater's Claw, Primordial Wolf Hide. Hai vật phẩm đã chế tạo là Vanargandr và Fenrir's Mantle; các mảnh còn lại là nguyên liệu/lưu niệm, không có kỹ năng trang bị hay recipe cũ được hứa hẹn.

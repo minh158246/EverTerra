@@ -67,6 +67,7 @@ public final class FreshwaterWorldFeature implements Feature {
     private static final double HABITAT_SLOPE_SCALE = 0.08;
     private static final Map<ServerLevel, Cache<Long, HydrologyMap>> MAPS = new WeakHashMap<>();
     private static final boolean TRACE = Boolean.getBoolean("everterra.freshwater.trace");
+    private static final Map<ServerLevel, BasinNetwork> BASINS = new WeakHashMap<>();
 
     public static void register() {
         Registry.register(BuiltInRegistries.FEATURE_TYPE, ID, CODEC);
@@ -331,8 +332,7 @@ public final class FreshwaterWorldFeature implements Feature {
             boolean curved = PlanetTerrainDensity.usesCurvedTributaries(generator);
             boolean localRelief = PlanetTerrainDensity.usesLocalRelief(generator);
             var surfaceField = PlanetTerrainDensity.surfaceField(generator);
-            return HydrologyGenerator.generate(region, (x, z) -> {
-                if (localRelief) {
+            HydrologyGenerator.TerrainSampler terrainSampler = localRelief ? (x, z) -> {
                     float surface = state.sampleBlockValueUncached(surfaceField, x, 0, z);
                     if (curved && surface <= sea - 1) {
                         if (marineBiome(biomes, sea, x, z)) {
@@ -342,15 +342,26 @@ public final class FreshwaterWorldFeature implements Feature {
                         return new HydrologyGenerator.Terrain(sea - 1 + 0.01, true);
                     }
                     return new HydrologyGenerator.Terrain(surface, surface > sea || curved);
-                }
+                } : (x, z) -> {
                 int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, state) - 1;
                 return new HydrologyGenerator.Terrain(floor, floor >= sea);
-            }, (x, z) -> {
+            };
+            FreshwaterEcology.ClimateSampler climateInput = (x, z) -> {
                 var climate = climateSampler.sample(x >> 2, sea >> 2, z >> 2);
                 double moisture = Mth.clamp(0.78 + climate.humidity() / 24_000.0, 0.35, 0.99);
                 double warmth = Mth.clamp(0.5 + climate.temperature() / 20_000.0, 0.1, 0.95);
                 return new Climate(180 + 650 * moisture, warmth, moisture);
-            }, HABITAT_DISCHARGE_SCALE, HABITAT_SLOPE_SCALE);
+            };
+            if (step == SURVEY_STEP && localRelief) {
+                BasinNetwork network;
+                synchronized (BASINS) {
+                    network = BASINS.computeIfAbsent(level, ignored -> new BasinNetwork(
+                            terrainSampler, climateInput, HABITAT_DISCHARGE_SCALE, HABITAT_SLOPE_SCALE));
+                }
+                return network.window(region);
+            }
+            return HydrologyGenerator.generate(region, terrainSampler, climateInput,
+                    HABITAT_DISCHARGE_SCALE, HABITAT_SLOPE_SCALE);
         });
     }
 
@@ -381,10 +392,12 @@ public final class FreshwaterWorldFeature implements Feature {
                 var from = map.cell(column, row);
                 Cell to = from.downstream() < 0 ? null : map.cell(from.downstream());
                 var habitat = from.ecosystem().habitat();
-                boolean lake = !coarseNetwork && habitat == Habitat.LAKE && (!valleyRivers || sustainedBasin(map, column, row, from));
+                boolean lake = habitat == Habitat.LAKE && (coarseNetwork
+                        ? from.outlet() == HydrologyMap.Outlet.INLAND_BASIN
+                        : (!valleyRivers || sustainedBasin(map, column, row, from)));
                 boolean draining = coarseNetwork ? habitat != Habitat.OCEAN
                         : FreshwaterEcology.isChannel(habitat) || (valleyRivers && habitat == Habitat.LAKE && !lake);
-                int minCatchment = coarseNetwork ? 3 : valleyRivers ? 12 : 5;
+                int minCatchment = coarseNetwork ? 5 : valleyRivers ? 12 : 5;
                 double mountain=KunlunWorld.riverConstraint(level,from.blockX(),from.blockZ());
                 // Alpine source streams need a meaningful drainage area; preserve lowland routing.
                 if(mountain>.12){int highlandMinimum=(int)Math.round(4+mountain*12);
@@ -392,13 +405,13 @@ public final class FreshwaterWorldFeature implements Feature {
                     minCatchment=Math.max(minCatchment,highlandMinimum);
                 }
                 var channel = alpineRivers && to != null && draining && from.contributingLandCells() >= minCatchment
-                        && (!valleyRivers || reachesMainChannel(map, from, coarseNetwork ? 16 : 30))
+                        && (!valleyRivers || reachesMainChannel(map, from, coarseNetwork ? 24 : 30))
                         ? curved ? curvedChannel(level, generator, from, to)
                         : new AlpineChannel(from, to, generator.getSeaLevel(), valleyRivers, coarseNetwork, broadMeanders) : null;
-                if (broadMeanders && (channel == null || !channel.touches(chunk.getMinBlockX(), chunk.getMinBlockZ(),
+                if (broadMeanders && !lake && (channel == null || !channel.touches(chunk.getMinBlockX(), chunk.getMinBlockZ(),
                         chunk.getMaxBlockX(), chunk.getMaxBlockZ()))) continue;
-                var ecosystem = coarseNetwork || valleyRivers && habitat == Habitat.LAKE && !lake
-                        ? new Ecosystem(from.contributingLandCells() >= (coarseNetwork ? 16 : 60) ? Habitat.RIVER : Habitat.STREAM,
+                var ecosystem = !lake && (coarseNetwork || valleyRivers && habitat == Habitat.LAKE)
+                        ? new Ecosystem(from.contributingLandCells() >= (coarseNetwork ? 24 : 60) ? Habitat.RIVER : Habitat.STREAM,
                         from.ecosystem().foodWeb()) : from.ecosystem();
                 routes[(dz + radius) * size + dx + radius] = new Route(from, to, channel, lake, ecosystem);
             }
@@ -504,7 +517,7 @@ public final class FreshwaterWorldFeature implements Feature {
             if (route == null) continue;
             var from = route.from();
             var habitat = route.ecosystem().habitat();
-            if (route.lake() && distanceSquared(x, z, from) <= (valleyRivers ? 144 : 100)) {
+            if (route.lake() && distanceSquared(x, z, from) <= (from.outlet() == HydrologyMap.Outlet.INLAND_BASIN ? 625 : valleyRivers ? 144 : 100)) {
                 int lakeWater = (int) from.filledMeters() - 1;
                 if (!valleyRivers || lakeWater >= surface && lakeWater - surface <= 12) {
                     return new Profile(from.ecosystem(), 3, lakeWater);

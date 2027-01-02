@@ -1,3 +1,8 @@
+# Current C9 checkpoint: Mythic Realms dev4 RiverStitch alpha3
+
+https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4-riverstitch.alpha3
+8 exact JARs; QA: [rivers](RIVER_STITCH_QA.md). Full ZIP SHA-256 `76c2f3531f40518ccf22288a5f26823a5d5a683574f4856ad55d807d96a74995`. Fresh worlds recommended; no save migration. Historical checkpoints below.
+
 # Current C9 checkpoint: Mythic Realms dev4 Unified
 
 https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4

@@ -159,7 +159,7 @@ for name,l in zip(names,lengths):
     elif name in ('bite','rootbreaker_bite','idle_gnaw','roar','roar_low','gravewind_breath','the_last_root'):
         keys('jaw','rotation',zero,[31 if 'bite' in name else 44,0,0],[28,0,0],zero)
         keys('skull','rotation',zero,[-19,0,0],[12,0,0],zero)
-        keys('throat','rotation',zero,[0,0,144],[0,0,300],[0,0,360])
+        keys('throat','rotation',zero,[0,0,3.2],[0,0,-2.2],zero)
     elif name in ('stagger','death','burrow','emerge','nidafjoll_emergence','spawn','dive','ragnarok_descent'):
         low=[0,-104,0]
         seq={'spawn':[low,low,zero,[0,27,0],zero],'death':[zero,[0,-10,0],low],
@@ -221,5 +221,55 @@ for i,name in enumerate('ambient heartbeat roar bite root_break wing_flap burrow
     subprocess.run(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(rate),'-ac','1','-i','pipe:0','-c:a','libvorbis','-q:a','4',str(file('sounds/'+key+'.ogg'))],input=buf.tobytes(),check=True)
     events[key]={'sounds':['everterra_abyss:'+key],'subtitle':'subtitles.everterra_abyss.'+key}
     lang['subtitles.everterra_abyss.'+key]='Níðhöggr • '+name.replace('_',' ')
+write('sounds.json',events)
+write('lang/en_us.json',lang)
+
+# Dedicated VFX palette: brighter corrupted sap, bone, corpse-light and root embers.
+fx_colors=['21162d','4b315f','824db1','bd91e4','e8d6ff','17392f','246a60','63d9be','baffdf','858478','62303a','b84a48','f98b52','ffdf9b','e9f6ed','0f1724']
+fx_rng=random.Random(384631)
+def fx_pixel(x,y):
+    k=x//32+4*(y//32);u=x%32;v=y%32
+    color=bytes.fromhex(fx_colors[k]);noise=fx_rng.uniform(-.065,.065)
+    gain=.84+.16*math.sin((u+v*.25)*math.pi/32)+noise
+    if (u+v*2)%17==0:gain+=.1
+    return tuple(max(0,min(255,int(c*gain))) for c in color)+(255,)
+png('textures/effect/abyss_vfx.png',128,128,fx_pixel)
+
+# Niflheim-specific foley: low root crack/stone stresses, wet corrosive pressure,
+# airy corpse winds, and layered Ragnarök impacts. No melodic material.
+fx_sfx=[
+    ('tail_rend',1.12,62,0),('root_slam',1.54,36,1),('malice_whisper',2.18,96,2),
+    ('root_collapse',1.82,42,3),('blood_siphon',3.20,74,4),('coil_grind',2.55,48,5),
+    ('descent_dive',2.40,54,6),('lastroot_charge',5.30,29,7),('lastroot_impact',3.16,25,8),
+    ('flood_impact',1.95,51,9),('breath_release',2.74,67,10),('spiral_gust',2.05,80,11)]
+sr=24000
+for name,seconds,hz,mode in fx_sfx:
+    rr=random.Random(83017+mode*919);buf=array.array('h');low=middle=0.;ph=0.
+    for k in range(int(seconds*sr)):
+        t=k/sr;q=t/seconds
+        white=rr.uniform(-1,1);low=.982*low+.018*white;middle=.82*middle+.18*white
+        high=white-middle
+        rise=mode in (2,4,6,7)
+        freq=hz*(.65+1.4*q if rise else .57+1.3*(1-q)**3)+7*sin(11*t+mode)
+        ph+=2*pi*max(12,freq)/sr
+        hit=sum(math.exp(-((t-v)/(.035+.025*i))**2)*(.8**i) for i,v in enumerate((.04,.23,.49,.78)))
+        rumble=sin(ph)*.17+sin(ph*.46+low*3)*.13+low*1.8
+        crack=middle*1.4+high*.20
+        air=middle*.93+low*1.4
+        env=min(1,t*28)*(1-q)**1.3
+        if mode in (1,3,8):sample=(rumble*1.6+crack*hit)*env+hit*middle*.32
+        elif mode in (0,6,11):sample=(air*(.35+.65*sin(pi*q)**2)+.10*sin(ph+.4*sin(ph*2.7)))*env
+        elif mode==2:sample=(air*.75+.13*sin(ph*2.36)*sin(t*21)**2)*sin(pi*q)**1.6
+        elif mode==4:sample=(rumble+.13*sin(ph*1.51)+middle*.53)*sin(pi*q)**1.6*(.65+.35*sin(t*14)**4)
+        elif mode==5:sample=(rumble+crack*(.22+.66*abs(sin(t*31+.45*sin(t*3)))**8))*env
+        elif mode==7:sample=(rumble*1.5+.08*sin(ph*3.23)+air*.6)*sin(pi*q*.85)**2*(.55+.45*sin(t*11)**2)
+        elif mode==9:sample=(low*2+middle*.73+high*.05)*(env*.8+.15*sin(t*23)**2*(1-q))*sin(pi*q)**.4
+        else:sample=(air*1.6+sin(ph)*.08)*(sin(pi*q)**.65)*(.78+.22*sin(t*19))
+        if mode==7:sample*=min(1,(1-q)*16)
+        buf.append(int(math.tanh(sample*1.45)*22400))
+    key='nidhogg_'+name
+    subprocess.run(['ffmpeg','-loglevel','error','-f','s16le','-ar',str(sr),'-ac','1','-i','pipe:0','-c:a','libvorbis','-q:a','4',str(file('sounds/'+key+'.ogg'))],input=buf.tobytes(),check=True)
+    events[key]={'sounds':['everterra_abyss:'+key],'subtitle':'subtitles.everterra_abyss.'+key}
+    lang['subtitles.everterra_abyss.'+key]='Nidhogg: '+name.replace('_',' ')
 write('sounds.json',events)
 write('lang/en_us.json',lang)

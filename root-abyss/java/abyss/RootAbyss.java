@@ -50,7 +50,7 @@ public final class RootAbyss implements ModInitializer {
                 .sized(1,1).clientTrackingRange(9).updateInterval(1).build(key));
         FabricDefaultAttributeRegistry.register(DRAGON,Mob.createMobAttributes().add(Attributes.MAX_HEALTH,960)
             .add(Attributes.KNOCKBACK_RESISTANCE,1).add(Attributes.MOVEMENT_SPEED,0));
-        for(String cue:"ambient heartbeat roar bite root_break wing_flap burrow emerge gravewind hvergelmir ragnarok stagger death".split(" ")){
+        for(String cue:"ambient heartbeat roar bite root_break wing_flap burrow emerge gravewind hvergelmir ragnarok stagger death tail_rend root_slam malice_whisper root_collapse blood_siphon coil_grind descent_dive lastroot_charge lastroot_impact flood_impact breath_release spiral_gust".split(" ")){
             var sound=id("nidhogg_"+cue);
             SOUNDS.put(cue,Registry.register(BuiltInRegistries.SOUND_EVENT,sound,SoundEvent.createVariableRangeEvent(sound)));
         }
@@ -58,6 +58,7 @@ public final class RootAbyss implements ModInitializer {
             var k=ResourceKey.create(Registries.ITEM,id(name));
             LOOT.put(name,Registry.register(BuiltInRegistries.ITEM,k,new Item(new Item.Properties().setId(k).rarity(Rarity.EPIC))));
         }
+        RootGear.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,registry,env)->{
             var root=Commands.literal("nidhogg");
             for(String op:"enter leave skip awaken locate".split(" "))

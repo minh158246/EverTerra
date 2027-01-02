@@ -1,3 +1,8 @@
+# Current C9 checkpoint: Mythic Realms dev4 Unified
+
+https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4
+8 JARs, embedded Fenrir alpha41, Root Abyss alpha41, Zhulong alpha5. QA: [dev4](C9_MYTHIC_REALMS_DEV4_QA.md), ZIP SHA-256 `e1e8222674189651fd126dc5782fd0866ba6d257ebbc17c4bd5cae9dac05e4ef`. Preserve local saves. Historical checkpoints below.
+
 # Current C9 checkpoint — P144.25 Mythic Realms dev1
 
 Public release verified: https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1. Eight matching JARs in FULL-INSTALL; the C9 JAR SHA-256 is 220b209ad8c3fee682917df140fe244671b848d7962c459edea66e00a47de228. Public ZIP SHA-256 caeb82b23ec0f7f7aabacb6001f91f28bdf83cb3b0e53547792bdc3d071397f9. Native 25/25 loot, 5 real boss awakenings/victories/trophies and original rituals, Survival Crown–Chaos–Crown verified. Níðhöggr alpha3 unchanged. Use fresh worlds; old saves retain legacy placement. [Guide](C9_MYTHIC_REALMS_VI.md), [QA](C9_MYTHIC_REALMS_QA.md). Build/test scripts under tools/height14400 and results under build/c9-mythic-realms-dev1. 

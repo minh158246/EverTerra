@@ -29,7 +29,9 @@ with zipfile.ZipFile(path) as jar:
         audio=jar.read(prefix+'sounds/'+key+'.ogg')
         assert audio.startswith(b'OggS') and data['sounds']==['everterra_abyss:'+key]
         subprocess.run(['ffmpeg','-v','error','-xerror','-i','pipe:0','-f','null','-'],input=audio,check=True)
-    assert len(events)==13 and len(clips)==34
+    assert len(events)==25 and len(clips)==34
+    registered=re.search(r'for\(String cue:"([^"]+)"\.split', (base/'java/abyss/RootAbyss.java').read_text(encoding='utf8')).group(1).split()
+    assert set(events)=={"nidhogg_"+cue for cue in registered}
     print(len(bones),'bones',sum(len(b['cubes']) for b in bones),'cuboids',len(clips),'clips',len(events),'OGG decoded')
     dest=where/'nidhogg-model'
     dest.mkdir(exist_ok=True)

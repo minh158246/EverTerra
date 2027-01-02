@@ -1,0 +1,1 @@
+Approved dev4 armor renderer and exact authored atlas/mesh input assets. Original generator and its local concept dependencies retained. Renderer compiled against Minecraft 26.3 Fabric dev classpath; runtime bytes verified in Perf419 candidate. Gameplay unchanged. No downloaded concept images included.

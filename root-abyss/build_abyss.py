@@ -15,6 +15,7 @@ def build(tag):
     resources=run/'assets'
     shutil.copytree(home/'resources',resources)
     subprocess.run([sys.executable,home/'forge_assets.py',resources],check=True)
+    subprocess.run([sys.executable,home/'legendary_art.py',resources],check=True)
     manifest=resources/'fabric.mod.json'
     manifest.write_text(manifest.read_text().replace('BUILD_TAG',tag))
     classes=run/'classes'

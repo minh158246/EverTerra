@@ -2,12 +2,14 @@
 
 Fabric world generation and mythology mod for Minecraft 26.3. Build with Temurin Java 25 and the included Gradle wrapper.
 
-## Latest C9 playtest: P144.25 Mythic Realms dev1
+## Latest C9 playtest: P144.25 Mythic Realms dev4 Unified
 
-[Full matching 8-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev1/EverTerra-C9-P144.25-MythicRealms-dev1-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1) · [Vietnamese guide](C9_MYTHIC_REALMS_VI.md) · [Native QA](C9_MYTHIC_REALMS_QA.md).
-- Six matching EverTerra modules, Fabric API 0.166.0+26.3, unchanged Root Abyss alpha3 for Níðhöggr. Minecraft 26.3, Fabric Loader 0.20.1+, Java 25, no custom JVM flag. Extract the ZIP and install all mods in a fresh Nine Heavens instance.
-- Zeus and Poseidon share Olympus, Chronos has its own citadel, Hades remains in Underworld, Chaos has its own Primordial Void above the Crown. 25 original exploration buildings redistributed. Old worlds keep legacy layout; create a new world to see the changes.
-- Native Vanilla placement/loot, original five boss awakening/rites/trophies, and Crown–Chaos–Crown survival passage tested. Standalone Mythic Split stays separate. Subsequent Sodium 0.9.3-beta.5 native Crown–Chaos–Crown travel and clean shutdown passed on the exact released JAR.
+[Download complete 8-JAR installer](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) · [Release](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev4) · [Vietnamese boss guide](C9_MYTHIC_REALMS_VI.md) · [Native QA](C9_MYTHIC_REALMS_DEV4_QA.md)
+- Minecraft 26.3, Fabric Loader 0.20.1+, Java 25. Six EverTerra modules plus Fabric API 0.166.0+26.3 and GeckoLib 5.5.7, both included. Extract ZIP and copy all eight JARs from mods/ into a new instance. Do not install separate Fenrir, Root Abyss or Zhulong JARs.
+- Fenrir alpha41 in Midgard and Nidhogg alpha9 with Root Abyss Legendary alpha41 gear; Zhulong alpha5 in Taixu, latest four Olympian armor meshes. Zeus/Poseidon/Chronos share Olympus, Hades in Underworld, Chaos above Crown. Eight mythic bosses; no change to Taixu sky.
+- Integrated native test: three boss registrations, four Legendary items, four Divine armor models, all 12 Zhulong skills / 3 phases / victory and return passed. Fresh worlds recommended; not a performance certification.
+- [Player handbook](EVERTERRA_GUIDE_VI.md) · [71 active recipes + 3 optional-pack recipes](EVERTERRA_RECIPES_VI.md) · [Loot / item IDs](EVERTERRA_LOOT_VI.md).
+- [Previous Mythic Realms dev1 rollback](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25-mythic-realms.dev1).
 
 ## Previous C9 playtest: P144.25 — Living Streets SaveFix1
 

@@ -1,13 +1,13 @@
 # EverTerra Next — Cẩm nang người chơi
 
-> P144.25 Living Streets / Minecraft 26.3. [Bản tải chính thức](https://github.com/minh158246/EverTerra/releases/tag/v1.0.0-c9-preview.144.25). Đây là bản playtest; sao lưu trước khi nâng cấp, tạo world mới để nhận kiến trúc mới.
+> P144.25 Mythic Realms dev4 Unified / Minecraft 26.3. [Tải đủ 8 JAR](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip). Playtest: sao lưu, tạo world mới.
 
 ## 1. Cài đặt đúng phiên bản
 
-EverTerra là bộ mod Minecraft Java 26.3 chạy trên Fabric, không phải mod Forge 1.20.1 hay mod Bedrock. Bộ đầy đủ gồm Core, World, Ocean & Weather, Mythology, Height Engine và C9. Cài Fabric Loader 0.20.1, Java 25 (Temurin), Fabric API tương thích 26.3; tải các JAR đã đóng gói cùng release. Không cài hai phiên bản cùng module; không cài thêm monolith EverTerra cũ hoặc một Height Engine thứ hai. Các texture item/block đã nằm trong mod, không cần resource pack Art418 riêng.
+EverTerra là bộ mod Minecraft Java 26.3 chạy trên Fabric, không phải mod Forge 1.20.1 hay mod Bedrock. Bộ đầy đủ gồm Core, World, Ocean & Weather, Mythology, Height Engine, C9, Fabric API và GeckoLib. Cài Fabric Loader 0.20.1, Java 25 (Temurin), Fabric API tương thích 26.3; tải các JAR đã đóng gói cùng release. Không cài hai phiên bản cùng module; không cài thêm monolith EverTerra cũ hoặc một Height Engine thứ hai. Các texture item/block đã nằm trong mod, không cần resource pack Art418 riêng.
 
 - **Core:** nền tảng dữ liệu, địa lý, hệ thống chung. **World:** địa hình, quần xã, công trình, phân bố khoáng sản. **Ocean & Weather:** dòng biển, sóng, xoáy và thời tiết. **Mythology:** đền thần, boss, vật phẩm, combat, giáp và phụ kiện. **Height Engine:** mở dải Y thật. **C9:** Cửu Thiên, Yggdrasil, dải địa hình, khu dân cư, nhiệm vụ và khóa tầng.
-- Trên Prism, tạo một instance 26.3 mới, cài Fabric, chọn đúng Java; chép sáu JAR và Fabric API vào thư mục mods. Kiểm tra bảng Mods không thấy trùng ID. Sau khi chạy game, chọn preset Nine Heavens (C9) khi tạo world. Đừng ép một save cũ sang chiều cao hoặc kiến trúc mới: tạo world thử riêng, sao lưu toàn bộ save. Không gỡ Height Engine giữa chừng trong save đã mở rộng Y.
+- Trên Prism, tạo một instance 26.3 mới, cài Fabric, chọn đúng Java; chép cả 8 JAR trong FULL-INSTALL: sáu module, Fabric API và GeckoLib 5.5.7 vào thư mục mods. Kiểm tra bảng Mods không thấy trùng ID. Sau khi chạy game, chọn preset Nine Heavens (C9) khi tạo world. Đừng ép một save cũ sang chiều cao hoặc kiến trúc mới: tạo world thử riêng, sao lưu toàn bộ save. Không gỡ Height Engine giữa chừng trong save đã mở rộng Y.
 - Sodium là renderer đã được thử bên cạnh vanilla OpenGL. Lithium và một số mod Prism đã có kiểm thử cô lập; không suy từ một bản test rằng mọi phiên bản mod khác, shader, Vulkan, C2ME hoặc Distant Horizons tương thích. Thêm từng mod một, thử world mới. LowSpec là tùy chọn, không bắt buộc.
 - Với iGPU Iris Xe/16 GB RAM, bắt đầu render 6, simulation 4, FPS cap 60 hoặc 90 và không shader. Nếu đi vào vùng mới vẫn khựng, thử render 4. Render distance thấp không chữa được mọi vấn đề generation; tránh max FPS 260 vô ích trên máy yếu. Giữ dư RAM cho Windows và iGPU; không phân hết RAM cho Java. Cài bản đồ hoặc mod dungeon thêm có thể tăng tải. Phân biệt FPS (khung hình) với độ trễ server (khối chậm hiện, NPC đứng yên, block bị trễ).
 
@@ -23,7 +23,7 @@ Preset có dải Y từ −2032 đến 14399, tổng 16.432 block chiều cao v�
 | 3 | End Taixu | 4608 | 0.60 | Đảo End stone, portal ruins, rift và hai trăng; lapis/gold, echo shard/chorus, Pandora Emblem. Rơi chậm hơn. Không phải End dimension vanilla. |
 | 4 | Kunlun Jotun | 6144 | 0.95 | Tuyết, tu viện, tháp canh, sét; Nephrite/Stormvein, Hermes Emblem; chuẩn bị chống lạnh/sét. |
 | 5 | Penglai Alfheim | 7680 | 0.90 | Quần đảo, bến tàu, hải đăng, sương biển; Cloudjade, ba đảo phong ấn, Poseidon/Tide/Aphrodite relics; nước và xoáy có lực. |
-| 6 | Olympus Heavenly Court | 9216 | 1.00 | Quartz/calcite, quảng trường và đền cột; Aether, gold/diamond, Zeus/Oath/Dawn seals, Athena/Hera/Apollo Emblems, Ichor; sân Zeus. |
+| 6 | Olympus Heavenly Court | 9216 | 1.00 | Quartz/calcite, quảng trường và đền cột; Aether, gold/diamond, Zeus/Oath/Dawn seals, Athena/Hera/Apollo Emblems, Ichor; sân Zeus/Poseidon; citadel Chronos riêng. |
 | 7 | Shanhai Beast Frontier | 10752 | 1.00 | Podzol/tuff, rừng thú, trại thợ săn và hóa thạch; iron/diamond/leather, Ares Emblem. Guardian khó hơn. |
 | 8 | Immortal Spirit Forest | 12288 | 0.84 | Rừng hoa anh đào, vườn linh mộc và suối; emerald/lapis, Artemis/Dionysus Emblems; nước có thể hồi máu theo vitality. |
 | 9 | Yggdrasil Crown | 13824 | 0.70 | Tán cây, thiên văn, trời sao; Aether/diamond/emerald, Adamant/Ananke Emblem. Nhiệm vụ cuối, không đồng nghĩa boss Ragnarok đã hoàn thiện. |
@@ -100,7 +100,10 @@ Cinder Newt miễn lửa, bơi dung nham; Tide Skate truy đuổi dưới nướ
 
 ## 7. Các thần, thần khí và phụ kiện
 
-Ba mini-boss một phase (5 kỹ năng từ đầu), không có 3 phase như tài liệu cũ P117. Sân Hades ở Underworld 1, Poseidon ở Penglai 5, Zeus ở Olympus 6; cũng có các đền tương ứng thuộc worldgen Mythology gốc. Đi tới sân bằng Survival/Adventure; boss tự thức tỉnh khi đến khoảng 20 block tâm sân nếu hợp lệ.
+**Dev4:** [Cẩm nang 8 boss và trang bị mới](C9_MYTHIC_REALMS_VI.md). Nidhogg tại Nether Root, Fenrir tại Midgard, Chúc Long tại Taixu; Zeus/Poseidon/Chronos ở Olympus, Hades Underworld, Chaos Primordial Void trên Crown. Không cài các add-on riêng; chúng đã nằm trong C9.
+
+
+Ba mini-boss một phase (5 kỹ năng từ đầu), không có 3 phase như tài liệu cũ P117. Sân Hades ở Underworld 1, Zeus và Poseidon cùng Olympus 6; cũng có các đền tương ứng thuộc worldgen Mythology gốc. Đi tới sân bằng Survival/Adventure; boss tự thức tỉnh khi đến khoảng 20 block tâm sân nếu hợp lệ.
 
 | Boss | Máu | Armor/toughness | Bộ skill boss |
 |---|---:|---|---|
@@ -214,4 +217,4 @@ Nếu chỉ cài Ocean độc lập, thông tin biển có giới hạn khác; k
 
 ## 9. Nguồn, phạm vi kiểm chứng và phụ lục
 
-Bản hướng dẫn sử dụng logic hiện có của `C9Travel`, `C9State`, `C9Progression`, `C9ExpeditionChallenge`, `C9Wildling`, `C9Residents`, `OlympianMiniBossEntity`, `OlympianChronoInput`, `DivineAscendantSystem`, tài liệu P117/P119/P131 đối chiếu source hiện tại. Công thức và danh mục loot trích trực tiếp từ sáu JAR P144.25; xem [công thức](EVERTERRA_RECIPES_VI.md), [danh mục loot và ID](EVERTERRA_LOOT_VI.md) và [QA](C9_P144_25_RELEASE_QA.md). Credits công trình xem [C9_ARCHITECTURE_SOURCES.md](C9_ARCHITECTURE_SOURCES.md). Ngữ cảnh chơi Survival đầy đủ, cân bằng dài hạn, shader và mọi mod ngoài tổ hợp đã thử vẫn chưa được xác minh.
+Bản hướng dẫn sử dụng logic hiện có của `C9Travel`, `C9State`, `C9Progression`, `C9ExpeditionChallenge`, `C9Wildling`, `C9Residents`, `OlympianMiniBossEntity`, `OlympianChronoInput`, `DivineAscendantSystem`, tài liệu P117/P119/P131 đối chiếu source hiện tại. Công thức và danh mục loot trích trực tiếp từ các JAR Mythic Realms dev4 và module con; xem [công thức](EVERTERRA_RECIPES_VI.md), [danh mục loot và ID](EVERTERRA_LOOT_VI.md) và [QA dev4](C9_MYTHIC_REALMS_DEV4_QA.md). Credits công trình xem [C9_ARCHITECTURE_SOURCES.md](C9_ARCHITECTURE_SOURCES.md). Ngữ cảnh chơi Survival đầy đủ, cân bằng dài hạn, shader và mọi mod ngoài tổ hợp đã thử vẫn chưa được xác minh.

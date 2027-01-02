@@ -1,0 +1,82 @@
+{
+  "athena": {
+    "source": "enclosing_athena.py",
+    "triangles": 5514,
+    "filtered_transparent_triangles": 0,
+    "glow_triangles": 8,
+    "jointCounts": {
+      "head": 3006,
+      "body": 0,
+      "arm_r": 0,
+      "arm_l": 0,
+      "leg_r": 0,
+      "leg_l": 0,
+      "cheek_r": 0,
+      "cheek_l": 0,
+      "crest": 0,
+      "wing_-1": 1254,
+      "wing_1": 1254
+    },
+    "atlas": "256x256"
+  },
+  "ares": {
+    "source": "refined_ares.py",
+    "triangles": 5193,
+    "filtered_transparent_triangles": 0,
+    "glow_triangles": 14,
+    "jointCounts": {
+      "head": 0,
+      "body": 3395,
+      "arm_r": 899,
+      "arm_l": 899,
+      "leg_r": 0,
+      "leg_l": 0,
+      "cheek_r": 0,
+      "cheek_l": 0,
+      "crest": 0,
+      "wing_-1": 0,
+      "wing_1": 0
+    },
+    "atlas": "256x256"
+  },
+  "hephaestus": {
+    "source": "fitted_hephaestus.py",
+    "triangles": 4864,
+    "filtered_transparent_triangles": 0,
+    "glow_triangles": 388,
+    "jointCounts": {
+      "head": 0,
+      "body": 388,
+      "arm_r": 0,
+      "arm_l": 0,
+      "leg_r": 2238,
+      "leg_l": 2238,
+      "cheek_r": 0,
+      "cheek_l": 0,
+      "crest": 0,
+      "wing_-1": 0,
+      "wing_1": 0
+    },
+    "atlas": "256x256"
+  },
+  "hermes": {
+    "source": "refined_hermes.py",
+    "triangles": 4250,
+    "filtered_transparent_triangles": 0,
+    "glow_triangles": 92,
+    "jointCounts": {
+      "head": 0,
+      "body": 0,
+      "arm_r": 0,
+      "arm_l": 0,
+      "leg_r": 2125,
+      "leg_l": 2125,
+      "cheek_r": 0,
+      "cheek_l": 0,
+      "crest": 0,
+      "wing_-1": 0,
+      "wing_1": 0
+    },
+    "atlas": "256x256"
+  }
+}

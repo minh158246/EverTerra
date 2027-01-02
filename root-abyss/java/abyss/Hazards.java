@@ -21,7 +21,14 @@ public final class Hazards {
         return ring(a,46*(f-.5)).add(ring(a+PI/2,4*sin(f*TAU+i)+.28*r.aim.horizontalDistance()));
     }
     static Vec3 pool(Rig r,int i){return ring(atan2(r.aim.x,r.aim.z)+i*TAU/3,12);}
-    static Vec3 cone(Rig r){return r.aim.subtract(r.hit(16)).normalize();}
+    static Vec3 cone(Rig r){
+        // Keep the heading attached to the snout. Lower the visible and
+        // damaging cone toward the arena floor so its target is reachable.
+        var head=r.body[0];var mouth=r.hit(16);
+        double distance=clamp(r.aim.subtract(mouth).horizontalDistance(),8.,22.);
+        double pitch=clamp(atan2(r.aim.y+1-mouth.y,distance),-.73,.22);
+        return Rig.direction(head.yaw(),pitch);
+    }
     static final int[][] PITS={{0,12},{-12,0},{0,-12},{12,0}};
     static boolean hit(Rig r,Vec3 p){
         double u=r.age-r.move.wind,d=p.horizontalDistance();

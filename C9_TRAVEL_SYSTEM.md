@@ -3,7 +3,7 @@
 ## Khởi động an toàn
 
 1. Dùng một thư mục game trống dành riêng cho Cửu Thiên. Cài Minecraft Java 26.3, JDK 25, Fabric Loader 0.20.1 và Fabric API 0.166.0+26.3.
-2. Chép đúng sáu JAR EverTerra của cùng bộ vào `mods`. P144.21 dùng C9 mới cùng Core và Mythology Perf419, World và Ocean Weather 132.1, Height Engine 1.0.0+storagefix.2. Thêm Fabric API riêng. Không ghép hai C9, bản gộp, Height14400 cũ hay JAR kiểm thử. Tắt gói tài nguyên Art416–418 cũ.
+2. Giải nén [FULL-INSTALL Mythic Realms dev4](https://github.com/minh158246/EverTerra/releases/download/v1.0.0-c9-preview.144.25-mythic-realms.dev4/EverTerra-C9-P144.25-MythicRealms-dev4-Unified-FULL-INSTALL.zip) và chép đủ 8 JAR trong mods/. Không cài Fenrir, Root Abyss, Zhulong rời; đã tích hợp trong C9. GeckoLib 5.5.7 và Fabric API đã kèm. Giữ Height Engine storagefix.2.
 3. Chọn preset **Nine Heavens**, world mới, ban đầu đặt tầm nhìn 2 chunk. Height Engine tự tạo tệp nhận diện cho thư mục mới. Client không cần thêm cờ chiều cao hoặc chép tệp nhận diện. Máy chủ riêng cần `-Deverterra.c9.dedicated=true` và `level-type=everterra_next:nine_heavens`.
 4. Giữ save chơi chính ở profile riêng. Dùng lại đúng bộ mod khi mở world thử. Nếu có cảnh báo sai định dạng, giữ nguyên tệp nhận diện. Không sửa marker để mở ép. Đường và nhà mới được sinh ở chunk mới, chỗ tiếp giáp chunk cũ có thể không liền mạch.
 
@@ -99,3 +99,6 @@ Các tầng có bầu trời chia theo độ cao, mây ở cao độ riêng, mà
 9. Celestial observatory (đài thiên văn)
 
 Vùng trung tâm, các đền boss và cơ chế tiến tầng không bị thay thế. Công trình mới ngoài xa không cấp thẳng thần khí hoặc vật phẩm boss; quặng dùng phân bố từng tầng. Tạo thế giới và sinh nhiều chunk mới có thể lag tạm thời; giới hạn theo thời gian tải để tránh sinh cả chín tầng một lúc.
+
+## Boss mới
+Xem [vị trí, điều kiện vào và lệnh boss dev4](C9_MYTHIC_REALMS_VI.md).

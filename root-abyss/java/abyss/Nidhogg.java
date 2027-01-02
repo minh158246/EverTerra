@@ -27,7 +27,8 @@ import static java.lang.Math.*;
 public final class Nidhogg extends PathfinderMob {
     private static EntityDataAccessor<Integer> integer(){return SynchedEntityData.defineId(Nidhogg.class,EntityDataSerializers.INT);}
     private static final EntityDataAccessor<Integer> CLOCK=integer(),STAGE=integer(),CAST=integer(),AGE=integer(),NODES=integer(),ROOT=integer();
-    private static final EntityDataAccessor<Float> TURN=SynchedEntityData.defineId(Nidhogg.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> TURN=SynchedEntityData.defineId(Nidhogg.class,EntityDataSerializers.FLOAT),
+        TURN_RATE=SynchedEntityData.defineId(Nidhogg.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<BlockPos> AIM=SynchedEntityData.defineId(Nidhogg.class,EntityDataSerializers.BLOCK_POS);
     static final Rig.Move[][] CYCLE={
         {BITE,SWEEP,BREATH,EMERGE,FLOOD,SLAM},
@@ -47,20 +48,35 @@ public final class Nidhogg extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         super.defineSynchedData(b);
         b.define(CLOCK,0).define(STAGE,1).define(CAST,0).define(AGE,0).define(NODES,0).define(ROOT,0)
-            .define(TURN,-1.15f).define(AIM,new BlockPos(0,1,22));
+            .define(TURN,-1.15f).define(TURN_RATE,.006f).define(AIM,new BlockPos(0,1,22));
     }
     public int phase(){return entityData.get(STAGE);}
     public int age(){return entityData.get(AGE);}
     public int roots(){return entityData.get(ROOT);}
     public int nodes(){return entityData.get(NODES);}
     public Rig.Move move(){return Rig.Move.values()[entityData.get(CAST)];}
-    double speed(){return switch(move()){
-        case BREAK,BREATH,BITE,SLAM,BLOOD,STAGGER,DEATH,LAST -> 0;
-        case INTRO -> .006;
-        case SPIRAL -> .064;
-        case SWEEP -> .055;
-        default -> (.011+phase()*.005)*(boost>0?1.28:1);
-    };}
+    double desiredSpeed(){
+        double normal=(.011+phase()*.005)*(boost>0?1.28:1);
+        return switch(move()){
+            case BREATH -> {
+                var aim=Vec3.atLowerCornerOf(entityData.get(AIM));
+                double az=atan2(aim.x,aim.z);
+                double target=az-acos(clamp((11.9+(phase()==3?2:phase()==2?.64:0))/max(12.0,aim.horizontalDistance()),0.,1.));
+                yield age()<BREATH.wind-6?clamp(Rig.wrap(target-entityData.get(TURN))*.16,-.074,.074):0.;
+            }
+            case BREAK,BITE,SLAM,EMERGE,DESCENT -> {
+                var aim=Vec3.atLowerCornerOf(entityData.get(AIM));
+                double target=atan2(aim.x,aim.z);
+                yield age()<move().wind-9?clamp(Rig.wrap(target-entityData.get(TURN))*.13,-.065,.065):0.;
+            }
+            case BLOOD,STAGGER,DEATH,LAST -> 0.;
+            case INTRO -> .006;
+            case SPIRAL -> normal+.038*Rig.window(age(),move().duration(),21,20);
+            case SWEEP -> normal+.031*Rig.window(age(),move().duration(),15,18);
+            default -> normal;
+        };
+    }
+    double speed(){return entityData.get(TURN_RATE);}
     public Rig pose(double partial){
         return new Rig(entityData.get(CLOCK)+partial,age()+partial,entityData.get(TURN)+speed()*partial,
             phase(),move(),Vec3.atLowerCornerOf(entityData.get(AIM)));
@@ -81,8 +97,8 @@ public final class Nidhogg extends PathfinderMob {
         entityData.set(NODES,move==BLOOD||move==LAST||move==COIL?7:0);
         String cue=switch(move){
             case EMERGE->"burrow";case CHANGE->phase()==3?"ragnarok":"roar";case DEATH->"death";
-            case SPIRAL,DESCENT->"wing_flap";case FLOOD->"hvergelmir";case STAGGER->"stagger";
-            case BREATH->"gravewind";case LAST->"ragnarok";case BLOOD,MALICE,COIL->"ambient";default->null;
+            case SPIRAL->"spiral_gust";case DESCENT->"descent_dive";case FLOOD->"hvergelmir";case STAGGER->"stagger";
+            case BREATH->"gravewind";case LAST->"lastroot_charge";case BLOOD->"blood_siphon";case MALICE->"malice_whisper";case COIL->"coil_grind";case COLLAPSE->"root_collapse";default->null;
         };
         if(cue!=null)sound(cue,goal);
     }
@@ -193,11 +209,16 @@ public final class Nidhogg extends PathfinderMob {
         if(u==0){
             switch(move()){
                 case BREAK -> rupture(l,roots());
-                case BITE,SLAM,SWEEP -> sound("bite",r.aim);
+                case BITE -> sound("bite",r.aim);
+                case SLAM -> sound("root_slam",r.aim);
+                case SWEEP -> sound("tail_rend",r.hit(12));
+                case BREATH -> sound("breath_release",r.hit(16));
+                case FLOOD -> sound("flood_impact",r.aim);
                 case EMERGE -> sound("emerge",r.aim);
                 case COIL -> wall(l,true);
                 case BLOOD -> {heal(6*Integer.bitCount(nodes()));boost=160;}
-                case LAST,DESCENT -> sound("root_break",r.aim);
+                case LAST -> sound("lastroot_impact",r.aim);
+                case DESCENT -> sound("root_slam",r.aim);
                 default -> {}
             }
             if(move()!=REST&&move()!=STAGGER)particles(l,r.aim,20);
@@ -292,7 +313,9 @@ public final class Nidhogg extends PathfinderMob {
         if(boost>0)boost--;
         if(hitDelay>0)hitDelay--;
         if(markTicks>0)markTicks--;
-        entityData.set(CLOCK,entityData.get(CLOCK)+1);entityData.set(TURN,(float)(entityData.get(TURN)+speed()));
+        entityData.set(CLOCK,entityData.get(CLOCK)+1);
+        double rate=speed()+clamp(desiredSpeed()-speed(),-.007,.007);
+        entityData.set(TURN_RATE,(float)rate);entityData.set(TURN,(float)Rig.wrap(entityData.get(TURN)+rate));
         var r=pose(0);syncParts(l,r);fight(l,r,players);
         if(age()+1<move().duration()){entityData.set(AGE,age()+1);return;}
         restore(l);
@@ -319,7 +342,7 @@ public final class Nidhogg extends PathfinderMob {
         super.addAdditionalSaveData(o);
         o.putInt("Clock",entityData.get(CLOCK));o.putInt("Phase",phase());o.putInt("Cast",move().ordinal());
         o.putInt("Age",age());o.putInt("Nodes",nodes());o.putInt("Roots",roots());o.putInt("Cycle",cursor);
-        o.putFloat("Turn",entityData.get(TURN));o.putBoolean("Last",lastUsed);
+        o.putFloat("Turn",entityData.get(TURN));o.putFloat("TurnRate",entityData.get(TURN_RATE));o.putBoolean("Last",lastUsed);
         var a=entityData.get(AIM);o.putInt("AimX",a.getX());o.putInt("AimY",a.getY());o.putInt("AimZ",a.getZ());
         o.putInt("Boost",boost);o.putInt("MarkTime",markTicks);o.putString("Marked",marked==null?"":marked.toString());
     }
@@ -329,7 +352,7 @@ public final class Nidhogg extends PathfinderMob {
         entityData.set(CAST,clamp(v.getIntOr("Cast",0),0,Rig.Move.values().length-1));
         entityData.set(AGE,v.getIntOr("Age",0));entityData.set(NODES,v.getIntOr("Nodes",0));
         entityData.set(ROOT,clamp(v.getIntOr("Roots",0),0,4));cursor=v.getIntOr("Cycle",0);
-        entityData.set(TURN,v.getFloatOr("Turn",0));lastUsed=v.getBooleanOr("Last",false);
+        entityData.set(TURN,v.getFloatOr("Turn",0));entityData.set(TURN_RATE,v.getFloatOr("TurnRate",.006f));lastUsed=v.getBooleanOr("Last",false);
         entityData.set(AIM,new BlockPos(v.getIntOr("AimX",0),v.getIntOr("AimY",1),v.getIntOr("AimZ",0)));
         boost=v.getIntOr("Boost",0);markTicks=v.getIntOr("MarkTime",0);
         String id=v.getStringOr("Marked","");marked=id.isEmpty()?null:UUID.fromString(id);

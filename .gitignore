@@ -1,8 +1,11 @@
 # Root allowlist: version actual source, build definitions, reproducible tools
 # and maintained developer notes; never bulk-add local snapshots or worlds.
 /*
+!/lowspec-chunks/
 !/root-abyss/
 !/mythic-split/
+!/fenrir/
+!/zhulong/
 !/.gitignore
 !/README.md
 !/HANDOFF.md
@@ -19,7 +22,11 @@
 !/C9_YGGDRASIL_DESIGN.md
 !/C9_GEOMETRY_REPORT.md
 !/C9_REALM_LAYER_REFERENCE.md
+!/C9_MYTHIC_REALMS_DEV4_QA.md
 !/C9_TRAVEL_SYSTEM.md
+!/C9_P144_15_QA.md
+!/C9_P144_16_QA.md
+!/C9_P144_20_QA.md
 !/C9_TEST_REPORT.md
 !/C9_PERFORMANCE_REPORT.md
 !/C9_TAKEOVER_CHECKPOINT.md
@@ -58,3 +65,5 @@
 
 # Imported reference archives are not part of the published source.
 /tools/art/c9-reference-*/
+
+/root-abyss/back-slot-check-classes/

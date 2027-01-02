@@ -55,3 +55,6 @@ Dữ liệu nằm trong `src/c9/resources/c9/realms.json`. Sửa trước khi đ
 Các điện dùng chung kết cấu cột và mái với biến thể vật liệu, hoa văn và tỷ lệ. Còn thiếu thành phố End đầy đủ, rồng End trong Overworld, đại đô thị trên cây, phe phái, chuỗi nhiệm vụ, sự kiện Ragnarök hoàn chỉnh và kiểm thử cân bằng. Nether và End gốc vẫn tồn tại cho tương thích. Chúng không thuộc tuyến C9.
 
 Từ P141, các điện có mái nhiều tầng và vật liệu riêng. Từ P142 có cư dân và lực nước lên thuyền. P144 mở rộng đỉnh cây bằng ba lớp cành trên tầng 9. P144.5 thêm ánh sáng nền. P144.6 thêm giờ và điều kiện cục bộ. Các hệ này chưa mô phỏng toàn bộ khí hậu độc lập. Các hệ thống boss cũ được giữ nguyên byte-for-byte.
+
+## Bố trí boss thực tế Mythic Realms dev4
+Xem [bảng vùng/boss mới](C9_MYTHIC_REALMS_VI.md). Các tầng 4,5,7,8,9 chưa có boss thần thoại riêng mới; không nhầm kế hoạch với nội dung phát hành.
